@@ -77,8 +77,9 @@
   .callout b{color:var(--cool);font-weight:400}
   .callout .num{font-family:var(--mono);color:var(--gold);font-size:.95em}
   .punch{margin-top:.8em;color:var(--accent);font-size:1.18rem}
-  #wip{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:6;font-size:.78rem;letter-spacing:.04em;padding:.2em .8em;border-radius:999px;border:1px solid var(--gold);color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent);pointer-events:none}
+  #wip{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:6;font-size:.78rem;letter-spacing:.04em;padding:.2em .8em;border-radius:999px;border:1px solid var(--gold);color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--bg));pointer-events:none;white-space:nowrap}
   html:has(.slide.clipfull.on) #wip{display:none}
+  @media (max-width:700px){#wip .more{display:none}}
   #num{position:fixed;right:16px;top:12px;color:var(--muted);font-size:.9rem;z-index:5}
   #hint{position:fixed;left:16px;top:12px;color:var(--muted);font-size:.82rem;z-index:5;opacity:.5}
   #bar{position:fixed;left:0;right:0;bottom:0;height:3px;background:var(--grid);z-index:5}
@@ -359,10 +360,31 @@
   .frac>span{display:block}
   .tg.wide{column-gap:.75em}
   @media (max-width:760px){.split{grid-template-columns:1fr}}
+
+  /* ---- tall slides scroll instead of being cut off (phones, small windows) ---- */
+  .slide{overflow-y:auto;overflow-x:hidden;justify-content:flex-start;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .slide>.wrap{margin-block:auto;max-width:100%}
+  .figwrap,.figwrap svg{max-width:100%}
+  @media (max-width:700px){
+    .slide{padding:2.7rem 1rem 3rem}
+    .wrap,.question .wrap,.title .wrap{width:100%}
+    #hint{display:none}
+    #num,.secmark{background:var(--bg);padding:.1em .45em;border-radius:6px;opacity:.85}
+    .cols{gap:.8em}
+    .cols .col{min-width:0;max-width:none;flex:1 1 100%}
+    .fcgrid{grid-template-columns:1fr !important}
+    .cmgrid{grid-template-columns:auto 1fr 1fr !important}
+    .cmgrid>div{min-width:0 !important}
+    .split{grid-template-columns:1fr !important}
+    table{display:block;max-width:100%;overflow-x:auto}
+    .tg,.hscroll{max-width:100%;overflow-x:auto}
+    .figwrap{max-height:none;overflow-x:auto;align-items:flex-start}
+    .figwrap svg.heroi{min-width:680px}
+  }
 </style>
 </head>
 <body>
-<div id="wip">🚧 Under construction — slides will change before 10 Dec</div><div id="hint">← →/space · click bg · swipe · F fullscreen · t light/dark</div><div id="num"></div>
+<div id="wip">🚧 Under construction<span class="more"> — slides will change before 10 Dec</span></div><div id="hint">← →/space · click bg · swipe · F fullscreen · t light/dark</div><div id="num"></div>
 
 <section class="slide title" data-sec="Generative models"><div class="kicker">DSAIT4090 · Natural Language Processing</div><h1>Generative Models</h1><div class="sub">From a next-token predictor to an assistant that reasons — and how to put that skill into a model 200× smaller. Pretraining, scaling, instruction tuning, chain of thought, distillation.</div><div class="rule"></div><div class="by">A. Anand · lecture deck · t = light/dark</div><div class="callout" style="margin-top:1.2rem;max-width:44rem"><span class="lab">🚧 Under construction</span><p>A preview of the 10 Dec lecture. Content, numbers and order may still change; the final version will replace this one.</p></div></section>
 
@@ -437,7 +459,7 @@
 
 <section class="slide " data-sec="3 · Long CoT"><div class="kicker">The thinking mode</div><h1 class="t">Split, check, fix — out loud</h1><div class="rule"></div><div class="corpus" style="max-width:640px;margin:0 auto;text-align:left">&lt;think&gt;<div>Split 13 into 10 + 3.</div><div>12 × 10 = 120</div><div>12 × 3 = <span class="strike">26</span> &nbsp; check: 12+12+12 = <b style="color:var(--true)">36</b>, fix it</div><div>120 + 36 = 156</div>&lt;/think&gt; &nbsp; Answer: <b>156</b></div><div class="cap">A long reasoning trace <b>splits</b> the problem, <b>critiques</b> itself, and <b>backtracks</b> — behaviour that emerges, not hand-coded.</div></section>
 
-<section class="slide still" data-sec="3 · Self-consistency"><div class="kicker">What is self-consistency?</div><h1 class="t">Sample many trajectories, take the majority</h1><div class="rule"></div><div class="flow" style="margin-bottom:.6em"><span class="tok">12 × 13?</span><span class="far">→</span><div class="llm">LLM<small>sample ×5</small></div><span class="far">→</span><span class="tok">156 · 156 · 146 · 156 · 166</span></div><div class="bars" style="width:min(420px,86vw)"><div class="lab good">156</div><div class="track good" style="width:300%"></div><div class="val">3 votes</div><div class="lab bad">146</div><div class="track bad" style="width:100%"></div><div class="val">1</div><div class="lab bad">166</div><div class="track bad" style="width:100%"></div><div class="val">1</div></div><div class="cap">Any single trajectory can slip. Sample several and <b>vote</b> on the answer. +17.9 points on GSM8K (Wang 2023).</div></section>
+<section class="slide still" data-sec="3 · Self-consistency"><div class="kicker">What is self-consistency?</div><h1 class="t">Sample many trajectories, take the majority</h1><div class="rule"></div><div class="flow" style="margin-bottom:.6em"><span class="tok">12 × 13?</span><span class="far">→</span><div class="llm">LLM<small>sample ×5</small></div><span class="far">→</span><span class="tok">156 · 156 · 146 · 156 · 166</span></div><div class="bars" style="width:min(420px,86vw)"><div class="lab good">156</div><div class="track good" style="width:100%"></div><div class="val">3 votes</div><div class="lab bad">146</div><div class="track bad" style="width:33.3%"></div><div class="val">1</div><div class="lab bad">166</div><div class="track bad" style="width:33.3%"></div><div class="val">1</div></div><div class="cap">Any single trajectory can slip. Sample several and <b>vote</b> on the answer. +17.9 points on GSM8K (Wang 2023).</div></section>
 
 <section class="slide " data-sec="3 · The judge"><div class="kicker">Can we score reasoning without humans?</div><h1 class="t">A judge that checks, deterministically</h1><div class="rule"></div><div class="flow"><span class="tok">Solve 5x+3=18</span><span class="far">→</span><div class="llm">LLM<small>sample ×3</small></div><span class="far">→</span><div class="traj"><div class="t">o₁ … x = 3</div><div class="t">o₂ … x = 3</div><div class="t">o₃ … x = 4.2</div></div><span class="far">→</span><div class="llm judge">judge<small>x = 3 ?</small></div><span class="far">→</span><div class="traj"><div class="t"><span class="verdict ok">✓ r = 1</span></div><div class="t"><span class="verdict ok">✓ r = 1</span></div><div class="t"><span class="verdict no">✗ r = 0</span></div></div></div><div class="cap">For maths and code we need no human and no learned reward model — a <b>verifier</b> checks each trajectory <b>deterministically</b> (right answer? tests pass?) and returns a reward.</div></section>
 
@@ -514,6 +536,7 @@ const stepsOf=s=>[...s.querySelectorAll('.step')];
 const num=document.getElementById('num'), barfill=document.getElementById('barfill'), sec=document.getElementById('sec');
 function render(){
   slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+  slides[i].scrollTop=0;
   num.textContent=(i+1)+' / '+slides.length;
   barfill.style.width=(i/(slides.length-1)*100)+'%';
   sec.textContent=slides[i].dataset.sec||'';
@@ -550,6 +573,7 @@ addEventListener('touchend',e=>{
   if(tx===null)return; const t=e.changedTouches[0], dx=t.clientX-tx, dy=t.clientY-ty; tx=null;
   if(Math.abs(dx)<40 || Math.abs(dx)<1.3*Math.abs(dy) || Date.now()-tt>1000) return;
   if(e.target.closest('video[controls]')) return;
+  for(let el=e.target; el && el!==document.body; el=el.parentElement){ if(el.scrollWidth>el.clientWidth+2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return; }
   swiped=Date.now(); if(dx<0) next(); else prev();
 },{passive:true});
 show(0,false);

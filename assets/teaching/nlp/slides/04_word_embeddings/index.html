@@ -213,10 +213,32 @@
   .playcard .pc-txt{display:flex;flex-direction:column;align-items:flex-start;font-size:clamp(1.05rem,1.9vw,1.5rem)}
   .playcard .pc-txt small{color:var(--muted);font-size:.66em;margin-top:.15em}
 
+
+  /* ---- tall slides scroll instead of being cut off (phones, small windows) ---- */
+  .slide{overflow-y:auto;overflow-x:hidden;justify-content:flex-start;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .slide>.wrap{margin-block:auto;max-width:100%}
+  .figwrap,.figwrap svg{max-width:100%}
+  .ovstage .slide{overflow:hidden !important}
+  @media print{.slide{overflow:visible !important}}
+  @media (max-width:700px){
+    .slide{padding:2.7rem 1rem 3rem}
+    .wrap,.question .wrap,.title .wrap{width:100%}
+    #hint{display:none}
+    #num,.secmark{background:var(--bg);padding:.1em .45em;border-radius:6px;opacity:.85}
+    .cols{gap:.8em}
+    .cols .col{min-width:0;max-width:none;flex:1 1 100%}
+    .split{grid-template-columns:1fr !important}
+    table{display:block;max-width:100%;overflow-x:auto}
+    .tg,.hscroll{max-width:100%;overflow-x:auto}
+    .figwrap{max-height:none;overflow-x:auto;align-items:flex-start}
+    .figwrap svg.heroi{min-width:680px}
+    .katex-display,.math,.mathrows{max-width:100%;overflow-x:auto;overflow-y:hidden}
+    .katex-display>.katex{text-align:left}
+  }
 </style>
 </head>
 <body>
-<div id="hint">← →/space · click bg to advance · F fullscreen</div><div id="num"></div>
+<div id="hint">← →/space · click bg to advance · swipe · F fullscreen</div><div id="num"></div>
 
 <!-- ============ TITLE ============ -->
 <section class="slide title" data-sec="Word embeddings">
@@ -471,6 +493,7 @@ slides.forEach(s=>{ const w=document.createElement('div'); w.className='wrap';
 function show(n){
   i=Math.max(0,Math.min(slides.length-1,n));
   slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+  slides[i].scrollTop=0;
   num.textContent=(i+1)+' / '+slides.length;
   barfill.style.width=(i/(slides.length-1)*100)+'%';
   sec.textContent=slides[i].dataset.sec||'';
@@ -482,7 +505,18 @@ addEventListener('keydown',e=>{
   else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
   else if(e.key==='Home')show(0); else if(e.key==='End')show(slides.length-1);
 });
-addEventListener('click',e=>{ if(e.target.closest('a'))return; next(); });
+let swiped=0;
+addEventListener('click',e=>{ if(e.target.closest('a'))return; if(Date.now()-swiped<400)return; next(); });
+// touch: swipe left = next, swipe right = back (horizontal swipes only, so vertical scrolling still works)
+let tx=null, ty=0, tt=0;
+addEventListener('touchstart',e=>{ if(e.touches.length!==1){tx=null;return;} tx=e.touches[0].clientX; ty=e.touches[0].clientY; tt=Date.now(); },{passive:true});
+addEventListener('touchend',e=>{
+  if(tx===null)return; const t=e.changedTouches[0], dx=t.clientX-tx, dy=t.clientY-ty; tx=null;
+  if(Math.abs(dx)<40 || Math.abs(dx)<1.3*Math.abs(dy) || Date.now()-tt>1000) return;
+  if(e.target.closest('video[controls]')) return;
+  for(let el=e.target; el && el!==document.body; el=el.parentElement){ if(el.scrollWidth>el.clientWidth+2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return; }
+  swiped=Date.now(); if(dx<0) next(); else prev();
+},{passive:true});
 const num=document.getElementById('num'), barfill=document.getElementById('barfill'), sec=document.getElementById('sec');
 show(0);
 

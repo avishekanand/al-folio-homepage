@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generative Models — lecture deck</title>
+<style>/* deck.css */
+:root{
+    /* matched to the explainer videos (explainer/style.py): BG #14161B, Manim palette, Times serif, Menlo */
+    --bg:#14161B; --panel:#1c1f27; --panel2:#20242e; --ink:#e9e9ea; --muted:#bbbbbb;
+    --line:#2d323d; --grid:#242831;
+    --accent:#58c4dd;   /* BLUE_C */
+    --cool:#5cd0b3;     /* TEAL_C */
+    --gold:#e8c11c;     /* YELLOW_D */
+    --true:#83c167; --wrong:#fc6255; --hi:#ffff00;
+    --serif:"Times New Roman",Times,Tinos,"Liberation Serif",serif;
+    --mono:Menlo,"SF Mono",ui-monospace,Consolas,monospace;
+  }
+  :root[data-theme="light"]{
+    --bg:#f7f6f1; --panel:#ffffff; --panel2:#efeee8; --ink:#1b1e24; --muted:#586072;
+    --line:#d7dbe1; --grid:#e8ebf0;
+    --accent:#1683a6; --cool:#2f9c84; --gold:#b07d10; --true:#4a9e3a; --wrong:#d1402e; --hi:#c99700;
+    --head:#15181d;
+  }
+  h1.t,.title h1{color:var(--head,#fff)}
+  *{box-sizing:border-box} html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--serif);overflow:hidden}
+  .slide{position:fixed;inset:0;display:none;flex-direction:column;justify-content:center;
+    padding:5.5vh 8vw;animation:fade .32s ease}
+  .slide.on{display:flex}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  /* progressive reveal: mark an element .step to bring it in on the next click */
+  .step{opacity:0;transform:translateY(10px);transition:opacity .4s ease,transform .4s ease}
+  .step.vis{opacity:1;transform:none}
+  @media print{ .step{opacity:1 !important;transform:none !important} }
+  .kicker{color:var(--accent);font-size:1.0rem;letter-spacing:.09em;text-transform:uppercase}
+  h1.t{font-size:2.6rem;line-height:1.12;margin:.06em 0 .10em;font-weight:400;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-style:italic;font-size:1.22rem;margin:0 0 .15em}
+  .rule{width:118px;height:2px;background:var(--accent);margin:.5em 0 .9em}
+  .lead{font-size:1.32rem;line-height:1.5;max-width:66ch;margin:.1em 0 .5em}
+  .lead b{color:var(--ink);font-weight:400;border-bottom:1px solid var(--accent)}
+  ul.pts{list-style:none;margin:.2em 0 0;padding:0;max-width:70ch}
+  ul.pts li{position:relative;padding-left:1.3em;margin:.42em 0;font-size:1.2rem;line-height:1.4}
+  ul.pts li::before{content:"—";position:absolute;left:0;color:var(--cool)}
+  ul.pts li small{color:var(--muted);font-size:.92em}
+  ul.pts li b{color:var(--cool);font-weight:400}
+  .defbox{background:var(--panel);border:1px solid var(--line);border-radius:9px;
+    padding:.7em 1em;margin:.2em 0;font-size:1.12rem;line-height:1.45;max-width:70ch}
+  .defbox .lab{color:var(--gold);font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:.2em}
+  .math{font-style:italic;font-size:1.4rem;margin:.3em 0;line-height:1.5}
+  .math .op{font-style:normal;color:var(--muted)}
+  .frac{display:inline-block;text-align:center;font-size:.9em;vertical-align:middle}
+  .frac .d{border-top:1px solid var(--muted);padding-top:1px}
+  .ex{color:var(--muted);font-size:1.1rem;margin-top:.45em;max-width:70ch} .ex b{color:var(--cool);font-weight:400}
+  .mono{font-family:var(--mono);color:var(--cool);font-size:1.02rem;line-height:1.7}
+  table.g{border-collapse:collapse;margin-top:.4em;font-size:1.15rem}
+  table.g td{padding:4px 22px 4px 0} table.g td.h{color:var(--muted);font-style:italic}
+  table{border-collapse:collapse;margin-top:.5em;font-size:1.12rem}
+  th,td{text-align:left;padding:5px 20px 5px 0;border-bottom:1px solid var(--line)}
+  thead th{color:var(--gold);font-weight:400;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase}
+  .num{font-family:var(--mono);color:var(--gold)}
+  .title{justify-content:center}
+  .title .kicker{font-size:1.1rem} .title h1{font-size:3.8rem;margin:.08em 0;font-weight:400}
+  .title .by{color:var(--muted);margin-top:1.0em;font-size:1.12rem}
+  .question{align-items:center;justify-content:center;text-align:center}
+  .question .qlab{color:var(--accent);letter-spacing:.14em;text-transform:uppercase;font-size:.95rem;
+    display:flex;align-items:center;gap:.55em}
+  .question .qlab::before,.question .qlab::after{content:"";width:46px;height:1px;background:var(--accent);opacity:.6}
+  .question .q{font-size:2.35rem;line-height:1.3;max-width:24ch;margin:.7em auto .2em;font-weight:400}
+  .question .qsub{color:var(--muted);font-style:italic;font-size:1.18rem;max-width:52ch;margin:.3em auto 0}
+  .question .think{margin-top:1.8em;color:var(--muted);font-size:.95rem;opacity:.75;letter-spacing:.03em}
+  .question .think b{color:var(--cool);font-weight:400}
+  .cliplink{display:inline-block;margin-top:.6em;color:var(--cool);font-size:1.0rem;text-decoration:none;border-bottom:1px solid var(--line)}
+  .cliplink:hover{border-color:var(--cool)} .cliplink::before{content:"▶ ";color:var(--accent)}
+  .callout{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:9px;padding:.85em 1.15em;margin:.55em 0;max-width:72ch}
+  .callout .lab{color:var(--accent);font-size:.82rem;letter-spacing:.09em;text-transform:uppercase;display:block;margin-bottom:.3em}
+  .callout p{margin:.15em 0;font-size:1.16rem;line-height:1.46}
+  .callout b{color:var(--cool);font-weight:400}
+  .callout .num{font-family:var(--mono);color:var(--gold);font-size:.95em}
+  .punch{margin-top:.8em;color:var(--accent);font-size:1.18rem}
+  #wip{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:6;font-size:.78rem;letter-spacing:.04em;padding:.2em .8em;border-radius:999px;border:1px solid var(--gold);color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent);pointer-events:none}
+  html:has(.slide.clipfull.on) #wip{display:none}
+  #num{position:fixed;right:16px;top:12px;color:var(--muted);font-size:.9rem;z-index:5}
+  #hint{position:fixed;left:16px;top:12px;color:var(--muted);font-size:.82rem;z-index:5;opacity:.5}
+  #bar{position:fixed;left:0;right:0;bottom:0;height:3px;background:var(--grid);z-index:5}
+  #barfill{height:100%;background:var(--accent);width:0;transition:width .3s}
+  .secmark{position:fixed;left:16px;bottom:12px;color:var(--muted);font-size:.82rem;z-index:5;opacity:.6}
+
+  /* ---- centered, responsive fill ---- */
+  .slide{padding:clamp(1.3rem,4.5vh,3.4rem) clamp(1rem,4vw,3rem);align-items:stretch}
+  .wrap{width:min(1500px,90vw);margin-inline:auto}
+  .question .wrap,.title .wrap{width:min(1340px,90vw)}
+  .kicker{font-size:clamp(.85rem,1.25vw,1.05rem)}
+  h1.t{font-size:clamp(1.7rem,3.6vw,3.4rem)}
+  .title h1{font-size:clamp(2.4rem,6vw,4.8rem)}
+  .sub{font-size:clamp(1.02rem,1.7vw,1.5rem)}
+  .lead{font-size:clamp(1.1rem,2.05vw,1.78rem);max-width:none}
+  .defbox{font-size:clamp(1.05rem,1.75vw,1.55rem);max-width:none}
+  ul.pts{max-width:none}
+  ul.pts li{font-size:clamp(1.05rem,1.9vw,1.65rem)}
+  .math{font-size:clamp(1.1rem,2.15vw,1.9rem)}
+  table.g,table{font-size:clamp(1.02rem,1.75vw,1.45rem)}
+  .ex{font-size:clamp(.96rem,1.5vw,1.28rem);max-width:none}
+  .callout{max-width:none}
+  .callout p{font-size:clamp(1.05rem,1.85vw,1.6rem)}
+  .punch{font-size:clamp(1.05rem,1.8vw,1.5rem)}
+  .question .q{font-size:clamp(1.6rem,4vw,3.4rem);max-width:20ch}
+  .question .qsub{font-size:clamp(1.02rem,1.7vw,1.45rem)}
+
+  /* still images lifted from the explainer videos */
+  .still{justify-content:center}
+  .still .shot{display:block;margin:.3em auto 0;max-width:min(84vw,1200px);max-height:68vh;
+    border-radius:10px;border:1px solid var(--line);box-shadow:0 10px 36px rgba(0,0,0,.45)}
+  .still .cap{color:var(--muted);font-size:clamp(.9rem,1.4vw,1.15rem);margin-top:.6em;text-align:center}
+  .still .cap b{color:var(--accent);font-weight:400}
+
+  /* ============================================================
+     Redrawn figures — crisp native replacements for raster video
+     stills. Palette = explainer video (accent/cool/gold/true/wrong).
+     ============================================================ */
+  .figwrap{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:.7em;margin-top:.3em;max-height:70vh}
+  .figwrap .fnote{color:var(--muted);font-style:italic;font-size:clamp(.9rem,1.45vw,1.2rem);text-align:center}
+  .figwrap .blab{color:var(--muted);font-size:clamp(.9rem,1.4vw,1.15rem)}
+  /* question prompt line above a chart */
+  .qprompt{font-size:clamp(1.1rem,2.1vw,1.7rem);color:var(--ink)}
+  .qprompt i{font-style:italic}
+  .qprompt .blank{color:var(--gold);letter-spacing:.12em;border-bottom:2px solid var(--gold)}
+  /* probability bars: label | track | value */
+  .bars{display:grid;grid-template-columns:auto 1fr auto;gap:.5em .9em;align-items:center;width:min(720px,86vw)}
+  .bars .lab{font-family:var(--mono);text-align:right;color:var(--ink);font-size:clamp(1rem,1.9vw,1.5rem)}
+  .bars .lab.hi{color:var(--gold)}
+  .bars .track{height:clamp(18px,2.5vw,30px);border-radius:4px;background:var(--gold);justify-self:start;min-width:4px}
+  .bars .track.teal{background:var(--cool)}
+  .bars .val{font-family:var(--mono);color:var(--muted);font-size:clamp(.95rem,1.65vw,1.3rem)}
+  /* token strip */
+  .toks{display:flex;flex-wrap:wrap;gap:.45em;justify-content:center;align-items:center}
+  .tok{font-family:var(--mono);font-size:clamp(.95rem,1.8vw,1.42rem);color:var(--ink);
+    border:1.5px solid var(--cool);border-radius:9px;padding:.2em .55em;background:rgba(92,208,179,.10);line-height:1}
+  .tok.bos{border-color:var(--accent);background:rgba(88,196,221,.13)}
+  .tok.hi{border-color:var(--gold);background:rgba(232,193,28,.15);color:var(--gold)}
+  /* corpus block */
+  .dcols{display:flex;gap:2.2em;align-items:center;flex-wrap:wrap;justify-content:center}
+  .corpus{font-family:var(--mono);font-size:clamp(.95rem,1.7vw,1.38rem);line-height:1.95;color:var(--ink)}
+  .corpus .h2{color:var(--muted);font-style:italic;margin-bottom:.15em}
+  .corpus b{color:var(--gold);font-weight:400}
+  /* n-gram ladder */
+  .ngrid{display:grid;grid-template-columns:auto auto 1fr;gap:.45em 1.2em;align-items:center}
+  .ngrid .nm{font-family:var(--mono);color:var(--cool);font-size:clamp(.95rem,1.6vw,1.3rem)}
+  .ngrid .nt{color:var(--muted);font-style:italic;font-size:clamp(.9rem,1.45vw,1.18rem)}
+  .ngrid .nt.bad{color:var(--wrong)}
+  /* factor product + math stacks (KaTeX inherits currentColor) */
+  .mathrows{display:flex;flex-direction:column;gap:.7em;align-items:center;text-align:center}
+  .mathrows .r{font-size:clamp(1rem,1.9vw,1.5rem);color:var(--ink)}
+  .mathrows .r.note{color:var(--muted);font-style:italic}
+  .mathrows .r.bad{color:var(--wrong)}
+  .mathrows .r.good{color:var(--true)}
+  /* two columns (smoothing vs backoff) */
+  .cols{display:flex;gap:1.6em;flex-wrap:wrap;justify-content:center;align-items:stretch}
+  .cols .col{background:var(--panel);border:1px solid var(--line);border-radius:11px;
+    padding:.85em 1.15em;min-width:270px;max-width:400px}
+  .cols .col h4{margin:.1em 0 .45em;color:var(--accent);font-weight:400;font-size:clamp(1.02rem,1.75vw,1.38rem)}
+  .cols .col p{margin:.3em 0;font-size:clamp(.98rem,1.6vw,1.28rem);line-height:1.4}
+  .cols .col .big{font-family:var(--mono);color:var(--gold);font-size:clamp(1.05rem,1.9vw,1.5rem)}
+  /* tags row */
+  .ptags{display:flex;gap:1.4em;flex-wrap:wrap;justify-content:center;font-size:clamp(.95rem,1.6vw,1.3rem)}
+  .ptags .hi{color:var(--gold)} .ptags .muted{color:var(--muted)}
+  /* colored recap list */
+  .recaplist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.55em;
+    font-size:clamp(1.02rem,1.95vw,1.55rem);text-align:left}
+  .recaplist li{color:var(--ink)} .recaplist b{color:var(--gold);font-weight:400}
+
+  /* ---- tokenization-family figure primitives ---- */
+  .tok.sm{padding:.12em .36em;font-size:.86em;border-radius:6px}
+  .cx{font-family:var(--mono);color:var(--muted);margin-right:.5em;font-size:clamp(.85rem,1.4vw,1.15rem)}
+  .bpe-row{display:flex;align-items:center;gap:.26em;margin:.18em 0;justify-content:center}
+  .pipe{display:flex;align-items:center;gap:.4em;flex-wrap:wrap;justify-content:center}
+  .pipe .st{font-family:var(--mono);border:1.5px solid var(--line);border-radius:8px;padding:.24em .64em;color:var(--ink);font-size:clamp(.9rem,1.6vw,1.3rem)}
+  .pipe .st.in{border-color:var(--cool);background:rgba(92,208,179,.08)}
+  .pipe .st.out{border-color:var(--accent);background:rgba(88,196,221,.08)}
+  .pipe .ar{color:var(--muted)}
+  .merges{font-family:var(--mono);font-size:clamp(.9rem,1.55vw,1.26rem);color:var(--ink);
+    display:grid;grid-template-columns:auto auto;gap:.26em 1.4em;text-align:left;align-items:center}
+  .merges .n{color:var(--muted)}
+  .hexrow{display:flex;gap:.3em;flex-wrap:wrap;justify-content:center}
+  .hex{font-family:var(--mono);border:1px solid var(--line);border-radius:5px;padding:.12em .42em;color:var(--muted);font-size:clamp(.82rem,1.4vw,1.1rem)}
+  .tokcol{display:inline-flex;flex-direction:column;align-items:center;gap:.18em}
+  .tokcol .id{font-family:var(--mono);color:var(--muted);font-size:.72em}
+  td.gold{color:var(--gold)} td.wrong{color:var(--wrong)}
+  td.g2{color:var(--muted)} td.g4{color:var(--cool)} td.g4o{color:var(--gold)}
+  .ematrix{width:min(440px,72vw);height:clamp(84px,15vh,140px);border:1.5px solid var(--line);border-radius:6px;position:relative;margin:.3em 0 .2em;
+    background:repeating-linear-gradient(to bottom,transparent,transparent 12px,rgba(232,193,28,.16) 12px,rgba(232,193,28,.16) 13px)}
+  .ematrix .el{position:absolute;left:-1.5em;top:50%;transform:translateY(-50%);font-style:italic;color:var(--ink);font-size:1.2em}
+  .ematrix .er{position:absolute;right:.4em;bottom:.25em;color:var(--muted);font-size:.78rem;font-style:italic}
+  .xvec{display:flex;gap:.34em;align-items:flex-end;justify-content:center;height:clamp(34px,6vh,54px)}
+  .xvec .xb{width:clamp(10px,1.5vw,15px);background:var(--cool);border-radius:2px 2px 0 0}
+
+  /* ---- softmax/CE primitives ---- */
+  .hsb{display:grid;grid-template-columns:auto 1fr auto;gap:.55em .9em;align-items:center;width:min(560px,86vw)}
+  .hsb .lab{font-family:var(--mono);text-align:right;color:var(--ink);font-size:clamp(1rem,1.7vw,1.4rem)}
+  .hsb .lab.hi{color:var(--gold)}
+  .hsb .track{position:relative;height:24px}
+  .hsb .track::before{content:"";position:absolute;left:35%;top:-7px;bottom:-7px;border-left:1px dashed var(--muted)}
+  .hsb .pos{position:absolute;left:35%;height:20px;top:2px;background:var(--cool);border-radius:0 4px 4px 0}
+  .hsb .neg{position:absolute;height:20px;top:2px;background:var(--wrong);border-radius:4px 0 0 4px}
+  .hsb .val{font-family:var(--mono);color:var(--muted);font-size:clamp(.95rem,1.6vw,1.3rem)}
+  .hsb .val.wrong{color:var(--wrong)}
+  .bars .track.green{background:var(--true)}
+  .bars .lab.true{color:var(--true)}
+  td.raise{color:var(--true)} td.lower{color:var(--wrong)}
+  .logcurve{max-width:min(460px,80vw)}
+
+  /* embedded explainer clip (used where a static figure can't show a process) */
+  .clipvid{display:block;margin:.3em auto 0;max-width:min(84vw,1100px);max-height:62vh;
+    border-radius:10px;border:1px solid var(--line);box-shadow:0 10px 36px rgba(0,0,0,.45);background:#000}
+
+  /* click-to-play link card (clip is hosted off-repo; see CLIP_BASE in deck.js) */
+  .playcard{display:inline-flex;align-items:center;gap:.9em;cursor:pointer;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:.9em 1.4em;margin:.4em auto 0;color:var(--ink);font-family:var(--serif);
+    box-shadow:0 10px 30px rgba(0,0,0,.4);transition:border-color .15s,transform .1s}
+  .playcard:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .playcard .pc-icon{display:inline-grid;place-items:center;flex:0 0 auto;
+    width:clamp(42px,6vw,56px);height:clamp(42px,6vw,56px);border-radius:50%;
+    background:var(--accent);color:#0b0d12;font-size:clamp(1.05rem,1.9vw,1.5rem);padding-left:3px}
+  .playcard .pc-txt{display:flex;flex-direction:column;align-items:flex-start;font-size:clamp(1.05rem,1.9vw,1.5rem)}
+  .playcard .pc-txt small{color:var(--muted);font-size:.66em;margin-top:.15em}
+
+  /* ===== lecture-elements library (plot · tree · gpu) ===== */
+  .plot{width:min(940px,95vw);margin:.2em auto 0}
+  .plot svg{width:100%;height:auto;display:block;overflow:visible}
+  .plot .axis{stroke:var(--muted);stroke-width:2;fill:none;opacity:.85}
+  .plot .curve{fill:none;stroke:var(--accent);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+  .plot .curve.cool{stroke:var(--cool)} .plot .curve.gold{stroke:var(--gold)}
+  .plot .thresh{stroke:var(--muted);stroke-width:2;stroke-dasharray:8 7;fill:none;opacity:.8}
+  .plot .dot{fill:var(--accent);stroke:var(--bg);stroke-width:3}
+  .plot .dot.good{fill:var(--cool)} .plot .dot.bad{fill:var(--wrong)} .plot .dot.gold{fill:var(--gold)}
+  .plot .tk{fill:var(--muted);font:13px var(--mono)}
+  .plot .dl{fill:var(--ink);font:600 15px var(--serif)}
+  .plot .axt{fill:var(--muted);font:italic 14px var(--serif)}
+  .plot .pnote{text-align:center;color:var(--muted);font-style:italic;font-size:.92rem;margin-top:.55em}
+  .plot .leg circle{stroke:var(--bg);stroke-width:2.5}
+  .plot .leg text{fill:var(--ink);font:600 14.5px var(--serif)}
+
+  .tree{width:min(900px,94vw);margin:.2em auto 0}
+  .tree svg{width:100%;height:auto;display:block;overflow:visible}
+  .tree .edge{stroke:var(--muted);stroke-width:2;fill:none;opacity:.55}
+  .tree .edge.on{stroke:var(--accent);stroke-width:4;opacity:1}
+  .tree .edge.dim{opacity:.25}
+  .tree .nd rect{fill:var(--panel);stroke:var(--muted);stroke-width:1.6;opacity:1}
+  .tree .nd.on rect{stroke:var(--accent);stroke-width:2.6;fill:color-mix(in srgb,var(--accent) 16%,var(--panel))}
+  .tree .nd.win rect{stroke:var(--cool);stroke-width:2.8;fill:color-mix(in srgb,var(--cool) 18%,var(--panel))}
+  .tree .nd.dim{opacity:.34}
+  .tree .nd .tok{fill:var(--ink);font:600 15px var(--serif)}
+  .tree .nd .lp{fill:var(--muted);font:12px var(--mono)}
+
+  .gpu{display:flex;align-items:stretch;gap:0;width:min(820px,93vw);margin:.5em auto 0;font-family:var(--serif)}
+  .gpu .mem{border:2.5px solid var(--line);border-radius:12px;padding:18px 16px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+  .gpu .mem .mt{font-weight:700;font-size:1.25rem;color:var(--ink)}
+  .gpu .mem .ms{color:var(--muted);font-size:.86rem;margin-top:.22em}
+  .gpu .hbm{flex:0 0 35%;border-color:var(--cool);background:color-mix(in srgb,var(--cool) 12%,transparent)}
+  .gpu .bus{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:100px;padding:0 8px}
+  .gpu .bus .bw{color:var(--ink);font-size:.86rem;margin-bottom:8px}
+  .gpu .bus .bar{height:3px;background:var(--muted);width:100%;position:relative;border-radius:2px}
+  .gpu .bus .bar::before,.gpu .bus .bar::after{content:"";position:absolute;top:-6px;border:7px solid transparent}
+  .gpu .bus .bar::before{left:-2px;border-right-color:var(--muted)}
+  .gpu .bus .bar::after{right:-2px;border-left-color:var(--muted)}
+  .gpu .chip{flex:0 0 33%;display:flex;flex-direction:column;gap:10px}
+  .gpu .sram{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}
+  .gpu .comp{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  .gpu .link{text-align:center;color:var(--muted);font-size:1.3rem;line-height:.4}
+
+  .attwrap{display:flex;gap:3em;justify-content:center;align-items:flex-start;margin-top:.6em;flex-wrap:wrap}
+  .attcol{display:flex;flex-direction:column;align-items:center;gap:.45em}
+  .attcol h4{margin:0;font-weight:600;font-size:1.05rem;color:var(--ink)}
+  .attcol .sub2{color:var(--muted);font-size:.84rem}
+  .agrid{display:flex;flex-direction:column;gap:5px}
+  .arow{display:flex;align-items:center;gap:5px}
+  .arow .rl{width:76px;text-align:right;color:var(--muted);font-size:.8rem;font-family:var(--mono)}
+  .agrid .c{width:32px;height:32px;border-radius:6px;background:var(--panel);border:1.6px solid var(--line)}
+  .agrid .c.on{background:color-mix(in srgb,var(--accent) 48%,var(--panel));border-color:var(--accent)}
+
+  .matrow{display:flex;align-items:center;justify-content:center;gap:.55em;margin-top:.7em;flex-wrap:wrap}
+  .matrow .op{font-size:1.4rem;color:var(--muted)}
+  .mat{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:8px;color:#fff;font-weight:700;border:2px solid rgba(255,255,255,.14)}
+  .mat small{font-weight:400;font-size:.6em;opacity:.9;margin-top:.1em}
+  .mat.thin{width:40px;height:104px} .mat.wide{width:104px;height:40px} .mat.sq{width:88px;height:88px}
+  .mat.q{background:var(--accent)} .mat.k{background:var(--cool)} .mat.v{background:#9a7bd0}
+  .mat.s{background:var(--wrong)} .mat.p{background:var(--gold);color:#201a06} .mat.o{background:var(--true)}
+
+  .kvbox{border:2px dashed var(--cool);border-radius:11px;padding:9px;margin-top:.6em;display:inline-block}
+  .kvcache{display:flex;gap:6px;justify-content:center;align-items:stretch}
+  .kvcol{display:flex;flex-direction:column;gap:4px;width:64px}
+  .kvcol .kt{text-align:center;font-size:.78rem;padding:4px 2px;border-radius:5px;background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+  .kvcol.newtok .kt{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--panel))}
+  .kvcol .kv{text-align:center;font-size:.72rem;padding:4px;border-radius:4px;font-family:var(--mono)}
+  .kvcol .kv.k{background:color-mix(in srgb,var(--cool) 32%,var(--panel));color:var(--ink)}
+  .kvcol .kv.v{background:color-mix(in srgb,#9a7bd0 34%,var(--panel));color:var(--ink)}
+
+  .badge{display:inline-block;padding:3px 11px;border-radius:999px;background:color-mix(in srgb,var(--gold) 22%,var(--panel));color:var(--gold);font-size:.8em;font-weight:700}
+  .strike{text-decoration:line-through;text-decoration-color:var(--wrong);text-decoration-thickness:2px;color:var(--wrong)}
+  .adv{font-weight:700;font-family:var(--mono)} .adv.up{color:var(--true)} .adv.down{color:var(--wrong)}
+  .adv.up::before{content:"▲ "} .adv.down::before{content:"▼ "}
+
+  /* bottom caption: clear separation from the main content */
+  .slide .cap{margin-top:clamp(1.4rem,6vh,3rem);color:var(--muted);font-style:italic;font-size:.95rem;line-height:1.55;max-width:50em}
+  .still .cap{margin-top:clamp(1.1rem,4.5vh,2.2rem)}
+
+  /* LLM box + trajectory flow (reasoning slides) */
+  .llm{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 26px;border-radius:13px;border:2.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel));font-weight:700;font-size:1.3rem;color:var(--ink);line-height:1.05}
+  .llm small{font-weight:400;font-size:.5em;color:var(--muted);margin-top:.28em}
+  .llm.judge{border-color:var(--true);background:color-mix(in srgb,var(--true) 13%,var(--panel))}
+  .flow{display:flex;align-items:center;justify-content:center;gap:.8em;flex-wrap:wrap;margin-top:.4em}
+  .flow .far{color:var(--muted);font-size:1.7rem;line-height:1}
+  .traj{display:flex;flex-direction:column;gap:.45em}
+  .traj .t{display:flex;align-items:center;gap:.7em;min-width:220px;border:1.5px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--panel);font-family:var(--mono);font-size:.9rem}
+  .verdict{font-weight:700;margin-left:auto}.verdict.ok{color:var(--true)}.verdict.no{color:var(--wrong)}
+
+  /* embedded manim clip (hybrid slides) */
+  .clip{display:block;width:min(940px,92vw);margin:.3em auto 0;border-radius:12px;border:1px solid var(--line);background:#14161B}
+  .cliptag{display:inline-block;margin-top:.5em;color:var(--muted);font-size:.8rem;font-style:italic}
+  .cliptag::before{content:"▶ ";color:var(--accent);font-style:normal}
+  /* full-bleed clip slide — video fills the whole frame, no title/text */
+  .slide.clipfull{padding:0}
+  .clipfull .wrap{position:absolute;inset:0;width:100%;max-width:none;height:100%;margin:0;display:flex;align-items:center;justify-content:center}
+  .clipfull video{width:100%;height:100%;object-fit:contain;display:block;background:#14161B}
+  html:has(.slide.clipfull.on) #num, html:has(.slide.clipfull.on) .secmark, html:has(.slide.clipfull.on) #hint{display:none}
+
+
+
+  /* ===== generative lecture: token grids, masks, distillation figures ===== */
+  .tok.xs{font-size:clamp(.72rem,1.2vw,1.02rem);padding:.16em .34em;border-radius:6px;white-space:pre}
+  .tok.usr{border-color:var(--muted);background:var(--panel);color:var(--muted)}
+  .tok.role{border-color:var(--accent);background:rgba(88,196,221,.13);color:var(--accent)}
+  .tok.dim{opacity:.5;border-style:dashed;border-color:var(--muted);background:transparent;color:var(--muted)}
+  .tok.pad{border:1.5px dashed var(--muted);color:var(--muted);background:transparent;opacity:.7}
+  .tok.bad{border-color:var(--wrong);background:rgba(252,98,85,.14);color:var(--wrong)}
+  .tok.good{border-color:var(--true);background:rgba(131,193,103,.14);color:var(--true)}
+  .tg{display:grid;gap:.38em .3em;align-items:center;justify-items:center;margin:.5em auto 0;width:max-content;max-width:94vw}
+  .tg .rh{justify-self:end;color:var(--muted);font-style:italic;font-size:clamp(.82rem,1.3vw,1.08rem);padding-right:.5em;white-space:nowrap}
+  .tg .v{font-family:var(--mono);font-size:clamp(.76rem,1.25vw,1.05rem);color:var(--muted)}
+  .tg .v.on{color:var(--gold)} .tg .v.ok{color:var(--true)} .tg .v.no{color:var(--wrong);opacity:.75}
+  .tg .arr{color:var(--muted);font-size:.85em;line-height:.8}
+  .tg .band{grid-column:2 / -1;justify-self:stretch;text-align:center;border:2px solid var(--accent);border-radius:9px;
+    background:color-mix(in srgb,var(--accent) 12%,var(--panel));color:var(--ink);padding:.28em;font-size:clamp(.9rem,1.4vw,1.15rem)}
+  .tg .band small{color:var(--muted)}
+  .tg .rule2{grid-column:1 / -1;justify-self:stretch;border-top:1px solid var(--line);height:0}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:2.2em;align-items:start}
+  .split h4{margin:.1em 0 .4em;color:var(--accent);font-weight:400;font-size:clamp(1.02rem,1.75vw,1.38rem)}
+  .tstrip{display:flex;flex-wrap:wrap;gap:.25em;align-items:center;justify-content:flex-start}
+  .tstrip .lbl{color:var(--muted);font-style:italic;font-size:clamp(.85rem,1.35vw,1.1rem);margin-right:.5em}
+  .bigcount{font-family:var(--mono);color:var(--gold)}
+  .traj .t.keep{border-color:var(--true)} .traj .t.drop{opacity:.6;border-style:dashed}
+  .traj .t pre{margin:0;font-family:var(--mono);font-size:clamp(.78rem,1.25vw,1.02rem);line-height:1.35;white-space:pre}
+  .teach{border-color:var(--gold) !important;background:color-mix(in srgb,var(--gold) 13%,var(--panel)) !important}
+  .smallref{color:var(--muted);font-size:.8rem;font-style:italic}
+  table.tight td,table.tight th{padding:4px 16px 4px 0}
+  td.ok{color:var(--true)} td.no{color:var(--wrong)} td.num{font-family:var(--mono)}
+  .frac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.1;margin:0 .15em}
+  .frac>span{display:block}
+  .tg.wide{column-gap:.75em}
+  @media (max-width:760px){.split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="wip">🚧 Under construction — slides will change before 10 Dec</div><div id="hint">← →/space · click bg · swipe · F fullscreen · t light/dark</div><div id="num"></div>
+
+<section class="slide title" data-sec="Generative models"><div class="kicker">DSAIT4090 · Natural Language Processing</div><h1>Generative Models</h1><div class="sub">From a next-token predictor to an assistant that reasons — and how to put that skill into a model 200× smaller. Pretraining, scaling, instruction tuning, chain of thought, distillation.</div><div class="rule"></div><div class="by">A. Anand · lecture deck · t = light/dark</div><div class="callout" style="margin-top:1.2rem;max-width:44rem"><span class="lab">🚧 Under construction</span><p>A preview of the 10 Dec lecture. Content, numbers and order may still change; the final version will replace this one.</p></div></section>
+
+<section class="slide " data-sec="Recap"><div class="kicker">Recap · Decoding lecture</div><h1 class="t">The model of today: a causal decoder</h1><div class="rule"></div><div class="attwrap"><div class="attcol"><h4>encoder (BERT)</h4><div class="sub2">sees both sides</div><div class="agrid"><div class="arow"><span class="rl">New</span><span class="c on"></span><span class="c on"></span><span class="c on"></span><span class="c on"></span></div><div class="arow"><span class="rl">telescope</span><span class="c on"></span><span class="c on"></span><span class="c on"></span><span class="c on"></span></div><div class="arow"><span class="rl">spots</span><span class="c on"></span><span class="c on"></span><span class="c on"></span><span class="c on"></span></div><div class="arow"><span class="rl">water</span><span class="c on"></span><span class="c on"></span><span class="c on"></span><span class="c on"></span></div></div></div><div class="attcol"><h4>decoder (GPT)</h4><div class="sub2">sees only the past</div><div class="agrid"><div class="arow"><span class="rl">New</span><span class="c on"></span><span class="c "></span><span class="c "></span><span class="c "></span></div><div class="arow"><span class="rl">telescope</span><span class="c on"></span><span class="c on"></span><span class="c "></span><span class="c "></span></div><div class="arow"><span class="rl">spots</span><span class="c on"></span><span class="c on"></span><span class="c on"></span><span class="c "></span></div><div class="arow"><span class="rl">water</span><span class="c on"></span><span class="c on"></span><span class="c on"></span><span class="c on"></span></div></div></div></div><div class="cap">Only the decoder is causal — each token sees just the past. That is what lets it <b>write</b>: today every model (GPT, Gemma, SmolLM, the A3 student) is a decoder.</div></section>
+
+<section class="slide " data-sec="Recap"><div class="kicker">Recap · Decoding lecture</div><h1 class="t">Generation is a loop over a softmax</h1><div class="rule"></div><div class="pipe"><span class="st">New telescope spots</span><span class="ar">→</span><span class="st in">decoder fθ</span><span class="ar">→</span></div><div class="bars" style="width:min(440px,86vw)"><div class="lab ">a</div><div class="track " style="width:50%"></div><div class="val">0.5</div><div class="lab ">water</div><div class="track " style="width:40%"></div><div class="val">0.4</div><div class="lab ">ice</div><div class="track " style="width:10%"></div><div class="val">0.1</div></div><div class="math" style="margin-top:.5em">P(x) <span class="op">=</span> ∏ᵢ P(xᵢ | x<ᵢ)</div><div class="cap">Pick one token (greedy, or sample with a temperature), append, repeat. Last time: <i>how to pick</i>. Today: <b>where the probabilities come from</b> — how the decoder is trained, and how its behaviour is changed after pretraining.</div></section>
+
+<section class="slide " data-sec="Roadmap"><div class="kicker">Where we're going</div><h1 class="t">Three kinds of model — and how to make a small one</h1><div class="rule"></div><ul class="pts"><li class="step"><b>1 · Base models</b> — pretraining (next-token prediction with teacher forcing), scaling (parameters · data · compute), emergence, prompting.</li><li class="step"><b>2 · Instruction-following models</b> — supervised fine-tuning (SFT): the chat template, the <b>loss mask</b>, where the data comes from.</li><li class="step"><b>3 · Reasoning models</b> — chain of thought, why writing steps helps, self-consistency, <b>verifiers</b>, test-time compute.</li><li class="step"><b>4 · Distillation</b> — a big <i>teacher</i> trains a small <i>student</i>: soft labels, training on the teacher's text, on-policy. This is <b>A3</b>.</li></ul><div class="cap">Preference learning (RLHF, DPO) and RL for reasoning (GRPO) are the next lecture, by Enrico Liscio — he starts from the SFT model we build today.</div></section>
+
+<section class="slide " data-sec="1 · Pretraining"><div class="kicker">Section 1 · Base models</div><h1 class="t">Pretraining = next-token prediction</h1><div class="rule"></div><div class="defbox"><span class="lab">Pretraining</span>Take a huge pile of internet text and train the model to <b>predict the next token</b>, over and over.</div><div class="pipe" style="margin-top:.5em"><span class="st">New telescope spots</span><span class="ar">→</span><span class="st in">decoder (GPT)</span><span class="ar">→</span><span class="st">water</span></div><div class="figwrap" style="margin-top:.4em"><div class="qprompt"><i>new telescope spots water on a distant</i> <span class="blank">&nbsp;___&nbsp;</span></div>
+    <div class="bars">
+      <div class="lab hi">planet</div><div class="track" style="width:96%"></div><div class="val">0.62</div>
+      <div class="lab">star</div><div class="track" style="width:23%"></div><div class="val">0.15</div>
+      <div class="lab">moon</div><div class="track" style="width:19%"></div><div class="val">0.12</div>
+      <div class="lab">galaxy</div><div class="track" style="width:11%"></div><div class="val">0.07</div>
+      <div class="lab">ocean</div><div class="track" style="width:6%"></div><div class="val">0.04</div>
+    </div><div class="fnote">recap, lecture 1: the output is a probability for every token in the vocabulary</div></div><div class="cap">It is <b>self-supervised</b>: there are no human labels — the next word in the text <i>is</i> the label. Free supervision from raw text.</div></section>
+
+<section class="slide question" data-sec="1 · Teacher forcing"><div class="qlab">Question</div><div class="q">Our 8-token sentence is one training example. How many predictions does it give — and what single number says how good they are?</div><div class="qsub">Hint: the model never has to wait for its own guesses during training.</div><div class="think"><b>Think</b> — then press → for the answer.</div></section>
+
+<section class="slide " data-sec="1 · Teacher forcing"><div class="kicker">Answer · how pretraining actually runs</div><h1 class="t">Teacher forcing: 8 positions, one pass</h1><div class="rule"></div><div class="defbox"><span class="lab">Teacher forcing</span>Feed the <b>true</b> text in at the bottom, shifted right by one. Position <i>j</i> sees tokens 1…<i>j</i> and predicts token <i>j</i>+1. The model never waits for its own guesses, so a sequence of <i>T</i> tokens gives <b><i>T</i> predictions in one parallel pass</b>.</div><div class="tg" style="grid-template-columns:auto repeat(8,auto)"><div class="rh">−log p</div><div class="v on step">3.91</div><div class="v on step">3.00</div><div class="v on step">1.20</div><div class="v on step">2.30</div><div class="v on step">0.51</div><div class="v on step">0.36</div><div class="v on step">1.61</div><div class="v on step">0.92</div><div class="rh">p(true next token)</div><div class="v">0.02</div><div class="v">0.05</div><div class="v">0.30</div><div class="v">0.10</div><div class="v">0.60</div><div class="v">0.70</div><div class="v">0.20</div><div class="v">0.40</div><div class="rh">target = next token</div><span class="tok xs hi">New</span><span class="tok xs hi">␣telescope</span><span class="tok xs hi">␣spots</span><span class="tok xs hi">␣water</span><span class="tok xs hi">␣on</span><span class="tok xs hi">␣a</span><span class="tok xs hi">␣distant</span><span class="tok xs hi">␣planet</span><div class="rh"></div><div class="arr">↑</div><div class="arr">↑</div><div class="arr">↑</div><div class="arr">↑</div><div class="arr">↑</div><div class="arr">↑</div><div class="arr">↑</div><div class="arr">↑</div><div class="rh"></div><div class="band">decoder, causal mask — <small>all 8 positions in <b>one</b> forward pass</small></div><div class="rh"></div><div class="arr">↑</div><div class="arr">↑</div><div class="arr">↑</div><div class="arr">↑</div><div class="arr">↑</div><div class="arr">↑</div><div class="arr">↑</div><div class="arr">↑</div><div class="rh">input = true text</div><span class="tok xs bos">[BOS]</span><span class="tok xs ">New</span><span class="tok xs ">␣telescope</span><span class="tok xs ">␣spots</span><span class="tok xs ">␣water</span><span class="tok xs ">␣on</span><span class="tok xs ">␣a</span><span class="tok xs ">␣distant</span></div><div class="math step" style="text-align:center">ℒ = <span class="op">mean</span> −log p = <span class="num">1.73</span> nats per token</div><div class="cap">The causal mask (previous slide) is what makes this honest: position 3 cannot peek at “water”. Early positions are hard (<span class="num">−log .02 = 3.91</span>), later ones easier. Remember the <b>shift by one</b> — it comes back in the A3 loss.</div></section>
+
+<section class="slide " data-sec="1 · Teacher forcing"><div class="kicker">The same loss as lecture 2</div><h1 class="t">Each position is a classification over the vocabulary</h1><div class="rule"></div><div class="split"><div><ul class="pts"><li>Lecture 2: a topic classifier — 4 classes, softmax, loss <b>−log p(true class)</b>.</li><li>A language model does the same at every position — with <b>|V| ≈ 50,000</b> classes (SmolLM2: 49,152), and the class is the next token.</li><li>The gradient is again <b>p − y</b>: push up the true next token, push down everything the model over-predicted.</li><li>Pretraining = this loss, averaged over <b>trillions</b> of positions.</li></ul></div><div class="figwrap"><svg class="logcurve" viewBox="0 0 380 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="minus log p curve"><line x1="46" y1="182" x2="352" y2="182" stroke="var(--muted)"/><line x1="46" y1="12" x2="46" y2="182" stroke="var(--muted)"/><polyline points="51.5,12.0 54.6,30.0 57.6,43.0 60.7,52.9 63.7,61.0 66.8,67.7 69.9,73.6 72.9,78.7 76.0,83.3 79.0,87.4 82.1,91.2 85.2,94.6 88.2,97.8 91.3,100.8 94.3,103.6 97.4,106.2 100.5,108.6 103.5,111.0 106.6,113.2 109.6,115.3 112.7,117.3 115.8,119.2 118.8,121.0 121.9,122.7 124.9,124.4 128.0,126.0 131.1,127.6 134.1,129.1 137.2,130.5 140.2,131.9 143.3,133.3 146.4,134.6 149.4,135.9 152.5,137.1 155.5,138.3 158.6,139.5 161.7,140.7 164.7,141.8 167.8,142.8 170.8,143.9 173.9,144.9 177.0,145.9 180.0,146.9 183.1,147.9 186.1,148.8 189.2,149.7 192.3,150.6 195.3,151.5 198.4,152.4 201.4,153.2 204.5,154.0 207.6,154.9 210.6,155.7 213.7,156.4 216.7,157.2 219.8,158.0 222.9,158.7 225.9,159.4 229.0,160.1 232.0,160.9 235.1,161.5 238.2,162.2 241.2,162.9 244.3,163.6 247.3,164.2 250.4,164.9 253.5,165.5 256.5,166.1 259.6,166.7 262.6,167.3 265.7,167.9 268.8,168.5 271.8,169.1 274.9,169.7 277.9,170.2 281.0,170.8 284.1,171.3 287.1,171.9 290.2,172.4 293.2,172.9 296.3,173.5 299.4,174.0 302.4,174.5 305.5,175.0 308.5,175.5 311.6,176.0 314.7,176.5 317.7,177.0 320.8,177.4 323.8,177.9 326.9,178.4 330.0,178.8 333.0,179.3 336.1,179.7 339.1,180.2 342.2,180.6 345.3,181.1 348.3,181.5 351.4,181.9" fill="none" stroke="#e8c11c" stroke-width="2.2"/><circle cx="260.2" cy="168.3" r="5" fill="#83c167"/><text x="262" y="157" fill="#83c167" font-size="11">“␣a”: p=.70 → 0.36</text><circle cx="52.1" cy="13.3" r="5" fill="#fc6255"/><text x="60" y="16" fill="#fc6255" font-size="11">“New”: p=.02 → 3.91</text><text x="348" y="198" fill="var(--muted)" font-size="11" text-anchor="end" font-style="italic">p(true) →</text><text x="40" y="22" fill="var(--muted)" font-size="11" text-anchor="end">4</text><text x="40" y="182" fill="var(--muted)" font-size="11" text-anchor="end">0</text></svg><div class="fnote">−log p, from lecture 2, with two of our 8 positions</div></div></div><div class="cap">Lower loss = the model is less surprised by real text; exp(loss) is the perplexity of lecture 1.</div></section>
+
+<section class="slide " data-sec="1 · Pretraining"><div class="kicker">Why it is powerful</div><h1 class="t">Predicting the next token forces the model to learn everything</h1><div class="rule"></div><ul class="pts"><li class="step">To predict the next word well, the model must pick up <b>grammar</b>, <b>facts</b>, <b>translation</b>, even <b>reasoning</b> patterns.</li><li class="step">All of it is learned implicitly, just from “what comes next” — no task-specific labels.</li><li class="step">So one simple objective, at enough scale, produces a general-purpose model. <b>How much scale?</b> That is the next question.</li></ul></section>
+
+<section class="slide " data-sec="1 · Scaling"><div class="kicker">What makes a strong base model?</div><h1 class="t">Three ingredients for a base model</h1><div class="rule"></div><div class="cols"><div class="col step"><h4>Parameters (model size)</h4><p>the number of weights the model has. GPT: 117M → GPT-3: 175B.</p></div><div class="col step"><h4>Data (tokens)</h4><p>how much text it trains on. GPT-3 read ~300B tokens.</p></div><div class="col step"><h4>Compute (FLOPs)</h4><p>total arithmetic to train ≈ 6 × parameters × tokens — more GPUs, longer.</p></div></div><div class="cap">A strong base model needs all three — and they grow <b>together</b>: more parameters need more data and more compute.</div></section>
+
+<section class="slide " data-sec="1 · Scaling"><div class="kicker">The GPT progression</div><h1 class="t">Size <b>and</b> data grew</h1><div class="rule"></div><table><thead><tr><th>model</th><th>year</th><th>parameters</th><th>training tokens</th></tr></thead><tbody><tr><td>GPT</td><td>2018</td><td class="num">117M</td><td class="num">~1B</td></tr><tr><td>GPT-2</td><td>2019</td><td class="num">1.5B</td><td class="num">~10B</td></tr><tr><td>GPT-3</td><td>2020</td><td class="num">175B</td><td class="num">~300B</td></tr></tbody></table><div class="cap">In two years: ~1500× more parameters and ~300× more data. The question: does this actually keep helping?</div></section>
+
+<section class="slide " data-sec="1 · Scaling laws"><div class="kicker">Scaling laws</div><h1 class="t">Loss falls as a power law along <i>each</i> ingredient</h1><div class="rule"></div><div class="dcols" style="gap:1.4em;justify-content:center;align-items:flex-end;margin-top:.3em"><div class="plot" style="width:min(300px,31vw);margin:0"><svg viewBox="0 0 300 206"><path class="axis" d="M44 18 L44 168 L286 168"/><polyline class="curve" points="44,30 104,60 165,84 226,100 286,112"/><text class="axt" x="165" y="203" text-anchor="middle">compute (log)</text><text class="axt" transform="rotate(-90 12 93)" x="12" y="93" text-anchor="middle">loss</text></svg></div><div class="plot" style="width:min(300px,31vw);margin:0"><svg viewBox="0 0 300 206"><path class="axis" d="M44 18 L44 168 L286 168"/><polyline class="curve" points="44,30 104,60 165,84 226,100 286,112"/><text class="axt" x="165" y="203" text-anchor="middle">data · tokens (log)</text><text class="axt" transform="rotate(-90 12 93)" x="12" y="93" text-anchor="middle">loss</text></svg></div><div class="plot" style="width:min(300px,31vw);margin:0"><svg viewBox="0 0 300 206"><path class="axis" d="M44 18 L44 168 L286 168"/><polyline class="curve" points="44,30 104,60 165,84 226,100 286,112"/><text class="axt" x="165" y="203" text-anchor="middle">parameters (log)</text><text class="axt" transform="rotate(-90 12 93)" x="12" y="93" text-anchor="middle">loss</text></svg></div></div><div class="pnote">Kaplan 2020: a straight line on a log-log plot against compute, data, and parameters alike — e.g. 10× parameters → loss × 0.84.</div><div class="cap">The remarkable part: it is smooth and <b>predictable</b> on all three — you can plan a bigger model and know in advance it will be better.</div></section>
+
+<section class="slide " data-sec="1 · Scaling laws"><div class="kicker">Compute-optimal scaling</div><h1 class="t">Grow parameters and data <b>together</b></h1><div class="rule"></div><div class="defbox"><span class="lab">Chinchilla (Hoffmann 2022)</span>For a fixed compute budget, there is an <b>optimal balance</b> of model size and data — roughly, scale parameters and tokens <i>equally</i>.</div><div class="ex" style="margin-top:.5em">GPT-3 was actually <b>under-trained</b>: too many parameters for its data. A smaller model on more tokens can beat it — same compute, better loss.</div><div class="cap">Takeaway: scaling is not just “more parameters” — it is a budgeted trade-off across size, data, and compute.</div></section>
+
+<section class="slide " data-sec="1 · Emergence"><div class="kicker">What are emergent abilities?</div><h1 class="t">Skills that appear suddenly at scale</h1><div class="rule"></div><div class="defbox"><span class="lab">Emergent ability</span>A capability that is <b>absent</b> in small models and appears <b>abruptly</b> once the model is large enough — not present, then suddenly there.</div><div class="ex" style="margin-top:.5em">Examples: multi-digit arithmetic, few-shot prompting, chain-of-thought reasoning — all near chance until a scale threshold, then they jump.</div><div class="cap">Unlike the smooth loss curve, these look like a <b>phase change</b>. Watch what the accuracy curve does:</div></section>
+
+<section class="slide clipfull" data-sec="1 · Emergence"><video autoplay muted loop playsinline><source src="clips/emergence.webm" type="video/webm"><source src="clips/emergence.mp4" type="video/mp4"></video></section>
+
+<section class="slide " data-sec="1 · Prompting"><div class="kicker">What is a prompt?</div><h1 class="t">The text you give the model</h1><div class="rule"></div><div class="defbox"><span class="lab">Prompt</span>The input text you hand the model. It simply <b>continues</b> it — predicting the next tokens — so the text itself is the “program”.</div><div class="corpus" style="max-width:600px;margin:.5em auto 0;text-align:left"><div>The capital of France is <b style="color:var(--true)">Paris</b></div><div style="margin-top:.3em">Translate to Dutch: cat → <b style="color:var(--true)">kat</b></div></div><div class="cap">You don’t retrain it — you <b>describe the task in the prompt</b>, and it continues in kind.</div></section>
+
+<section class="slide still" data-sec="1 · In-context learning"><div class="kicker">Zero-shot, one-shot, few-shot</div><h1 class="t">Teach the task <i>in the prompt</i>, with no training</h1><div class="rule"></div><div class="corpus" style="max-width:660px;margin:0 auto;text-align:left"><div class="h2">Topic? (Science, Politics, Sports, Movies)</div><div class="step"><span class="badge">zero-shot</span> &nbsp; New telescope spots water… → <b style="color:var(--true)">Science</b> &nbsp;<span style="color:var(--muted)">(task only, no examples)</span></div><div class="step"><span class="badge">one-shot</span> &nbsp; Parliament votes on the climate bill → Politics &nbsp;·&nbsp; New telescope… → <b style="color:var(--true)">Science</b></div><div class="step"><span class="badge">few-shot</span> &nbsp; + Striker scores twice → Sports &nbsp;·&nbsp; Sequel tops box office → Movies &nbsp;·&nbsp; New telescope… → <b style="color:var(--true)">Science</b></div></div><div class="cap">This is <b>in-context learning</b>: more examples in the prompt → better, with <b>no weight updates</b>. The “learning” happens at inference, from the context.</div></section>
+
+<section class="slide " data-sec="1 · Base model"><div class="kicker">What you have now: a base model</div><h1 class="t">A next-token predictor — nothing task-specific yet</h1><div class="rule"></div><div class="defbox"><span class="lab">Base model</span>A pretrained next-token predictor. Today’s base models are <b>hundreds of billions</b> of parameters, trained on a large slice of the web, reaching <b>very low perplexity</b> on held-out text.</div><ul class="pts"><li class="step">Measured by <b>perplexity</b> — lower is better — the intrinsic metric from the language-models lecture.</li><li class="step"><b>Open-weight</b> models you can download (Llama, Mistral, Qwen, …) · <b>closed</b> models behind an API (GPT-4, Claude, Gemini).</li><li class="step">It already does in-context learning — but it <b>predicts text</b>; it does not yet <b>follow instructions</b>.</li></ul><div class="cap">Closing that gap is the whole next section.</div></section>
+
+<section class="slide " data-sec="2 · Instruction following"><div class="kicker">Section 2 · Instruction-following models</div><h1 class="t">Predicting text ≠ following instructions</h1><div class="rule"></div><div class="corpus" style="max-width:680px;margin:0 auto;text-align:left"><div>prompt: <b>Explain to a 6-year-old: New telescope spots water…</b></div><div style="margin-top:.5em;color:var(--wrong)">↳ Explain to a 6-year-old: Parliament votes on the new climate bill</div></div><div class="pipe" style="margin-top:.7em"><span class="st">pretraining</span><span class="ar">→</span><span class="st in">SFT — today</span><span class="ar">→</span><span class="st">preferences, RL — next lecture</span></div><div class="cap">A pretrained model <b>continues the pattern</b> instead of answering. The first fix is one more training stage on the <b>same loss</b>: supervised fine-tuning.</div></section>
+
+<section class="slide " data-sec="2 · Why examples"><div class="kicker">Why does the base model need examples?</div><h1 class="t">It has <i>seen</i> answers — but defaults to continuing</h1><div class="rule"></div><ul class="pts"><li class="step">In pretraining the model read plenty of Q&amp;A, how-tos and dialogue — so it <b>can</b> answer. Left alone, though, it just <b>continues the text</b>.</li><li class="step">To make answering its <b>default</b>, show it many examples of <b>instruction → good answer</b> and keep training on them.</li><li class="step">That is exactly how the first ChatGPT began: humans <b>wrote good answers</b> to real prompts, and GPT-3 was fine-tuned on those pairs.</li></ul><div class="cap">This step is supervised fine-tuning (SFT) — the first stage on top of the base model.</div></section>
+
+<section class="slide " data-sec="2 · Instruction tuning"><div class="kicker">What is instruction tuning (SFT)?</div><h1 class="t">Fine-tune on (instruction → response) pairs</h1><div class="rule"></div><div class="defbox"><span class="lab">Supervised fine-tuning (SFT)</span>Continue training the pretrained model on examples of <b>instruction → good response</b>, using the <b>same next-token loss</b> — but counted only on the response.</div><div class="corpus" style="max-width:700px;margin:.5em auto 0;text-align:left"><div>Explain to a 6-year-old: New telescope spots water… <b style="color:var(--true)">→ A giant space camera found water on a faraway world!</b></div></div><div class="cap">Now it answers instead of continuing. Data: InstructGPT used ~13k prompts with answers written by labelers; FLAN rewrote 1,836 NLP tasks as instructions. Next: what exactly is trained on — the whole conversation, or only part of it?</div></section>
+
+<section class="slide " data-sec="2 · Chat template"><div class="kicker">Stage 2 · the data format</div><h1 class="t">One conversation = one token sequence</h1><div class="rule"></div><div class="defbox"><span class="lab">Chat template</span>Each model has a fixed text format that marks who is speaking. The role markers are <b>special tokens</b> the model learns during SFT — at inference, the app writes <span class="mono">[user] … [assistant]</span> and the model continues after the marker.</div><div class="toks" style="margin-top:.6em"><span class="tok xs role">[user]</span><span class="tok xs usr">Explain</span><span class="tok xs usr">␣the</span><span class="tok xs usr">␣sentence</span><span class="tok xs role">[assistant]</span><span class="tok xs ">A</span><span class="tok xs ">␣new</span><span class="tok xs ">␣telescope</span><span class="tok xs ">␣found</span><span class="tok xs ">␣signs</span><span class="tok xs ">␣of</span><span class="tok xs ">␣water</span><span class="tok xs role">[EOS]</span></div><div class="figwrap" style="margin-top:.3em"><div class="fnote">13 tokens: 5 of the prompt (grey), 8 of the answer (teal); [EOS] teaches the model to stop</div></div><ul class="pts" style="margin-top:.5em"><li>Real templates: Llama/Gemma use tokens like <span class="mono">&lt;start_of_turn&gt;user</span>. Base models (like the A3 student) have none — there we use a plain-text template: <span class="mono">Question: … \nSolution:\n</span>.</li><li>Same model, same next-token loss as pretraining. The only new question: <b>which tokens should the loss count?</b></li></ul></section>
+
+<section class="slide question" data-sec="2 · Loss mask"><div class="qlab">Question</div><div class="q">In this 13-token conversation, which tokens should drive the loss — and which should be ignored?</div><div class="qsub">Think about what we want the model to do at inference time, and what it will be given.</div><div class="think"><b>Think</b> — then press → for the answer.</div></section>
+
+<section class="slide " data-sec="2 · Loss mask"><div class="kicker">Answer · the one twist of SFT</div><h1 class="t">The loss mask: 8 of 13 tokens count</h1><div class="rule"></div><div class="defbox"><span class="lab">Loss mask</span>Mask = 1 on the tokens the model must learn to <b>write</b> (the answer), 0 on the tokens it will be <b>given</b> (the prompt). The model still <i>reads</i> the prompt — attention sees all of it — but is never trained to produce it.</div><div class="tg" style="grid-template-columns:auto repeat(13,auto)"><div class="rh">tokens</div><span class="tok xs role">[user]</span><span class="tok xs usr">Explain</span><span class="tok xs usr">␣the</span><span class="tok xs usr">␣sentence</span><span class="tok xs role">[assistant]</span><span class="tok xs ">A</span><span class="tok xs ">␣new</span><span class="tok xs ">␣telescope</span><span class="tok xs ">␣found</span><span class="tok xs ">␣signs</span><span class="tok xs ">␣of</span><span class="tok xs ">␣water</span><span class="tok xs role">[EOS]</span><div class="rh">loss mask</div><div class="v no">0</div><div class="v no">0</div><div class="v no">0</div><div class="v no">0</div><div class="v no">0</div><div class="v ok">1</div><div class="v ok">1</div><div class="v ok">1</div><div class="v ok">1</div><div class="v ok">1</div><div class="v ok">1</div><div class="v ok">1</div><div class="v ok">1</div><div class="rh step">labels (PyTorch)</div><div class="v no step">−100</div><div class="v no">−100</div><div class="v no">−100</div><div class="v no">−100</div><div class="v no">−100</div><div class="v ok">A</div><div class="v ok">new</div><div class="v ok">telescope</div><div class="v ok">found</div><div class="v ok">signs</div><div class="v ok">of</div><div class="v ok">water</div><div class="v ok">eos</div></div><ul class="pts" style="margin-top:.6em"><li class="step">In code the mask lives inside the <b>labels</b>: copy the token ids, and write <span class="mono">−100</span> where the mask is 0. PyTorch's cross-entropy skips label −100 (<span class="mono">ignore_index</span>).</li><li class="step">Why not train on the prompt too? The loss would spend capacity on <i>imitating users' questions</i>; and with long prompts (documents, few-shot examples) the answer would be a small fraction of the gradient.</li></ul><div class="cap">A3: <span class="mono">build_example</span> builds exactly these two lists — input ids and labels with −100 over the prompt.</div></section>
+
+<section class="slide " data-sec="2 · SFT loss"><div class="kicker">Precisely</div><h1 class="t">The SFT loss: teacher forcing + the mask</h1><div class="rule"></div><div class="math" style="text-align:center">ℒ = <span class="frac"><span>1</span><span class="d">|M|</span></span> Σ<sub>(b,j)∈M</sub> −log softmax(z<sub>b,j</sub>)<sub>ℓ<sub>b,j+1</sub></sub><span class="op">&nbsp;&nbsp;with&nbsp;&nbsp;</span>M = {(b,j) : ℓ<sub>b,j+1</sub> ≠ −100}</div><div class="tg" style="grid-template-columns:auto repeat(12,auto)"><div class="rh">position j reads</div><span class="tok xs role">[user]</span><span class="tok xs usr">Explain</span><span class="tok xs usr">␣the</span><span class="tok xs usr">␣sentence</span><span class="tok xs role">[assistant]</span><span class="tok xs ">A</span><span class="tok xs ">␣new</span><span class="tok xs ">␣telescope</span><span class="tok xs ">␣found</span><span class="tok xs ">␣signs</span><span class="tok xs ">␣of</span><span class="tok xs ">␣water</span><div class="rh"></div><div class="arr">↓ predicts</div><div class="arr">↓</div><div class="arr">↓</div><div class="arr">↓</div><div class="arr">↓</div><div class="arr">↓</div><div class="arr">↓</div><div class="arr">↓</div><div class="arr">↓</div><div class="arr">↓</div><div class="arr">↓</div><div class="arr">↓</div><div class="rh">label at j+1</div><span class="tok xs dim">Explain</span><span class="tok xs dim">␣the</span><span class="tok xs dim">␣sentence</span><span class="tok xs dim">[assistant]</span><span class="tok xs hi">A</span><span class="tok xs hi">␣new</span><span class="tok xs hi">␣telescope</span><span class="tok xs hi">␣found</span><span class="tok xs hi">␣signs</span><span class="tok xs hi">␣of</span><span class="tok xs hi">␣water</span><span class="tok xs role">[EOS]</span><div class="rh">counted?</div><div class="v no">✗</div><div class="v no">✗</div><div class="v no">✗</div><div class="v no">✗</div><div class="v ok">✓</div><div class="v ok">✓</div><div class="v ok">✓</div><div class="v ok">✓</div><div class="v ok">✓</div><div class="v ok">✓</div><div class="v ok">✓</div><div class="v ok">✓</div></div><ul class="pts" style="margin-top:.5em"><li>z<sub>b,j</sub> = the logits at position j of sequence b; ℓ = the labels. Logits at j predict the token at <b>j+1</b>: 13 tokens give 12 predictions, and the mask keeps the <b>8</b> whose target is an answer token.</li><li class="step">Worked: if the model gives the 8 answer tokens p = .40, .70, .90, .50, .60, .80, .70, .95, then ℒ = mean(−log p) = <span class="num">0.40</span>. The prompt tokens contribute nothing, however badly they are predicted.</li><li class="step">Note <b>[assistant] → “A”</b> is counted: predicting the <i>first</i> answer token from the prompt is the most important prediction of all.</li></ul><div class="cap">A3: <span class="mono">sft_loss</span> is this formula — the off-by-one shift and the −100 positions are the two places it usually goes wrong.</div></section>
+
+<section class="slide " data-sec="2 · Batching"><div class="kicker">Same idea as A2 — now in the loss</div><h1 class="t">Batches: pad, and never count the padding</h1><div class="rule"></div><div class="defbox"><span class="lab">Recap, discriminative lecture</span>A GPU wants a rectangle, so pad every sequence to the longest in the batch and set the <b>attention mask</b> to 0 on [PAD]. For SFT there is a second mask: the labels are <b>−100 on PAD</b> too, so padding never enters the loss.</div><div class="tg wide" style="grid-template-columns:auto repeat(10,auto)"><div class="rh">sequence 1 · input</div><span class="tok xs usr">q₁</span><span class="tok xs usr">q₂</span><span class="tok xs usr">q₃</span><span class="tok xs usr">q₄</span><span class="tok xs ">y₁</span><span class="tok xs ">y₂</span><span class="tok xs ">y₃</span><span class="tok xs ">y₄</span><span class="tok xs ">y₅</span><span class="tok xs role">eos</span><div class="rh">labels</div><div class="v no">−100</div><div class="v no">−100</div><div class="v no">−100</div><div class="v no">−100</div><div class="v ok">y₁</div><div class="v ok">y₂</div><div class="v ok">y₃</div><div class="v ok">y₄</div><div class="v ok">y₅</div><div class="v ok">eos</div><div class="rule2"></div><div class="rh">sequence 2 · input</div><span class="tok xs usr">q₁</span><span class="tok xs usr">q₂</span><span class="tok xs usr">q₃</span><span class="tok xs usr">q₄</span><span class="tok xs usr">q₅</span><span class="tok xs ">y₁</span><span class="tok xs ">y₂</span><span class="tok xs role">eos</span><span class="tok xs pad">PAD</span><span class="tok xs pad">PAD</span><div class="rh">attention mask</div><div class="v ok">1</div><div class="v ok">1</div><div class="v ok">1</div><div class="v ok">1</div><div class="v ok">1</div><div class="v ok">1</div><div class="v ok">1</div><div class="v ok">1</div><div class="v no">0</div><div class="v no">0</div><div class="rh">labels</div><div class="v no">−100</div><div class="v no">−100</div><div class="v no">−100</div><div class="v no">−100</div><div class="v no">−100</div><div class="v ok">y₁</div><div class="v ok">y₂</div><div class="v ok">eos</div><div class="v no">−100</div><div class="v no">−100</div></div><ul class="pts" style="margin-top:.5em"><li>|M| counts the answer tokens of the <b>whole batch</b> (here 6 + 3 = 9), so the loss is the mean over answer tokens, not over sequences.</li><li>Two different masks, two different jobs: the <b>attention mask</b> stops real tokens from <i>reading</i> PAD; the <b>labels</b> stop the loss from <i>scoring</i> prompt and PAD.</li></ul></section>
+
+<section class="slide " data-sec="2 · SFT data"><div class="kicker">Who writes the answers?</div><h1 class="t">Where SFT data comes from</h1><div class="rule"></div><div class="cols"><div class="col step"><h4>People</h4><p>Labelers write the ideal answer to real prompts.</p><p class="big">~13k</p><p>InstructGPT (2022). Highest quality — and the most expensive per example.</p></div><div class="col step"><h4>Existing datasets</h4><p>Rewrite labelled NLP tasks as instructions: “Is this review positive? …”</p><p class="big">1,836 tasks</p><p>FLAN (2022). Cheap and large, but short, formulaic answers.</p></div><div class="col step teach"><h4>A stronger model</h4><p>Ask a big model to answer many prompts; train a small model on its answers.</p><p class="big">52k for &lt; $600</p><p>Alpaca (2023): LLaMA-7B on text-davinci-003's answers. Today: most open models.</p></div></div><div class="cap">The third column is <b>distillation</b> — section 4, and A3. The SFT loss and the mask do not change: only who wrote the answers.</div></section>
+
+<section class="slide " data-sec="2 · Beyond SFT"><div class="kicker">Where SFT stops</div><h1 class="t">SFT imitates — it can't say which answer is better</h1><div class="rule"></div><ul class="pts"><li class="step">SFT shows <b>one good answer</b> per prompt and says “copy this”. It never sees a bad answer, so it cannot learn what to <i>avoid</i>.</li><li class="step">For open-ended prompts there is no single right answer — but people can easily say <b>which of two answers is better</b>.</li><li class="step">Learning from those comparisons — a <b>reward model + RL (RLHF)</b>, or directly with <b>DPO</b> — made InstructGPT-1.3B preferred over the 135× larger GPT-3.</li></ul><div class="callout step"><span class="lab">Next lecture · Enrico Liscio</span><p>Post-training from the SFT model: RLHF, DPO, GRPO, and alignment without training (activation steering, controlled decoding). The slides for it are in this deck's appendix.</p></div></section>
+
+<section class="slide " data-sec="3 · The problem"><div class="kicker">Section 3 · Reasoning models</div><h1 class="t">ChatGPT follows instructions — but can't reason</h1><div class="rule"></div><div class="flow"><span class="tok">What is 12 × 13?</span><span class="far">→</span><div class="llm">LLM</div><span class="far">→</span><span class="tok" style="border-color:var(--wrong);color:var(--wrong)">146 ✗</span></div><div class="cap">Forced to answer in one shot, the model <b>guesses</b> — and gets it wrong. What if we let it <b>think</b> first?</div></section>
+
+<section class="slide " data-sec="3 · Notions"><div class="kicker">A few words we'll use a lot</div><h1 class="t">Sampling, chain of thought, trajectory</h1><div class="rule"></div><div class="flow"><span class="tok">What is 12 × 13?</span><span class="far">→</span><div class="llm">LLM<small>sample</small></div><span class="far">→</span><span class="tok">12×10=120 … 156</span></div><ul class="pts"><li class="step"><b>Sampling</b> — the model gives a probability distribution over the next token; to <i>sample</i> is to draw one at random (not always the top). Run it again → a <b>different</b> output.</li><li class="step"><b>Chain of thought</b> — the intermediate reasoning steps the model writes <i>before</i> the final answer.</li><li class="step"><b>Trajectory</b> — one full sampled run: the whole chain of thought plus its answer. Sample k times → <b>k trajectories</b>, possibly different.</li></ul></section>
+
+<section class="slide still" data-sec="3 · Chain of thought"><div class="kicker">What is chain of thought (CoT)?</div><h1 class="t">Write the steps before the answer</h1><div class="rule"></div><div class="defbox"><span class="lab">Chain of thought</span>Prompt the model to produce intermediate reasoning steps <i>before</i> the final answer — e.g. by adding “Let’s think step by step.”</div><div class="toks" style="flex-direction:column;align-items:flex-start;gap:.35em;margin-top:.4em"><span class="tok step">12 × 10 = 120</span><span class="tok step">12 × 3 = 36</span><span class="tok step">120 + 36 = <b style="color:var(--true)">156 ✓</b></span></div><div class="cap">Spending tokens on steps turns one hard problem into several easy ones. Wei 2022 · Kojima 2022.</div></section>
+
+<section class="slide " data-sec="3 · Why steps help"><div class="kicker">Why does writing steps help?</div><h1 class="t">A fixed amount of compute per token</h1><div class="rule"></div><div class="defbox"><span class="lab">One token = one forward pass</span>Every generated token costs one pass through the same layers (SmolLM2-135M: 30 layers). The model cannot “think longer” about a hard token — unless it writes <b>more tokens</b>, each of which it can read back.</div><div style="display:flex;flex-direction:column;gap:.8em;margin-top:.7em"><div class="tstrip"><span class="lbl">answer only · 6 tokens:</span><span class="tok xs ">Answer</span><span class="tok xs ">:</span><span class="tok xs ">␣</span><span class="tok xs hi">1</span><span class="tok xs hi">5</span><span class="tok xs hi">6</span></div><div class="tstrip step"><span class="lbl">with steps · 41 tokens:</span><span class="tok xs ">1</span><span class="tok xs ">2</span><span class="tok xs ">␣×</span><span class="tok xs ">␣</span><span class="tok xs ">1</span><span class="tok xs ">0</span><span class="tok xs ">␣=</span><span class="tok xs ">␣</span><span class="tok xs ">1</span><span class="tok xs ">2</span><span class="tok xs ">0</span><span class="tok xs ">\n</span><span class="tok xs ">1</span><span class="tok xs ">2</span><span class="tok xs ">␣×</span><span class="tok xs ">␣</span><span class="tok xs ">3</span><span class="tok xs ">␣=</span><span class="tok xs ">␣</span><span class="tok xs ">3</span><span class="tok xs ">6</span><span class="tok xs ">\n</span><span class="tok xs ">1</span><span class="tok xs ">2</span><span class="tok xs ">0</span><span class="tok xs ">␣+</span><span class="tok xs ">␣</span><span class="tok xs ">3</span><span class="tok xs ">6</span><span class="tok xs ">␣=</span><span class="tok xs ">␣</span><span class="tok xs ">1</span><span class="tok xs ">5</span><span class="tok xs ">6</span><span class="tok xs ">\n</span><span class="tok xs ">Answer</span><span class="tok xs ">:</span><span class="tok xs ">␣</span><span class="tok xs hi">1</span><span class="tok xs hi">5</span><span class="tok xs hi">6</span></div></div><ul class="pts" style="margin-top:.6em"><li class="step">Answer only: the digits <b>1 5 6</b> must come out of 3 passes, with the whole multiplication done “in the head”.</li><li class="step">With steps: each line is an <b>easy</b> step (12×10, 12×3, 120+36), and each later step can <b>read</b> the earlier results — the written text is the model's scratch memory.</li></ul><div class="cap">(SmolLM2 tokens: its tokenizer splits numbers into single digits.) Keep this slide in mind when you read your A3 results (Q1).</div></section>
+
+<section class="slide " data-sec="3 · Long CoT"><div class="kicker">The thinking mode</div><h1 class="t">Split, check, fix — out loud</h1><div class="rule"></div><div class="corpus" style="max-width:640px;margin:0 auto;text-align:left">&lt;think&gt;<div>Split 13 into 10 + 3.</div><div>12 × 10 = 120</div><div>12 × 3 = <span class="strike">26</span> &nbsp; check: 12+12+12 = <b style="color:var(--true)">36</b>, fix it</div><div>120 + 36 = 156</div>&lt;/think&gt; &nbsp; Answer: <b>156</b></div><div class="cap">A long reasoning trace <b>splits</b> the problem, <b>critiques</b> itself, and <b>backtracks</b> — behaviour that emerges, not hand-coded.</div></section>
+
+<section class="slide still" data-sec="3 · Self-consistency"><div class="kicker">What is self-consistency?</div><h1 class="t">Sample many trajectories, take the majority</h1><div class="rule"></div><div class="flow" style="margin-bottom:.6em"><span class="tok">12 × 13?</span><span class="far">→</span><div class="llm">LLM<small>sample ×5</small></div><span class="far">→</span><span class="tok">156 · 156 · 146 · 156 · 166</span></div><div class="bars" style="width:min(420px,86vw)"><div class="lab good">156</div><div class="track good" style="width:300%"></div><div class="val">3 votes</div><div class="lab bad">146</div><div class="track bad" style="width:100%"></div><div class="val">1</div><div class="lab bad">166</div><div class="track bad" style="width:100%"></div><div class="val">1</div></div><div class="cap">Any single trajectory can slip. Sample several and <b>vote</b> on the answer. +17.9 points on GSM8K (Wang 2023).</div></section>
+
+<section class="slide " data-sec="3 · The judge"><div class="kicker">Can we score reasoning without humans?</div><h1 class="t">A judge that checks, deterministically</h1><div class="rule"></div><div class="flow"><span class="tok">Solve 5x+3=18</span><span class="far">→</span><div class="llm">LLM<small>sample ×3</small></div><span class="far">→</span><div class="traj"><div class="t">o₁ … x = 3</div><div class="t">o₂ … x = 3</div><div class="t">o₃ … x = 4.2</div></div><span class="far">→</span><div class="llm judge">judge<small>x = 3 ?</small></div><span class="far">→</span><div class="traj"><div class="t"><span class="verdict ok">✓ r = 1</span></div><div class="t"><span class="verdict ok">✓ r = 1</span></div><div class="t"><span class="verdict no">✗ r = 0</span></div></div></div><div class="cap">For maths and code we need no human and no learned reward model — a <b>verifier</b> checks each trajectory <b>deterministically</b> (right answer? tests pass?) and returns a reward.</div></section>
+
+<section class="slide " data-sec="3 · Verifiers"><div class="kicker">What kind of verifier?</div><h1 class="t">Outcome vs process reward models</h1><div class="rule"></div><div class="defbox"><span class="lab">Verifier</span>A checker that scores a trajectory from <b>ground truth</b>, not a learned (gameable) reward model — possible whenever the answer can be checked.</div><div class="cols"><div class="col step"><h4>Outcome reward model (ORM)</h4><p>scores only the <b>final answer</b> — right or wrong. One bit of signal per trajectory; simple.</p></div><div class="col step"><h4>Process reward model (PRM)</h4><p>scores <b>each step</b> of the reasoning — rewards correct intermediate steps. Denser signal, better for long chains; needs step-level labels.</p></div></div><div class="cap">ORM: did you land on the right answer? PRM: was each step sound? Process rewards give finer feedback for long reasoning.</div></section>
+
+<section class="slide " data-sec="3 · Verifier as filter"><div class="kicker">Use the judge before training, not after</div><h1 class="t">Rejection sampling: keep only verified solutions</h1><div class="rule"></div><div class="flow"><div class="corpus" style="max-width:24ch;font-size:clamp(.85rem,1.4vw,1.1rem);line-height:1.5">Milan owns 8 crates of 35 tulips. Jesse owns 206 tulips. How many more does Milan own? <b>(74)</b></div><span class="far">→</span><div class="llm teach">teacher<small>sample ×4</small></div><span class="far">→</span><div class="traj"><div class="t keep step"><pre>8 × 35 = 280
+280 - 206 = 74
+Answer: 74</pre><span class="verdict ok">✓ keep</span></div><div class="t drop step"><pre>8 × 35 = 280
+280 - 206 = 84
+Answer: 84</pre><span class="verdict no">✗ wrong</span></div><div class="t keep step"><pre>35 × 8 = 280
+280 - 206 = 74
+**Answer:** 74</pre><span class="verdict ok">✓ keep</span></div><div class="t drop step"><pre>Milan has 280 tulips,
+so 74 more.</pre><span class="verdict no">✗ no answer line</span></div></div></div><ul class="pts" style="margin-top:.6em"><li class="step">The verifier needs only the <b>known answer</b>: parse the final <span class="mono">Answer:</span> line, compare. Wrong or unparseable → drop. Kept ones are cleaned (<span class="mono">**</span> removed) into training targets.</li><li class="step"><b>STaR</b> (Zelikman 2022): sample solutions, keep the verified ones, fine-tune on them, repeat. Also called <i>rejection sampling fine-tuning</i>.</li><li class="step">An outcome check cannot see a <b>lucky</b> trace (wrong steps, right answer) — that one slips through. That is what process verifiers are for.</li></ul><div class="cap">A3: <span class="mono">parse_answer</span> + <span class="mono">keep_correct</span> are this verifier.</div></section>
+
+<section class="slide " data-sec="3 · Verifier as reward"><div class="kicker">Where filtering stops</div><h1 class="t">From filter to reward: reinforcement learning — next lecture</h1><div class="rule"></div><div class="cols"><div class="col"><h4>Filter (today, A3)</h4><p>A <b>teacher</b> writes solutions <b>once</b>; the verifier keeps the correct ones; the student is trained with <b>SFT</b>.</p><p>The student imitates; it never learns from its own mistakes.</p></div><div class="col"><h4>Reward (next lecture)</h4><p>The <b>model itself</b> samples a group of solutions; the verifier scores them 1/0; RL (<b>GRPO</b>) makes the above-average ones more likely — again and again.</p><p>DeepSeek-R1-Zero: long reasoning <b>emerged</b> from RL alone.</p></div></div><div class="cap">Same verifier, two uses. RL with verifiable rewards (RLVR, GRPO) is in Enrico Liscio's lecture; the GRPO slides are in the appendix.</div></section>
+
+<section class="slide " data-sec="3 · Test-time compute"><div class="kicker">A new way to scale</div><h1 class="t">Think longer, answer better — <i>test-time compute</i></h1><div class="rule"></div><div class="defbox"><span class="lab">Test-time compute</span>Spend more compute at <b>inference</b>: let the model produce more <b>thinking tokens</b> before it answers. The more tokens (x-axis), the higher the accuracy (y-axis).</div><div class="plot"><svg viewBox="0 0 760 430"><path class="axis" d="M108 50 L108 360 L728 360"/><text class="tk" x="108" y="382" text-anchor="middle">10²</text><text class="tk" x="315" y="382" text-anchor="middle">10³</text><text class="tk" x="521" y="382" text-anchor="middle">10⁴</text><text class="tk" x="728" y="382" text-anchor="middle">10⁵</text><text class="tk" x="96" y="364" text-anchor="end">0</text><text class="tk" x="96" y="209" text-anchor="end">acc</text><text class="tk" x="96" y="54" text-anchor="end">1</text><polyline class="curve " points="127,298 325,236 530,174 728,131"/><circle class="dot " cx="127" cy="298" r="7.5"/><text class="dl" x="139" y="302" text-anchor="start">20%</text><circle class="dot good" cx="728" cy="131" r="7.5"/><text class="dl" x="718" y="117" text-anchor="end">74%</text><text class="axt" x="418" y="422" text-anchor="middle">thinking tokens per question (log)</text><text class="axt" transform="rotate(-90 24 205)" x="24" y="205" text-anchor="middle">accuracy</text></svg></div><div class="cap">Earlier we scaled <b>training</b> (parameters, data, compute). Reasoning adds a fourth knob — compute at <b>test time</b>, a.k.a. <b>test-time compute</b>: 20% at 10² tokens → 74% at 10⁵ (OpenAI o1, 2024).</div></section>
+
+<section class="slide question" data-sec="4 · Distillation"><div class="qlab">Question</div><div class="q">DeepSeek-R1 has 671B parameters. How do you put its reasoning into a 1.5B model that runs on a laptop?</div><div class="qsub">RL on the small model is one option. Is there a cheaper one — using the big model?</div><div class="think"><b>Think</b> — then press → for the answer.</div></section>
+
+<section class="slide " data-sec="4 · Distillation"><div class="kicker">Answer</div><h1 class="t">Distillation: a teacher trains a student</h1><div class="rule"></div><div class="defbox"><span class="lab">Knowledge distillation</span>Train a small <b>student</b> to reproduce the behaviour of a large <b>teacher</b> on a task — using the teacher's outputs as training targets, instead of (or besides) human labels.</div><div class="pipe" style="margin:.6em 0"><span class="st teach">teacher · large, slow, expensive</span><span class="ar">→ its outputs →</span><span class="st in">student · small, fast, cheap</span></div><div class="cols"><div class="col step"><h4>1 · Soft labels</h4><p>Match the teacher's whole <b>probability distribution</b>. Needs the teacher's logits.</p></div><div class="col step"><h4>2 · Sequence-level</h4><p>SFT on <b>text the teacher wrote</b>. Needs only the teacher's answers — works through an API. <b>A3.</b></p></div><div class="col step"><h4>3 · On-policy</h4><p>The student writes; the teacher <b>grades every token</b> of it. Newest.</p></div></div><div class="cap">Why bother: inference cost scales with model size. A 135M student answers in milliseconds on a laptop; a 31B teacher needs a GPU server (TULIP).</div></section>
+
+<section class="slide " data-sec="4 · Soft labels"><div class="kicker">Kind 1 · the classic (Hinton 2015)</div><h1 class="t">Soft labels: learn the teacher's whole distribution</h1><div class="rule"></div><div class="split"><div><h4>hard label (the data)</h4><div class="bars" style="width:min(380px,40vw)"><div class="lab hi">Science</div><div class="track " style="width:100%"></div><div class="val">1.00</div><div class="lab ">Politics</div><div class="track " style="width:2%"></div><div class="val">0.00</div><div class="lab ">Sports</div><div class="track " style="width:2%"></div><div class="val">0.00</div><div class="lab ">Movies</div><div class="track " style="width:2%"></div><div class="val">0.00</div></div></div><div class="step"><h4>teacher's p (lecture 2 numbers)</h4><div class="bars" style="width:min(380px,40vw)"><div class="lab hi">Science</div><div class="track teal" style="width:64%"></div><div class="val">0.64</div><div class="lab ">Politics</div><div class="track teal" style="width:23%"></div><div class="val">0.23</div><div class="lab ">Sports</div><div class="track teal" style="width:10%"></div><div class="val">0.10</div><div class="lab ">Movies</div><div class="track teal" style="width:3%"></div><div class="val">0.03</div></div></div></div><div class="math step" style="text-align:center;margin-top:.5em">ℒ<sub>KD</sub> = −Σ<sub>c</sub> p<sub>teacher</sub>(c) · log p<sub>student</sub>(c)</div><ul class="pts"><li class="step">The hard label says only “Science”. The teacher also says the sentence is <b>closer to Politics than to Movies</b> — “dark knowledge” about how classes relate. More information per example.</li><li class="step">Usually with a <b>temperature</b> T &gt; 1 on both softmaxes (embeddings lecture) to make the small probabilities visible. With a one-hot teacher, ℒ<sub>KD</sub> is plain cross-entropy.</li><li class="step"><b>DistilBERT</b> — the model you fine-tune in A2 — was made this way from BERT: 40% smaller, 60% faster, 97% of its accuracy.</li></ul></section>
+
+<section class="slide " data-sec="4 · Sequence-level"><div class="kicker">Kind 2 · for generators (Kim & Rush 2016)</div><h1 class="t">Sequence-level distillation = SFT on the teacher's text</h1><div class="rule"></div><div class="pipe"><span class="st">problems</span><span class="ar">→</span><span class="st teach">teacher writes</span><span class="ar">→</span><span class="st">verifier keeps ✓</span><span class="ar">→</span><span class="st in">SFT student</span></div><div class="mathrows" style="margin-top:.7em"><div class="r">token-level: ℒ = −Σ<sub>j</sub> Σ<sub>v∈V</sub> p<sub>T</sub>(v | y<sub>&lt;j</sub>) log p<sub>S</sub>(v | y<sub>&lt;j</sub>)&nbsp;&nbsp;<span class="smallref">soft labels at every position</span></div><div class="r step">sequence-level: ŷ ~ teacher, &nbsp;ℒ = −log p<sub>S</sub>(ŷ | x)&nbsp;&nbsp;<span class="smallref">= the SFT loss on the teacher's sample</span></div></div><ul class="pts" style="margin-top:.5em"><li class="step">Instead of matching 50,000 probabilities at every position, <b>sample</b> from the teacher and train on the sample. Many samples ≈ matching the teacher's distribution over whole answers.</li><li class="step">Needs only the teacher's <b>text</b>: works through a chat API (TULIP), and teacher and student may have <b>different tokenizers</b> (Gemma vs SmolLM2).</li><li class="step">This is how Alpaca, Vicuna, Orca and the <b>DeepSeek-R1-Distill</b> models were made — and A3.</li></ul></section>
+
+<section class="slide " data-sec="4 · What the student sees"><div class="kicker">Same problem, two targets</div><h1 class="t">Answer only, or the teacher's steps?</h1><div class="rule"></div><div style="display:flex;flex-direction:column;gap:.9em"><div class="tstrip"><span class="lbl">prompt (38 tokens, masked):</span><span class="tok xs dim">Question</span><span class="tok xs dim">:</span><span class="tok xs dim">␣Milan</span><span class="tok xs dim">␣owns</span><span class="tok xs dim">␣…</span><span class="tok xs dim">?</span><span class="tok xs dim">\n</span><span class="tok xs dim">Solution</span><span class="tok xs dim">:</span><span class="tok xs dim">\n</span></div><div class="tstrip"><span class="lbl">target A · answer only:</span><span class="tok xs hi">Answer</span><span class="tok xs hi">:</span><span class="tok xs hi">␣</span><span class="tok xs hi">7</span><span class="tok xs hi">4</span><span class="tok xs role">eos</span><span class="lbl" style="margin-left:.6em">6 tokens with a loss</span></div><div class="tstrip"><span class="lbl">target B · teacher's steps:</span><span class="tok xs hi">8</span><span class="tok xs hi">␣×</span><span class="tok xs hi">␣</span><span class="tok xs hi">3</span><span class="tok xs hi">5</span><span class="tok xs hi">␣=</span><span class="tok xs hi">␣</span><span class="tok xs hi">2</span><span class="tok xs hi">8</span><span class="tok xs hi">0</span><span class="tok xs hi">\n</span><span class="tok xs hi">2</span><span class="tok xs hi">8</span><span class="tok xs hi">0</span><span class="tok xs hi">␣-</span><span class="tok xs hi">␣</span><span class="tok xs hi">2</span><span class="tok xs hi">0</span><span class="tok xs hi">6</span><span class="tok xs hi">␣=</span><span class="tok xs hi">␣</span><span class="tok xs hi">7</span><span class="tok xs hi">4</span><span class="tok xs hi">\n</span><span class="tok xs hi">Answer</span><span class="tok xs hi">:</span><span class="tok xs hi">␣</span><span class="tok xs hi">7</span><span class="tok xs hi">4</span><span class="tok xs role">eos</span><span class="lbl" style="margin-left:.6em">30 tokens with a loss</span></div></div><ul class="pts" style="margin-top:.7em"><li>Both students see the <b>same problems</b> and the <b>same correct answers</b>; only target B shows <i>how</i> — the plan (multiply, then subtract) and every intermediate number.</li><li class="step">Which student solves <b>new</b> problems better? By how much, and on which problem types? What do the extra teacher tokens buy you?</li></ul><div class="callout step"><span class="lab">You measure it — A3</span><p>Your kit trains both students (plus 25% / 50% / 100% of the traces) from the same 135M base model on your own problems. Predict the answer now; check it against your numbers.</p></div></section>
+
+<section class="slide " data-sec="4 · At scale"><div class="kicker">Does it work for real models?</div><h1 class="t">Distilled reasoning beats much larger models</h1><div class="rule"></div><table class="tight"><thead><tr><th>model</th><th>parameters</th><th>AIME 2024</th><th>MATH-500</th></tr></thead><tbody><tr><td>GPT-4o (May 2024)</td><td>—</td><td class="num">9.3</td><td class="num">74.6</td></tr><tr><td>DeepSeek-R1-Distill-Qwen-1.5B</td><td class="num">1.5B</td><td class="num ok">28.9</td><td class="num ok">83.9</td></tr><tr><td>DeepSeek-R1-Distill-Qwen-7B</td><td class="num">7B</td><td class="num ok">55.5</td><td class="num ok">92.8</td></tr><tr><td>DeepSeek-R1 (the teacher)</td><td class="num">671B</td><td class="num">79.8</td><td class="num">97.3</td></tr></tbody></table><ul class="pts" style="margin-top:.6em"><li class="step">Recipe: ~800k teacher samples (reasoning traces checked by a verifier + general data), then <b>plain SFT</b> of Qwen/Llama models. No RL on the students.</li><li class="step">Distillation vs RL on the <b>same</b> Qwen-32B: large-scale RL reached <span class="num">47.0</span> on AIME; distillation from R1 <span class="num">72.6</span> — and far cheaper.</li><li class="step">Orca (2023): training on GPT-4's <b>step-by-step explanations</b> beat training on its plain answers.</li></ul><div class="cap">pass@1 accuracy (%), DeepSeek-AI, “DeepSeek-R1”, 2025, Tables 5–6. The student is still bounded by the teacher: 28.9 vs 79.8.</div></section>
+
+<section class="slide " data-sec="4 · On-policy"><div class="kicker">Kind 3 · the newest (Agarwal 2024; Thinking Machines 2025)</div><h1 class="t">On-policy: the teacher grades the student's own text</h1><div class="rule"></div><table class="tight"><thead><tr><th></th><th>who writes the text</th><th>signal</th></tr></thead><tbody><tr><td>SFT / sequence-level</td><td>the teacher</td><td>every token</td></tr><tr><td>RL (next lecture)</td><td>the student</td><td>one number at the end</td></tr><tr><td><b>on-policy distillation</b></td><td>the student</td><td>every token</td></tr></tbody></table><div class="tg" style="grid-template-columns:auto repeat(6,auto)"><div class="rh">student wrote</div><span class="tok xs ">120</span><span class="tok xs ">␣+</span><span class="tok xs ">␣120</span><span class="tok xs ">␣=</span><span class="tok xs bad">␣250</span><span class="tok xs ">␣years</span><div class="rh">p student</div><div class="v">0.70</div><div class="v">0.90</div><div class="v">0.80</div><div class="v">0.95</div><div class="v">0.60</div><div class="v">0.90</div><div class="rh">p teacher</div><div class="v ">0.75</div><div class="v ">0.92</div><div class="v ">0.85</div><div class="v ">0.97</div><div class="v no">0.03</div><div class="v ">0.88</div><div class="rh">penalty log p<sub>S</sub> − log p<sub>T</sub></div><div class="v  step">-0.07</div><div class="v  step">-0.02</div><div class="v  step">-0.06</div><div class="v  step">-0.02</div><div class="v on step">+3.00</div><div class="v  step">+0.02</div></div><div class="cap">From the “How an LLM is trained” deck: radio to a planet 120 light-years away, the round trip is 240 years. The student slips (250); the teacher gives “250” only 0.03, so the penalty <span class="num">3.0</span> lands exactly on the mistake and is ≈ 0 elsewhere. Needs the teacher's per-token probabilities — not in A3.</div></section>
+
+<section class="slide " data-sec="4 · Limits"><div class="kicker">Read before you distil</div><h1 class="t">What distillation cannot do</h1><div class="rule"></div><ul class="pts"><li class="step"><b>Bounded by the teacher.</b> The student learns the teacher's behaviour, so it rarely exceeds it — and a 135M student will stay far below a 31B teacher.</li><li class="step"><b>It copies mistakes and style.</b> Unverified teacher errors become training data; the verifier removes wrong answers but not lucky traces, and the student copies phrasing, length, filler (“Let's solve it step by step.”).</li><li class="step"><b>Imitation, not understanding.</b> The student can copy the right <i>plan</i> and still slip on an <i>operation</i> it cannot compute reliably — read your wrong examples (A3 Q2).</li><li class="step"><b>Only on the distribution you asked about.</b> Distilled on word problems → good at word problems, not at chemistry.</li><li class="step"><b>Cost and terms.</b> Every training example costs teacher tokens (your TULIP quota). Some API providers forbid using outputs to train competing models; check the licence.</li></ul></section>
+
+<section class="slide " data-sec="A3 · the task"><div class="kicker">Your turn · A3 — the task</div><h1 class="t">Assignment 3 — what you build</h1><div class="rule"></div><div class="lead">In one line: let a big <b>teacher</b> (Gemma 4 31B on TULIP) solve 4,300 word problems step by step, <b>keep the correct solutions</b>, <b>fine-tune a 135M student</b> on them, and measure what it learned.</div><ul class="pts"><li><b>1 · Reading an answer</b> — <span class="mono">parse_answer</span>: the final <span class="mono">Answer:</span> line → an integer (the verifier slide).</li><li><b>2 · The verifier</b> — <span class="mono">keep_correct</span>: keep and clean only the teacher's correct solutions (rejection sampling).</li><li><b>3 · A fine-tuning example</b> — <span class="mono">build_example</span>: input ids + labels with −100 over the prompt (the loss-mask slide).</li><li><b>4 · The loss</b> — <span class="mono">sft_loss</span>: next-token cross-entropy with the shift by one, answer tokens only (the SFT-loss slide).</li></ul><div class="callout"><span class="lab">The kit does the rest</span><p><span class="mono">python a3.py generate</span> — the teacher, ~860k TULIP tokens, cached. &nbsp;<span class="mono">python a3.py train</span> — five students: base, answer-only, 25 / 50 / 100% of the traces. <span class="mono">python selftest.py</span> checks your 4 functions offline.</p></div></section>
+
+<section class="slide " data-sec="A3 · findings & grading"><div class="kicker">Your turn · A3 — findings & grading</div><h1 class="t">Two questions about your own numbers</h1><div class="rule"></div><ul class="pts"><li><b>Q1.</b> Compare <b>base</b>, <b>answer-only</b> and <b>distill-100</b>, overall and per problem type. Why do the teacher's steps help a 135M model so much more than the answers alone — and which types gain most?</li><li><b>Q2.</b> Distill-25 / 50 / 100 against the teacher tokens they used: what does one accuracy point cost, and would more of your quota keep paying off? In the wrong answers: a wrong <b>plan</b>, or a wrong <b>calculation</b> in a right plan?</li></ul><div class="callout"><span class="lab">How it's graded — 10 points</span><p><b>Correctness (automatic) · 5</b> — your 4 functions on hidden cases (2), your distillation data against your own teacher outputs (1), your five students (2). <b>Understanding (TA) · 5</b> — findings Q1–Q2 (3) + reflection (2); answers that use <i>your</i> numbers score high.</p></div></section>
+
+<section class="slide " data-sec="A3 · submission"><div class="kicker">Your turn · A3 — how to submit</div><h1 class="t">Submitting your work — and TULIP</h1><div class="rule"></div><div class="defbox"><span class="lab">One zip to Brightspace · A3_&lt;studentnumber&gt;.zip</span><span class="math" style="margin:0">teacher_outputs.jsonl · distill_data.jsonl · predictions/ · samples.txt · a3_results.json · findings.md · reflection.md + AI-use · code/</span></div><ul class="pts"><li><b>Build it with</b> <span class="mono">python make_zip.py &lt;studentnumber&gt;</span> — it runs the format checker; fix every <b style="color:var(--wrong)">error</b>. Never include model weights, <span class="mono">.env</span> or the cache.</li><li><b>TULIP first:</b> eduVPN + your key in <span class="mono">.env</span>, then <span class="mono">python tulip_check.py</span>. Run <span class="mono">generate</span> <b>early</b> (25–40 min): the whole class shares TULIP, and it is slow on the last evening. A stopped run continues from its cache.</li><li><b>No GPU?</b> <span class="mono">train</span> needs no TULIP: run it on Google Colab with your <span class="mono">submission/</span> folder. <span class="mono">--mock</span> and <span class="mono">--quick</span> let you develop offline in minutes.</li></ul><div class="callout"><span class="lab">Dates</span><p>Released <b>10 Dec</b> · due <b>17 Dec, 23:59</b>. &nbsp;(brief on Brightspace)</p></div></section>
+
+<section class="slide " data-sec="Recap"><div class="kicker">Recap</div><h1 class="t">Generative models, end to end</h1><div class="rule"></div><ul class="recaplist"><li><b>Pretraining</b> = next-token prediction with <b>teacher forcing</b>: T positions, one pass, mean −log p. Scaling parameters · data · compute buys predictable gains and emergent skills.</li><li><b>Prompting</b>: zero / one / few-shot in-context learning — no weight updates.</li><li><b>Instruction tuning (SFT)</b>: same loss on (instruction → response), with a <b>loss mask</b> (labels −100 on prompt and padding).</li><li><b>Reasoning</b>: chains of thought buy compute per answer; self-consistency votes; a <b>verifier</b> checks answers — as a filter, or (next lecture) as a reward.</li><li><b>Distillation</b>: a teacher trains a student — soft labels, SFT on verified teacher text (A3), or on-policy grading.</li></ul></section>
+
+<section class="slide " data-sec="Next"><div class="kicker">Next lecture</div><h1 class="t">Post-training — Enrico Liscio</h1><div class="rule"></div><div class="lead">You now have an <b>SFT model</b>. Next: how to make it better than its demonstrations.</div><div class="cols"><div class="col"><h4>Training-based alignment</h4><p>RLHF (reward model + PPO), DPO, and GRPO — RL with verifiable rewards, the method behind R1.</p></div><div class="col"><h4>Training-free alignment</h4><p>Activation steering, controlled decoding — change behaviour without touching the weights.</p></div></div></section>
+
+<section class="slide " data-sec="Appendix"><div class="kicker">Appendix</div><h1 class="t">Preference learning and GRPO</h1><div class="rule"></div><div class="lead">Background slides for Enrico Liscio's lecture: RLHF (reward model, PPO, KL) and RL with verifiable rewards (GRPO). Not presented today.</div></section>
+
+<section class="slide " data-sec="RLHF"><div class="kicker">From good answers to <i>preferred</i> answers</div><h1 class="t">Learning from human preferences</h1><div class="rule"></div><div class="defbox"><span class="lab">RLHF — Reinforcement Learning from Human Feedback</span>For open-ended tasks there is no single right answer. Rather than <i>write</i> the best answer, humans <b>compare</b> two answers and say which is better. We turn those comparisons into a <b>reward</b>, then use <b>reinforcement learning</b> to push the model toward higher-reward answers.</div><div class="pipe" style="margin-top:.5em"><span class="st in">human comparisons</span><span class="ar">→</span><span class="st in">reward model</span><span class="ar">→</span><span class="st in">RL (PPO)</span></div><div class="cap">RLHF names the <b>whole pipeline</b>; <b>PPO</b> is just the RL algorithm inside it. The two new pieces, in turn: the reward model, then the RL step.</div></section>
+
+<section class="slide still" data-sec="Reward model"><div class="kicker">What is a reward model?</div><h1 class="t">A learned, automatic judge of answers</h1><div class="rule"></div><div class="defbox"><span class="lab">Reward model r(x, y)</span>A model trained on <b>human rankings</b> of answers to give each answer a score. It is literally a <b>classifier / scorer</b> — the evaluation toolkit from the discriminative lecture.</div><table style="font-size:.92em;margin-top:.4em"><thead><tr><th>rank</th><th>answer</th><th>reward r</th></tr></thead><tbody><tr><td>#1</td><td>A</td><td class="num">2.1</td></tr><tr><td>#2</td><td>C</td><td class="num">1.3</td></tr><tr><td>#3</td><td>D</td><td class="num">0.4</td></tr><tr><td>#4</td><td>B</td><td class="num">−0.8</td></tr></tbody></table><div class="r" style="margin-top:.35em">trained so r(preferred) &gt; r(worse): L = −log σ(r_w − r_l). A ≻ C: −log σ(2.1−1.3) = 0.37</div></section>
+
+<section class="slide still" data-sec="PPO + KL"><div class="kicker">What are PPO and the KL leash?</div><h1 class="t">Optimize the reward — but don't run away</h1><div class="rule"></div><ul class="pts"><li class="step"><b>Policy</b> = the model we are training. <b>PPO</b> = a reinforcement-learning update that nudges the policy to produce <b>higher-reward</b> answers.</li><li class="step"><b>KL penalty</b> = a “leash” that keeps the new policy <b>close to the SFT model</b>, so it can’t exploit quirks of the reward model (reward hacking).</li></ul><div class="math" style="margin-top:.3em">max<sub> </sub> r(x, y) <span class="op">−</span> β · KL(π_RL ‖ π_SFT)</div><table style="font-size:.9em;margin-top:.3em"><tbody><tr><td>natural answer</td><td class="num">r 2.1</td><td class="num">KL 0.3</td><td class="num" style="color:var(--true)">→ 2.04</td></tr><tr><td>“Water!! Planet!! Wow!!” (hacked)</td><td class="num">r 2.6</td><td class="num">KL 4.0</td><td class="num" style="color:var(--wrong)">→ 1.80</td></tr></tbody></table><div class="cap">The hacked answer wins on raw reward (2.6) — but the KL penalty (β=0.2) pulls it below the natural one.</div></section>
+
+<section class="slide " data-sec="Result"><div class="kicker">The result</div><h1 class="t">135× smaller, and preferred</h1><div class="rule"></div><div class="cols"><div class="col"><h4 style="color:var(--true)">InstructGPT · 1.3B</h4><p>SFT + RLHF</p></div><div class="col"><h4>GPT-3 · 175B</h4><p>raw pretrained</p></div></div><div class="cap" style="margin-top:.5em">Labelers prefer the 1.3B aligned model over 175B GPT-3 — 135× fewer parameters. Nov 2022: ChatGPT, the same recipe for dialogue.</div></section>
+
+<section class="slide " data-sec="RLVR"><div class="kicker">RLHF vs RLVR: verifiable rewards</div><h1 class="t">When the answer can be checked, don't learn a judge</h1><div class="rule"></div><div class="cols"><div class="col"><h4>RLHF</h4><p>reward = a <b>learned model</b> of what people prefer · subjective, can be gamed · trained with PPO</p></div><div class="col"><h4 style="color:var(--true)">RLVR</h4><p>reward = a <b>checker</b>: right answer? tests pass? · fixed &amp; objective · trained with GRPO</p></div></div><div class="cap">For maths and code the answer is <b>verifiable</b> — reward 1 if correct, 0 if not. No gameable reward model needed.</div></section>
+
+<section class="slide " data-sec="GRPO"><div class="kicker">What is GRPO?</div><h1 class="t">Group Relative Policy Optimization</h1><div class="rule"></div><div class="defbox"><span class="lab">GRPO (Shao 2024)</span>Sample a <b>group</b> of answers to one question; score each 1/0 with the verifier; turn scores into <b>advantages</b> by subtracting the group mean and dividing by its std. Push up the above-average answers, down the below-average — no separate critic.</div><div class="math" style="margin-top:.3em">Aᵢ = (rᵢ − r̄) / σ</div><div class="cap">Watch a group of three get scored and turned into advantages:</div></section>
+
+<section class="slide clipfull" data-sec="GRPO"><video autoplay muted loop playsinline><source src="clips/grpo.webm" type="video/webm"><source src="clips/grpo.mp4" type="video/mp4"></video></section>
+
+<section class="slide " data-sec="GRPO"><div class="kicker">How GRPO updates the model</div><h1 class="t">Reward → advantage → policy update</h1><div class="rule"></div><div class="flow"><div class="llm">LLM<small>policy πθ</small></div><span class="far">→</span><span class="tok">k trajectories</span><span class="far">→</span><div class="llm judge">verifier</div><span class="far">→</span><span class="tok">rewards rᵢ</span></div><div class="flow" style="margin-top:.7em"><span class="tok">advantages Aᵢ = (rᵢ − r̄)/σ</span><span class="far">→</span><div class="llm">update πθ&nbsp; <small>↑ high-advantage</small></div></div><div class="cap">The policy samples a <b>group</b> of trajectories; the verifier scores them; rewards become <b>advantages</b>; the advantages update the policy so high-advantage trajectories become <b>more likely</b> — then it repeats.</div></section>
+
+<div id="bar"><div id="barfill"></div></div>
+<div class="secmark" id="sec"></div>
+<script>/* deck.js */
+// DSAIT4090 study deck — slide engine with progressive step reveal.
+// Mark any element .step to reveal it on the next → (click/space); non-step
+// content shows immediately. Print/PDF forces every .step visible.
+const slides=[...document.querySelectorAll('.slide')];
+let i=0, step=0;
+slides.forEach(s=>{ const w=document.createElement('div'); w.className='wrap';
+  while(s.firstChild) w.appendChild(s.firstChild); s.appendChild(w); });
+const stepsOf=s=>[...s.querySelectorAll('.step')];
+const num=document.getElementById('num'), barfill=document.getElementById('barfill'), sec=document.getElementById('sec');
+function render(){
+  slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+  num.textContent=(i+1)+' / '+slides.length;
+  barfill.style.width=(i/(slides.length-1)*100)+'%';
+  sec.textContent=slides[i].dataset.sec||'';
+  slides[i].querySelectorAll('video').forEach(v=>{try{v.currentTime=0;v.play().catch(()=>{});}catch(e){}});
+}
+function show(n,revealAll){
+  i=Math.max(0,Math.min(slides.length-1,n));
+  const st=stepsOf(slides[i]);
+  if(revealAll){ st.forEach(e=>e.classList.add('vis')); step=st.length; }
+  else { st.forEach(e=>e.classList.remove('vis')); step=0; }
+  render();
+}
+function next(){
+  const st=stepsOf(slides[i]);
+  if(step<st.length){ st[step].classList.add('vis'); step++; return; }
+  if(i<slides.length-1) show(i+1,false);
+}
+function prev(){
+  if(step>0){ step--; stepsOf(slides[i])[step].classList.remove('vis'); return; }
+  if(i>0) show(i-1,true);
+}
+addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next();}
+  else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev();}
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+  else if(e.key==='Home')show(0,false); else if(e.key==='End')show(slides.length-1,true);
+});
+let swiped=0;
+addEventListener('click',e=>{ if(e.target.closest('a'))return; if(Date.now()-swiped<400)return; next(); });
+// touch: swipe left = next, swipe right = back (horizontal swipes only, so vertical scrolling still works)
+let tx=null, ty=0, tt=0;
+addEventListener('touchstart',e=>{ if(e.touches.length!==1){tx=null;return;} tx=e.touches[0].clientX; ty=e.touches[0].clientY; tt=Date.now(); },{passive:true});
+addEventListener('touchend',e=>{
+  if(tx===null)return; const t=e.changedTouches[0], dx=t.clientX-tx, dy=t.clientY-ty; tx=null;
+  if(Math.abs(dx)<40 || Math.abs(dx)<1.3*Math.abs(dy) || Date.now()-tt>1000) return;
+  if(e.target.closest('video[controls]')) return;
+  swiped=Date.now(); if(dx<0) next(); else prev();
+},{passive:true});
+show(0,false);
+
+// ---- explainer clips are LINKED, not embedded ----
+// Set CLIP_BASE to wherever the clips are hosted (e.g. your homepage). ONE place for every deck.
+// Leave empty to play from a local ./clips/ folder during development.
+window.CLIP_BASE = window.CLIP_BASE || "";
+function clipURL(name){ const b = window.CLIP_BASE ? window.CLIP_BASE.replace(/\/?$/,'/') : 'clips/'; return b+name; }
+// A .playcard[data-clip] is a click-to-play link: it expands into the hosted clip in place.
+document.querySelectorAll('.playcard[data-clip]').forEach(card=>{
+  card.addEventListener('click',e=>{
+    e.stopPropagation();
+    const v=document.createElement('video');
+    v.className='clipvid'; v.controls=true; v.autoplay=true; v.playsInline=true;
+    v.src=clipURL(card.dataset.clip);
+    v.addEventListener('click',ev=>ev.stopPropagation());
+    card.replaceWith(v);
+  });
+});
+
+// theme toggle (t): dark <-> light
+addEventListener('keydown',e=>{ if(e.key==='t'||e.key==='T'){ const r=document.documentElement; r.dataset.theme = (r.dataset.theme==='light')?'dark':'light'; }});
+
+</script>
+</body></html>

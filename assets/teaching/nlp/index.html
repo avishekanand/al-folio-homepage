@@ -90,7 +90,7 @@
     <div class="sh"><h2>Assignments</h2><span class="note">Individual · auto-graded + short reflection · laptop-runnable (no GPU required)</span></div>
     <div class="grid">
       <div class="card"><div class="tag">A1</div><h3><a href="assignments/A1_tokenization_lm.pdf">Tokenization &amp; statistical LM</a></h3><p>BPE, a bigram (add-<i>k</i>) LM, perplexity per-token vs per-byte, compared to a TULIP-served LLM (Gemma&nbsp;4).</p><div class="f"><a href="assignments/A1_tokenization_lm.pdf">Brief (PDF)</a> · <a href="data/dsait4090-starter.zip" download>↓ starter kit</a></div></div>
-      <div class="card"><div class="tag">A2</div><h3><a href="assignments/A2_discriminative.pdf">Discriminative fine-tuning</a></h3><p>Claim verification (SUPPORTS / REFUTES / NEI) three ways: bag-of-words, TULIP embeddings, and a fine-tuned DistilBERT, compared by macro-F1 on FEVER.</p><div class="f"><a href="assignments/A2_discriminative.pdf">Brief (PDF)</a></div></div>
+      <div class="card"><div class="tag">A2</div><h3><a href="assignments/A2_discriminative.pdf">Discriminative fine-tuning</a></h3><p>Claim verification (SUPPORTS / REFUTES / NEI) three ways: bag-of-words, TULIP embeddings, and a fine-tuned DistilBERT, compared by macro-F1 on FEVER.</p><div class="f"><a href="assignments/A2_discriminative.pdf">Brief (PDF)</a> · <a href="data/dsait4090-A2-starter.zip" download>↓ starter kit</a></div></div>
     </div>
   </section>
 
@@ -109,7 +109,8 @@
   <section id="data">
     <div class="sh"><h2>Data &amp; starter</h2><span class="note">Starter kits are on Brightspace; large models run on the TULIP pilot</span></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">
-      <a class="card" href="data/dsait4090-starter.zip" download><div class="tag">↓ zip</div><h3>Assignment starter kit</h3><p>Download the course <b>starter kit</b> — loaders, a submission checker, and a data sample (A1 bundles a <b>WikiText-103</b> sample, so there is nothing extra to fetch). Per-assignment kits are also on <b>Brightspace</b>.</p></a>
+      <a class="card" href="data/dsait4090-starter.zip" download><div class="tag">↓ zip</div><h3>A1 starter kit</h3><p>Loaders, a submission checker, and a <b>WikiText-103</b> sample, so there is nothing extra to fetch. Also on <b>Brightspace</b>.</p></a>
+      <a class="card" href="data/dsait4090-A2-starter.zip" download><div class="tag">↓ zip</div><h3>A2 starter kit</h3><p>The scaffold with five TODOs, a self-test, the submission checker, and a fixed <b>FEVER</b> sample (claim, evidence) pairs. You fetch your own TULIP embeddings with <code>--embed-only</code>. Also on <b>Brightspace</b>.</p></a>
       <a class="card" href="https://docs.tulip.tudelft.nl/" target="_blank" rel="noopener"><div class="tag">↗ docs</div><h3>TULIP — TU Delft LLM service</h3><p>We are running a <b>TULIP pilot</b> for the course: large models served OpenAI-compatibly over eduVPN with your personal key. Docs at <b>docs.tulip.tudelft.nl</b>.</p></a>
     </div>
     <p style="margin-top:12px;color:var(--muted);font-size:12.5px">Content note: some datasets (e.g. toxicity comments, Enron e-mails) contain offensive or sensitive material — handle with care.</p>

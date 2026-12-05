@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Information Retrieval · TU Delft</title>
+<title>DSAIT4050 · Information Retrieval</title>
 <style>
   :root{--bg:#f6f7f9;--panel:#fff;--ink:#1a1d21;--muted:#5b6672;--line:#e3e7ec;--accent:#2f6df6;--soft:#eaf1ff;
     --avi:#2f6df6;--jul:#7a52d6;--ner:#0e9b9b;--gue:#cf4d8f;--tbd:#c7881a;
@@ -59,10 +59,11 @@
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <div class="brand">Information Retrieval <small>MSc · TU Delft · 2026–2027</small></div>
+  <div class="brand">Information Retrieval <small>DSAIT4050 · MSc · TU Delft · 2026–2027 · Period 3</small></div>
   <nav class="ql">
     <a class="chip" href="https://brightspace.tudelft.nl/d2l/home/774748" target="_blank" rel="noopener">Brightspace</a>
     <a class="chip" href="https://studiegids.tudelft.nl/courses/study-guide/educations/14768" target="_blank" rel="noopener">Study guide</a>
+    <a class="chip" href="#schedule">Schedule</a>
     <a class="chip" href="#decks">Study decks</a>
     <a class="chip" href="#related">Related courses</a>
     <a class="chip" href="https://avishekanand.com/teaching/">← Teaching</a>
@@ -73,8 +74,55 @@
   <div class="hero">
     <h1>Course materials</h1>
     <p>A master's course on how search engines find and rank information — from the <b>inverted index</b> and <b>BM25</b> through <b>neural re-ranking</b>, <b>dense retrieval</b> and <b>learning to rank</b>, to <b>retrieval-augmented generation</b>.</p>
-    <p>Teaching team: A. Anand, S. Pera, J. Yang. Schedule, rooms and announcements are on Brightspace.</p>
+    <p>Wednesdays &amp; Fridays 15:45 · EEMCS Lecture Hall D@ta · 8 February – 31 March. Teaching team: A. Anand, S. Pera, with a guest lecture. Announcements are on Brightspace.</p>
   </div>
+
+  <section id="schedule">
+    <div class="sh"><h2>Schedule</h2><span class="note">Tentative · Wednesdays &amp; Fridays 15:45–17:45 · EEMCS Lecture Hall D@ta · check Brightspace for changes</span></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Week</th><th>Wednesday 15:45</th><th>Friday 15:45</th><th>Deadlines (week of)</th></tr></thead>
+      <tbody>
+        <tr><td class="date">8 Feb</td>
+          <td><span class="slot by-avi"><a href="01_intro_vector_space/index.html">L1 · Introduction &amp; Boolean retrieval</a><span class="who">Pera + Anand</span><span class="room">EEMCS D@ta · 36.HB.01.630</span></span></td>
+          <td><span class="slot by-avi"><a href="02_indexing/index.html">L2 · Indexing, query processing &amp; compression</a><span class="who">Anand</span><span class="room">EEMCS D@ta · 36.HB.01.630</span></span></td>
+          <td><span class="dash">—</span></td></tr>
+        <tr><td class="date">15 Feb</td>
+          <td><span class="slot by-avi"><a href="03_ranking/index.html">L3 · Ranking &amp; relevance feedback</a><span class="who">Anand</span><span class="room">EEMCS D@ta · 36.HB.01.630</span></span></td>
+          <td><span class="slot by-avi"><a href="04_embeddings_reranking/index.html">L4 · Embeddings &amp; BERT for search</a><span class="who">Anand</span><span class="room">EEMCS D@ta · 36.HB.01.630</span></span></td>
+          <td><span class="pill">Scaffolding project · initial submission</span></td></tr>
+        <tr><td class="date">22 Feb</td>
+          <td><span class="slot by-jul">Query modelling<span class="who">Pera</span><span class="room">EEMCS D@ta · 36.HB.01.630</span></span></td>
+          <td><span class="slot by-jul">Offline &amp; online evaluation<span class="who">Pera</span><span class="room">EEMCS D@ta · 36.HB.01.630</span></span></td>
+          <td><span class="pill">Scaffolding project · final submission &amp; report</span></td></tr>
+        <tr><td class="date">1 Mar</td>
+          <td><span class="slot by-jul">What is research? · Research project intro · Recommender systems<span class="who">Pera</span><span class="room">EEMCS D@ta · 36.HB.01.630</span></span></td>
+          <td><span class="slot by-avi"><a href="05_dense_retrieval/index.html">L5 · Dense retrieval</a><span class="who">Anand</span><span class="room">EEMCS D@ta · 36.HB.01.630</span></span></td>
+          <td><span class="pill">Choose projects</span></td></tr>
+        <tr><td class="date">8 Mar</td>
+          <td><span class="slot by-jul">IR for other users<span class="who">Pera</span><span class="room">EEMCS D@ta · 36.HB.01.630</span></span></td>
+          <td><span class="slot by-avi"><a href="06_ltr/index.html">L6 · Learning to rank</a><span class="who">Anand</span><span class="room">EEMCS D@ta · 36.HB.01.630</span></span></td>
+          <td><span class="pill">Reading report 1</span></td></tr>
+        <tr><td class="date">15 Mar</td>
+          <td><span class="slot by-jul">Discussing the research project<span class="who">Pera</span><span class="room">EEMCS D@ta · 36.HB.01.630</span></span></td>
+          <td><span class="slot by-avi"><a href="07_rag/index.html">L7 · Ranking II &amp; LLMs → RAG</a><span class="who">Anand</span><span class="room">EEMCS D@ta · 36.HB.01.630</span></span></td>
+          <td><span class="pill">Formative feedback</span></td></tr>
+        <tr><td class="date">22 Mar</td>
+          <td><span class="slot by-gue">LLM as a judge<span class="who">guest (tbc)</span><span class="room">EEMCS D@ta · 36.HB.01.630</span></span></td>
+          <td><span class="dash">Good Friday — no lecture</span></td>
+          <td><span class="pill">Reading report 2</span></td></tr>
+        <tr><td class="date">29 Mar</td>
+          <td><span class="slot by-jul">Conclusion<span class="who">Pera + Anand</span><span class="room">EEMCS D@ta · 36.HB.01.630</span></span></td>
+          <td><span class="dash">No lecture</span></td>
+          <td><span class="pill">Group project report</span></td></tr>
+        <tr class="examrow"><td class="date">Apr</td><td colspan="3">No written exam — assessed through the scaffolding project, reading reports and the group project</td></tr>
+      </tbody>
+    </table></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--avi)"></i>Anand (linked to the study deck)</span>
+      <span><i class="sw" style="background:var(--jul)"></i>Pera</span>
+      <span><i class="sw" style="background:var(--gue)"></i>guest</span>
+    </div>
+  </section>
 
   <section id="decks">
     <div class="sh"><h2>Interactive study decks</h2><span class="note">Self-contained browser decks — open a deck, then use ← → to advance; or download the PDF handout</span></div>

@@ -183,6 +183,7 @@
       width:1600px;height:900px;break-after:page;page-break-after:always;animation:none !important}
     .slide:last-child{break-after:auto;page-break-after:auto}
     .rise{animation:none !important;opacity:1 !important;transform:none !important}
+    .split{flex-direction:row !important}  /* keep figure beside text: print media queries see a portrait page */
   }
 
   #home{position:fixed;left:16px;top:8px;z-index:6;background:transparent;border:1px solid var(--line);
@@ -238,7 +239,7 @@
 <section class="slide title" data-sec="Graph Mining">
   <div class="kicker">CSE2525 · Data Mining · 2026–27</div>
   <h1>Graph Mining</h1>
-  <div class="sub">Representing graphs as matrices, measuring structure, finding central nodes and communities — with spectral clustering, Girvan–Newman, and node embeddings.</div>
+  <div class="sub">Representing graphs as matrices, measuring structure, finding central nodes and communities — with spectral clustering and node embeddings (Girvan–Newman in the appendix).</div>
   <div class="rule"></div>
   <div class="by">A. Anand · lecture 13 study deck</div>
 </section>
@@ -385,7 +386,7 @@
 <section class="slide title divider" data-sec="Part III · Centrality">
   <div class="part">Part III</div>
   <h1>Centrality — which nodes matter</h1>
-  <div class="sub">Degree, eccentricity, closeness and betweenness — and Girvan–Newman for communities.</div>
+  <div class="sub">Degree, eccentricity, closeness and betweenness.</div>
   <div class="rule"></div>
 </section>
 
@@ -435,42 +436,8 @@
   </ul>
 </section>
 
-<section class="slide" data-sec="3 · Girvan–Newman">
-  <div class="kicker">Computing betweenness efficiently</div>
-  <h1 class="t">The Girvan–Newman algorithm</h1><div class="rule"></div>
-  <div class="step">
-    <div class="s"><div class="n">Stage 1</div><h4>Pre-processing &amp; BFS</h4><p>Root the graph at a node; run BFS top-down. Level = shortest-path length from root; each node's label = sum of its parents' labels (number of shortest paths from root).</p></div>
-    <div class="s"><div class="n">Stage 2</div><h4>Credit assignment</h4><p>Work bottom-up, assigning credit to nodes and edges based on the BFS labels.</p></div>
-    <div class="s"><div class="n">Stage 3</div><h4>Aggregation</h4><p>Repeat for every root node, then sum credits to get final betweenness.</p></div>
-  </div>
-</section>
 
-<section class="slide" data-sec="3 · GN credit assignment">
-  <div class="kicker">Girvan–Newman · the bottom-up rules</div>
-  <h1 class="t">Credit assignment</h1><div class="rule"></div>
-  <ul class="pts">
-    <li><b>Each leaf</b> gets credit <span class="num">1</span>.</li>
-    <li><b>Each non-leaf</b> node gets <span class="num">1</span> + the credit flowing up from its children.</li>
-    <li>A node with <b>more than one parent</b> splits its credit <b>in proportion to the parents' BFS labels</b> (the shares of shortest paths).</li>
-    <li><b>Edge credit</b> = the credit that flows from parent to child along that edge.</li>
-    <li>In <b>aggregation</b>, divide every edge credit by <span class="num">2</span> — each shortest path was counted from both endpoints.</li>
-  </ul>
-  <div class="ex">Example: a node reached via B (label 3) and G (label 1) sends <b>¾</b> of its credit up to B and <b>¼</b> to G.</div>
-</section>
 
-<section class="slide" data-sec="3 · Betweenness clustering">
-  <div class="kicker">From betweenness to communities</div>
-  <h1 class="t">Clustering by removing weak ties</h1><div class="rule"></div>
-  <div class="callout"><span class="lab">Girvan–Newman community detection</span>
-    <p>Edges <b>between</b> communities carry the most shortest paths — highest edge betweenness. So we cut them:</p>
-  </div>
-  <ul class="pts">
-    <li><b>Repeat</b> until a suitable number of communities remains:</li>
-    <li>— Compute the <b>betweenness of every edge</b>.</li>
-    <li>— <b>Remove the edge</b> with the <b>largest</b> betweenness.</li>
-    <li>The graph splits into connected components = communities. Divisive &amp; hierarchical, but <b>expensive</b> (recompute after each cut).</li>
-  </ul>
-</section>
 
 <!-- ============== PART IV — SPECTRAL CLUSTERING ============== -->
 <section class="slide title divider" data-sec="Part IV · Spectral clustering">
@@ -507,7 +474,7 @@
     </table>
     <div class="lab" style="max-width:30ch">
       n × n, &nbsp;a<sub>ij</sub> = 1 if there is an edge between i and j.<br><br>
-      <b style="color:var(--cool)">Symmetric</b> for undirected graphs → its eigenvectors are <b style="color:var(--cool)">real and orthogonal</b>.
+      <b style="color:var(--cool)">Symmetric</b> for undirected graphs → its eigenvalues are <b style="color:var(--cool)">real</b> and its eigenvectors can be chosen <b style="color:var(--cool)">orthogonal</b>.
     </div>
   </div>
 </section>
@@ -545,7 +512,7 @@
 <section class="slide" data-sec="4 · Meaning of Ax">
   <div class="kicker">Why the matrix view helps</div>
   <h1 class="t">What does A·x mean?</h1><div class="rule"></div>
-  <div class="defbox"><span class="lab">Neighbour averaging</span>
+  <div class="defbox"><span class="lab">Neighbour summing</span>
     If x assigns a label x<sub>j</sub> to each node j, then <span class="math" style="font-size:1.05em">y = A·x</span> gives
     <span class="math" style="font-size:1.05em">y<sub>i</sub> = ∑<sub>j∈N(i)</sub> x<sub>j</sub></span> — each entry is the <b>sum of its neighbours' labels</b>.</div>
   <div class="callout"><span class="lab">Eigenvectors</span>
@@ -562,8 +529,9 @@
       <div class="defbox"><span class="lab">Key fact</span>
         The smallest Laplacian eigenvalue is <span class="num">λ₁ = 0</span>. The <b>second</b> eigenvalue λ₂ (algebraic connectivity) and its eigenvector <b>x₂</b> — the <b>Fiedler vector</b> — reveal the best split.</div>
       <ul class="pts">
-        <li>λ₂ solves a <b>relaxed minimum-cut</b> optimisation.</li>
-        <li>Sorting nodes by their value in x₂ puts the two communities on <b>opposite signs</b>.</li>
+        <li>λ₂ = min x<sup>T</sup>Lx / x<sup>T</sup>x over x ⟂ <b>1</b> — a <b>relaxed balanced cut</b> (ratio cut), not the plain minimum cut, which would just cut off a single node.</li>
+        <li>The <b>sign</b> of each node's x₂ value separates the two communities; sorting by x₂ orders the nodes along the cut.</li>
+        <li>λ₂ &gt; 0 exactly when the graph is <b>connected</b>; the number of zero eigenvalues = the number of <b>connected components</b>.</li>
       </ul>
     </div>
     <div class="colfig figwrap"><img class="plate" src="figs/eigvec2_sorted.png" alt="Sorted values of the second eigenvector with a sharp jump at the middle"></div>
@@ -621,7 +589,7 @@
     <div class="card"><h3>Recursive bi-partitioning</h3>
       <ul><li>Hagen et al., 1992</li><li>Apply the 2-way split recursively, hierarchically</li><li>Disadvantage: <b>inefficient</b> and <b>unstable</b></li></ul></div>
     <div class="card cool"><h3>Multiple eigenvectors</h3>
-      <ul><li>Shi–Malik, 2000</li><li>Build a reduced space from the <b>first k eigenvectors</b>, then cluster (e.g. k-means)</li><li>The <b>preferred</b> modern approach</li></ul></div>
+      <ul><li>Shi–Malik, 2000; Ng–Jordan–Weiss, 2001</li><li>Build a reduced space from the <b>k eigenvectors with the smallest eigenvalues</b>, then cluster (e.g. k-means)</li><li>The <b>preferred</b> modern approach</li></ul></div>
   </div>
   <div class="ex">Using several eigenvectors at once gives a stable k-dimensional embedding of each node.</div>
 </section>
@@ -630,7 +598,7 @@
   <div class="kicker">Eigenvectors as node embeddings</div>
   <h1 class="t">From eigenvectors to embeddings</h1><div class="rule"></div>
   <div class="defbox"><span class="lab">Spectral embedding</span>
-    Stacking a node's values across the top eigenvectors gives a <b>low-dimensional vector</b> per node — a <b>graph embedding</b> where connected / similar nodes land close together.</div>
+    Stacking a node's values across the Laplacian eigenvectors with the <b>smallest</b> eigenvalues (x₂, x₃, …; skip the constant x₁) gives a <b>low-dimensional vector</b> per node — a <b>graph embedding</b> where connected / similar nodes land close together.</div>
   <div class="callout"><span class="lab">Transductive vs inductive</span>
     <p><b>Transductive:</b> the embedding is computed for the <b>fixed</b> graph you have — a new node means recomputing the eigenvectors.</p>
     <p><b>Inductive:</b> learn a <b>function</b> that embeds any node, so unseen nodes get vectors without redoing the decomposition.</p>
@@ -638,20 +606,13 @@
 </section>
 
 <!-- ============== PART V — NODE EMBEDDINGS / LAB ============== -->
-<section class="slide title divider" data-sec="Part V · Node embeddings & lab">
+<section class="slide title divider" data-sec="Part V · Node embeddings">
   <div class="part">Part V</div>
-  <h1>Node embeddings &amp; the lab</h1>
-  <div class="sub">Random walks, Node2Vec / DeepWalk, and the Medium-articles assignment.</div>
+  <h1>Node embeddings</h1>
+  <div class="sub">Building a node graph from relations, then embedding its nodes — spectral or with random walks (DeepWalk, Node2Vec).</div>
   <div class="rule"></div>
 </section>
 
-<section class="slide fig" data-sec="5 · Real-world graph">
-  <div class="kicker">Lab assignment · Medium articles</div>
-  <h1 class="t">A real-world graph: Medium articles</h1>
-  <div class="figwrap"><img class="plate" src="figs/medium_graph.png" alt="Neo4j knowledge graph of Medium articles linked to tags, lists and authors"></div>
-  <div class="figcap">Articles connect to <b>tags</b>, <b>reading lists</b> and <b>authors</b>. Task: a <b>3-way classification</b>
-    of articles into <span class="k">software-dev, AI and UX</span> from the graph structure.</div>
-</section>
 
 <section class="slide fig" data-sec="5 · Graph construction">
   <div class="kicker">Building a node graph from relations</div>
@@ -661,23 +622,13 @@
     two articles sharing a list get a <span class="k">COMMON_LIST</span> edge — now spectral / walk methods apply.</div>
 </section>
 
-<section class="slide" data-sec="5 · Pipeline">
-  <div class="kicker">The assignment pipeline</div>
-  <h1 class="t">Dataset → embedding → classifier</h1><div class="rule"></div>
-  <div class="step">
-    <div class="s"><div class="n">1</div><h4>Graph construction</h4><p>Build the Medium article graph from subscription / tag / list relations.</p></div>
-    <div class="s"><div class="n">2</div><h4>Random walks &amp; embedding</h4><p>Generate node embeddings — spectral (Laplacian) or random-walk based.</p></div>
-    <div class="s"><div class="n">3</div><h4>Classification</h4><p>Feed embeddings to a classifier for the 3-way topic prediction.</p></div>
-  </div>
-  <div class="ex">Two embedding routes to compare: <b>spectral</b> (eigenvectors of L) vs <b>random walks</b>.</div>
-</section>
 
 <section class="slide" data-sec="5 · Spectral vs walks">
   <div class="kicker">Two ways to embed nodes</div>
   <h1 class="t">Spectral embeddings vs random walks</h1><div class="rule"></div>
   <div class="cards">
     <div class="card"><h3>Spectral embeddings</h3>
-      <ul><li>Build the (unnormalised) Laplacian L</li><li>Compute its eigenvalues &amp; eigenvectors</li><li>Use the top eigenvectors as node vectors</li></ul></div>
+      <ul><li>Build the (unnormalised) Laplacian L</li><li>Compute its eigenvalues &amp; eigenvectors</li><li>Use the eigenvectors with the smallest eigenvalues (skip x₁) as node vectors</li></ul></div>
     <div class="card cool"><h3>Random walks</h3>
       <ul><li>Start at a node, randomly traverse edges</li><li>Fixed-length walks from <b>every</b> node</li><li>Walks → "sentences" → embeddings</li></ul></div>
   </div>
@@ -691,9 +642,50 @@
   <h1 class="t">Summary</h1><div class="rule"></div>
   <div class="callout"><span class="lab">Take away</span>
     <p><b>Graphs are everywhere and large</b> — stored as adjacency matrix / list / edge list. Real networks are <b>small-world</b> (log paths) and <b>scale-free</b> (power-law degrees).</p>
-    <p><b>Centrality</b> ranks nodes — degree, eccentricity, closeness, betweenness; <b>Girvan–Newman</b> cuts high-betweenness edges to find communities.</p>
+    <p><b>Centrality</b> ranks nodes — degree, eccentricity, closeness, betweenness; edges with high betweenness are the weak ties between communities.</p>
     <p><b>Spectral clustering</b> uses the Laplacian's eigenvectors (the <b>Fiedler vector</b> x₂) to partition a graph, and generalises to <b>node embeddings</b> — spectral or random-walk based (DeepWalk, Node2Vec).</p>
   </div>
+</section>
+
+<section class="slide title divider" data-sec="Appendix · Girvan–Newman">
+  <div class="part">Appendix · if time</div>
+  <h1>Girvan–Newman</h1>
+  <div class="sub">Computing edge betweenness with BFS and credit assignment, then cutting high-betweenness edges to find communities.</div>
+  <div class="rule"></div>
+</section>
+<section class="slide" data-sec="A · Girvan–Newman">
+  <div class="kicker">Computing betweenness efficiently</div>
+  <h1 class="t">The Girvan–Newman algorithm</h1><div class="rule"></div>
+  <div class="step">
+    <div class="s"><div class="n">Stage 1</div><h4>Pre-processing &amp; BFS</h4><p>Root the graph at a node; run BFS top-down. Level = shortest-path length from root; the root's label is 1, every other node's label = sum of its parents' labels (number of shortest paths from root).</p></div>
+    <div class="s"><div class="n">Stage 2</div><h4>Credit assignment</h4><p>Work bottom-up, assigning credit to nodes and edges based on the BFS labels.</p></div>
+    <div class="s"><div class="n">Stage 3</div><h4>Aggregation</h4><p>Repeat for every root node, then sum credits to get final betweenness.</p></div>
+  </div>
+</section>
+<section class="slide" data-sec="A · GN credit assignment">
+  <div class="kicker">Girvan–Newman · the bottom-up rules</div>
+  <h1 class="t">Credit assignment</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>Each leaf</b> gets credit <span class="num">1</span>.</li>
+    <li><b>Each non-leaf</b> node gets <span class="num">1</span> + the credit flowing up from its children.</li>
+    <li>A node with <b>more than one parent</b> splits its credit <b>in proportion to the parents' BFS labels</b> (the shares of shortest paths).</li>
+    <li><b>Edge credit</b> = the credit that flows <b>up</b> from child to parent along that edge: credit(child) × label(parent) / Σ labels of the child's parents.</li>
+    <li>In <b>aggregation</b>, divide every edge credit by <span class="num">2</span> — each shortest path was counted from both endpoints.</li>
+  </ul>
+  <div class="ex">Example: a node reached via B (label 3) and G (label 1) sends <b>¾</b> of its credit up to B and <b>¼</b> to G.</div>
+</section>
+<section class="slide" data-sec="A · Betweenness clustering">
+  <div class="kicker">From betweenness to communities</div>
+  <h1 class="t">Clustering by removing weak ties</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">Girvan–Newman community detection</span>
+    <p>Edges <b>between</b> communities carry the most shortest paths — highest edge betweenness. So we cut them:</p>
+  </div>
+  <ul class="pts">
+    <li><b>Repeat</b> until a suitable number of communities remains:</li>
+    <li>— Compute the <b>betweenness of every edge</b>.</li>
+    <li>— <b>Remove the edge</b> with the <b>largest</b> betweenness.</li>
+    <li>The graph splits into connected components = communities. Divisive &amp; hierarchical, but <b>expensive</b> (recompute after each cut).</li>
+  </ul>
 </section>
 
 <div class="secmark" id="sec"></div>

@@ -1,0 +1,1261 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM Serving — lecture deck</title>
+<style>/* deck.css */
+:root{
+    /* matched to the explainer videos (explainer/style.py): BG #14161B, Manim palette, Times serif, Menlo */
+    --bg:#14161B; --panel:#1c1f27; --panel2:#20242e; --ink:#e9e9ea; --muted:#bbbbbb;
+    --line:#2d323d; --grid:#242831;
+    --accent:#58c4dd;   /* BLUE_C */
+    --cool:#5cd0b3;     /* TEAL_C */
+    --gold:#e8c11c;     /* YELLOW_D */
+    --true:#83c167; --wrong:#fc6255; --hi:#ffff00;
+    --serif:"Times New Roman",Times,Tinos,"Liberation Serif",serif;
+    --mono:Menlo,"SF Mono",ui-monospace,Consolas,monospace;
+  }
+  :root[data-theme="light"]{
+    --bg:#f7f6f1; --panel:#ffffff; --panel2:#efeee8; --ink:#1b1e24; --muted:#586072;
+    --line:#d7dbe1; --grid:#e8ebf0;
+    --accent:#1683a6; --cool:#2f9c84; --gold:#b07d10; --true:#4a9e3a; --wrong:#d1402e; --hi:#c99700;
+    --head:#15181d;
+  }
+  h1.t,.title h1{color:var(--head,#fff)}
+  *{box-sizing:border-box} html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--serif);overflow:hidden}
+  .slide{position:fixed;inset:0;display:none;flex-direction:column;justify-content:center;
+    padding:5.5vh 8vw;animation:fade .32s ease}
+  .slide.on{display:flex}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  /* progressive reveal: mark an element .step to bring it in on the next click */
+  .step{opacity:0;transform:translateY(10px);transition:opacity .4s ease,transform .4s ease}
+  .step.vis{opacity:1;transform:none}
+  @media print{ .step{opacity:1 !important;transform:none !important} }
+  .kicker{color:var(--accent);font-size:1.0rem;letter-spacing:.09em;text-transform:uppercase}
+  h1.t{font-size:2.6rem;line-height:1.12;margin:.06em 0 .10em;font-weight:400;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-style:italic;font-size:1.22rem;margin:0 0 .15em}
+  .rule{width:118px;height:2px;background:var(--accent);margin:.5em 0 .9em}
+  .lead{font-size:1.32rem;line-height:1.5;max-width:66ch;margin:.1em 0 .5em}
+  .lead b{color:var(--ink);font-weight:400;border-bottom:1px solid var(--accent)}
+  ul.pts{list-style:none;margin:.2em 0 0;padding:0;max-width:70ch}
+  ul.pts li{position:relative;padding-left:1.3em;margin:.42em 0;font-size:1.2rem;line-height:1.4}
+  ul.pts li::before{content:"—";position:absolute;left:0;color:var(--cool)}
+  ul.pts li small{color:var(--muted);font-size:.92em}
+  ul.pts li b{color:var(--cool);font-weight:400}
+  .defbox{background:var(--panel);border:1px solid var(--line);border-radius:9px;
+    padding:.7em 1em;margin:.2em 0;font-size:1.12rem;line-height:1.45;max-width:70ch}
+  .defbox .lab{color:var(--gold);font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:.2em}
+  .math{font-style:italic;font-size:1.4rem;margin:.3em 0;line-height:1.5}
+  .math .op{font-style:normal;color:var(--muted)}
+  .frac{display:inline-block;text-align:center;font-size:.9em;vertical-align:middle}
+  .frac .d{border-top:1px solid var(--muted);padding-top:1px}
+  .ex{color:var(--muted);font-size:1.1rem;margin-top:.45em;max-width:70ch} .ex b{color:var(--cool);font-weight:400}
+  .mono{font-family:var(--mono);color:var(--cool);font-size:1.02rem;line-height:1.7}
+  table.g{border-collapse:collapse;margin-top:.4em;font-size:1.15rem}
+  table.g td{padding:4px 22px 4px 0} table.g td.h{color:var(--muted);font-style:italic}
+  table{border-collapse:collapse;margin-top:.5em;font-size:1.12rem}
+  th,td{text-align:left;padding:5px 20px 5px 0;border-bottom:1px solid var(--line)}
+  thead th{color:var(--gold);font-weight:400;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase}
+  .num{font-family:var(--mono);color:var(--gold)}
+  .title{justify-content:center}
+  .title .kicker{font-size:1.1rem} .title h1{font-size:3.8rem;margin:.08em 0;font-weight:400}
+  .title .by{color:var(--muted);margin-top:1.0em;font-size:1.12rem}
+  .question{align-items:center;justify-content:center;text-align:center}
+  .question .qlab{color:var(--accent);letter-spacing:.14em;text-transform:uppercase;font-size:.95rem;
+    display:flex;align-items:center;gap:.55em}
+  .question .qlab::before,.question .qlab::after{content:"";width:46px;height:1px;background:var(--accent);opacity:.6}
+  .question .q{font-size:2.35rem;line-height:1.3;max-width:24ch;margin:.7em auto .2em;font-weight:400}
+  .question .qsub{color:var(--muted);font-style:italic;font-size:1.18rem;max-width:52ch;margin:.3em auto 0}
+  .question .think{margin-top:1.8em;color:var(--muted);font-size:.95rem;opacity:.75;letter-spacing:.03em}
+  .question .think b{color:var(--cool);font-weight:400}
+  .cliplink{display:inline-block;margin-top:.6em;color:var(--cool);font-size:1.0rem;text-decoration:none;border-bottom:1px solid var(--line)}
+  .cliplink:hover{border-color:var(--cool)} .cliplink::before{content:"▶ ";color:var(--accent)}
+  .callout{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:9px;padding:.85em 1.15em;margin:.55em 0;max-width:72ch}
+  .callout .lab{color:var(--accent);font-size:.82rem;letter-spacing:.09em;text-transform:uppercase;display:block;margin-bottom:.3em}
+  .callout p{margin:.15em 0;font-size:1.16rem;line-height:1.46}
+  .callout b{color:var(--cool);font-weight:400}
+  .callout .num{font-family:var(--mono);color:var(--gold);font-size:.95em}
+  .punch{margin-top:.8em;color:var(--accent);font-size:1.18rem}
+  #num{position:fixed;right:16px;top:12px;color:var(--muted);font-size:.9rem;z-index:5}
+  #hint{position:fixed;left:16px;top:12px;color:var(--muted);font-size:.82rem;z-index:5;opacity:.5}
+  #bar{position:fixed;left:0;right:0;bottom:0;height:3px;background:var(--grid);z-index:5}
+  #barfill{height:100%;background:var(--accent);width:0;transition:width .3s}
+  .secmark{position:fixed;left:16px;bottom:12px;color:var(--muted);font-size:.82rem;z-index:5;opacity:.6}
+
+  /* ---- centered, responsive fill ---- */
+  .slide{padding:clamp(1.3rem,4.5vh,3.4rem) clamp(1rem,4vw,3rem);align-items:stretch}
+  .wrap{width:min(1500px,90vw);margin-inline:auto}
+  .question .wrap,.title .wrap{width:min(1340px,90vw)}
+  .kicker{font-size:clamp(.85rem,1.25vw,1.05rem)}
+  h1.t{font-size:clamp(1.7rem,3.6vw,3.4rem)}
+  .title h1{font-size:clamp(2.4rem,6vw,4.8rem)}
+  .sub{font-size:clamp(1.02rem,1.7vw,1.5rem)}
+  .lead{font-size:clamp(1.1rem,2.05vw,1.78rem);max-width:none}
+  .defbox{font-size:clamp(1.05rem,1.75vw,1.55rem);max-width:none}
+  ul.pts{max-width:none}
+  ul.pts li{font-size:clamp(1.05rem,1.9vw,1.65rem)}
+  .math{font-size:clamp(1.1rem,2.15vw,1.9rem)}
+  table.g,table{font-size:clamp(1.02rem,1.75vw,1.45rem)}
+  .ex{font-size:clamp(.96rem,1.5vw,1.28rem);max-width:none}
+  .callout{max-width:none}
+  .callout p{font-size:clamp(1.05rem,1.85vw,1.6rem)}
+  .punch{font-size:clamp(1.05rem,1.8vw,1.5rem)}
+  .question .q{font-size:clamp(1.6rem,4vw,3.4rem);max-width:20ch}
+  .question .qsub{font-size:clamp(1.02rem,1.7vw,1.45rem)}
+
+  /* still images lifted from the explainer videos */
+  .still{justify-content:center}
+  .still .shot{display:block;margin:.3em auto 0;max-width:min(84vw,1200px);max-height:68vh;
+    border-radius:10px;border:1px solid var(--line);box-shadow:0 10px 36px rgba(0,0,0,.45)}
+  .still .cap{color:var(--muted);font-size:clamp(.9rem,1.4vw,1.15rem);margin-top:.6em;text-align:center}
+  .still .cap b{color:var(--accent);font-weight:400}
+
+  /* ============================================================
+     Redrawn figures — crisp native replacements for raster video
+     stills. Palette = explainer video (accent/cool/gold/true/wrong).
+     ============================================================ */
+  .figwrap{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:.7em;margin-top:.3em;max-height:70vh}
+  .figwrap .fnote{color:var(--muted);font-style:italic;font-size:clamp(.9rem,1.45vw,1.2rem);text-align:center}
+  .figwrap .blab{color:var(--muted);font-size:clamp(.9rem,1.4vw,1.15rem)}
+  /* question prompt line above a chart */
+  .qprompt{font-size:clamp(1.1rem,2.1vw,1.7rem);color:var(--ink)}
+  .qprompt i{font-style:italic}
+  .qprompt .blank{color:var(--gold);letter-spacing:.12em;border-bottom:2px solid var(--gold)}
+  /* probability bars: label | track | value */
+  .bars{display:grid;grid-template-columns:auto 1fr auto;gap:.5em .9em;align-items:center;width:min(720px,86vw)}
+  .bars .lab{font-family:var(--mono);text-align:right;color:var(--ink);font-size:clamp(1rem,1.9vw,1.5rem)}
+  .bars .lab.hi{color:var(--gold)}
+  .bars .track{height:clamp(18px,2.5vw,30px);border-radius:4px;background:var(--gold);justify-self:start;min-width:4px}
+  .bars .track.teal{background:var(--cool)}
+  .bars .val{font-family:var(--mono);color:var(--muted);font-size:clamp(.95rem,1.65vw,1.3rem)}
+  /* token strip */
+  .toks{display:flex;flex-wrap:wrap;gap:.45em;justify-content:center;align-items:center}
+  .tok{font-family:var(--mono);font-size:clamp(.95rem,1.8vw,1.42rem);color:var(--ink);
+    border:1.5px solid var(--cool);border-radius:9px;padding:.2em .55em;background:rgba(92,208,179,.10);line-height:1}
+  .tok.bos{border-color:var(--accent);background:rgba(88,196,221,.13)}
+  .tok.hi{border-color:var(--gold);background:rgba(232,193,28,.15);color:var(--gold)}
+  /* corpus block */
+  .dcols{display:flex;gap:2.2em;align-items:center;flex-wrap:wrap;justify-content:center}
+  .corpus{font-family:var(--mono);font-size:clamp(.95rem,1.7vw,1.38rem);line-height:1.95;color:var(--ink)}
+  .corpus .h2{color:var(--muted);font-style:italic;margin-bottom:.15em}
+  .corpus b{color:var(--gold);font-weight:400}
+  /* n-gram ladder */
+  .ngrid{display:grid;grid-template-columns:auto auto 1fr;gap:.45em 1.2em;align-items:center}
+  .ngrid .nm{font-family:var(--mono);color:var(--cool);font-size:clamp(.95rem,1.6vw,1.3rem)}
+  .ngrid .nt{color:var(--muted);font-style:italic;font-size:clamp(.9rem,1.45vw,1.18rem)}
+  .ngrid .nt.bad{color:var(--wrong)}
+  /* factor product + math stacks (KaTeX inherits currentColor) */
+  .mathrows{display:flex;flex-direction:column;gap:.7em;align-items:center;text-align:center}
+  .mathrows .r{font-size:clamp(1rem,1.9vw,1.5rem);color:var(--ink)}
+  .mathrows .r.note{color:var(--muted);font-style:italic}
+  .mathrows .r.bad{color:var(--wrong)}
+  .mathrows .r.good{color:var(--true)}
+  /* two columns (smoothing vs backoff) */
+  .cols{display:flex;gap:1.6em;flex-wrap:wrap;justify-content:center;align-items:stretch}
+  .cols .col{background:var(--panel);border:1px solid var(--line);border-radius:11px;
+    padding:.85em 1.15em;min-width:270px;max-width:400px}
+  .cols .col h4{margin:.1em 0 .45em;color:var(--accent);font-weight:400;font-size:clamp(1.02rem,1.75vw,1.38rem)}
+  .cols .col p{margin:.3em 0;font-size:clamp(.98rem,1.6vw,1.28rem);line-height:1.4}
+  .cols .col .big{font-family:var(--mono);color:var(--gold);font-size:clamp(1.05rem,1.9vw,1.5rem)}
+  /* tags row */
+  .ptags{display:flex;gap:1.4em;flex-wrap:wrap;justify-content:center;font-size:clamp(.95rem,1.6vw,1.3rem)}
+  .ptags .hi{color:var(--gold)} .ptags .muted{color:var(--muted)}
+  /* colored recap list */
+  .recaplist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.55em;
+    font-size:clamp(1.02rem,1.95vw,1.55rem);text-align:left}
+  .recaplist li{color:var(--ink)} .recaplist b{color:var(--gold);font-weight:400}
+
+  /* ---- tokenization-family figure primitives ---- */
+  .tok.sm{padding:.12em .36em;font-size:.86em;border-radius:6px}
+  .cx{font-family:var(--mono);color:var(--muted);margin-right:.5em;font-size:clamp(.85rem,1.4vw,1.15rem)}
+  .bpe-row{display:flex;align-items:center;gap:.26em;margin:.18em 0;justify-content:center}
+  .pipe{display:flex;align-items:center;gap:.4em;flex-wrap:wrap;justify-content:center}
+  .pipe .st{font-family:var(--mono);border:1.5px solid var(--line);border-radius:8px;padding:.24em .64em;color:var(--ink);font-size:clamp(.9rem,1.6vw,1.3rem)}
+  .pipe .st.in{border-color:var(--cool);background:rgba(92,208,179,.08)}
+  .pipe .st.out{border-color:var(--accent);background:rgba(88,196,221,.08)}
+  .pipe .ar{color:var(--muted)}
+  .merges{font-family:var(--mono);font-size:clamp(.9rem,1.55vw,1.26rem);color:var(--ink);
+    display:grid;grid-template-columns:auto auto;gap:.26em 1.4em;text-align:left;align-items:center}
+  .merges .n{color:var(--muted)}
+  .hexrow{display:flex;gap:.3em;flex-wrap:wrap;justify-content:center}
+  .hex{font-family:var(--mono);border:1px solid var(--line);border-radius:5px;padding:.12em .42em;color:var(--muted);font-size:clamp(.82rem,1.4vw,1.1rem)}
+  .tokcol{display:inline-flex;flex-direction:column;align-items:center;gap:.18em}
+  .tokcol .id{font-family:var(--mono);color:var(--muted);font-size:.72em}
+  td.gold{color:var(--gold)} td.wrong{color:var(--wrong)}
+  td.g2{color:var(--muted)} td.g4{color:var(--cool)} td.g4o{color:var(--gold)}
+  .ematrix{width:min(440px,72vw);height:clamp(84px,15vh,140px);border:1.5px solid var(--line);border-radius:6px;position:relative;margin:.3em 0 .2em;
+    background:repeating-linear-gradient(to bottom,transparent,transparent 12px,rgba(232,193,28,.16) 12px,rgba(232,193,28,.16) 13px)}
+  .ematrix .el{position:absolute;left:-1.5em;top:50%;transform:translateY(-50%);font-style:italic;color:var(--ink);font-size:1.2em}
+  .ematrix .er{position:absolute;right:.4em;bottom:.25em;color:var(--muted);font-size:.78rem;font-style:italic}
+  .xvec{display:flex;gap:.34em;align-items:flex-end;justify-content:center;height:clamp(34px,6vh,54px)}
+  .xvec .xb{width:clamp(10px,1.5vw,15px);background:var(--cool);border-radius:2px 2px 0 0}
+
+  /* ---- softmax/CE primitives ---- */
+  .hsb{display:grid;grid-template-columns:auto 1fr auto;gap:.55em .9em;align-items:center;width:min(560px,86vw)}
+  .hsb .lab{font-family:var(--mono);text-align:right;color:var(--ink);font-size:clamp(1rem,1.7vw,1.4rem)}
+  .hsb .lab.hi{color:var(--gold)}
+  .hsb .track{position:relative;height:24px}
+  .hsb .track::before{content:"";position:absolute;left:35%;top:-7px;bottom:-7px;border-left:1px dashed var(--muted)}
+  .hsb .pos{position:absolute;left:35%;height:20px;top:2px;background:var(--cool);border-radius:0 4px 4px 0}
+  .hsb .neg{position:absolute;height:20px;top:2px;background:var(--wrong);border-radius:4px 0 0 4px}
+  .hsb .val{font-family:var(--mono);color:var(--muted);font-size:clamp(.95rem,1.6vw,1.3rem)}
+  .hsb .val.wrong{color:var(--wrong)}
+  .bars .track.green{background:var(--true)}
+  .bars .lab.true{color:var(--true)}
+  td.raise{color:var(--true)} td.lower{color:var(--wrong)}
+  .logcurve{max-width:min(460px,80vw)}
+
+  /* embedded explainer clip (used where a static figure can't show a process) */
+  .clipvid{display:block;margin:.3em auto 0;max-width:min(84vw,1100px);max-height:62vh;
+    border-radius:10px;border:1px solid var(--line);box-shadow:0 10px 36px rgba(0,0,0,.45);background:#000}
+
+  /* click-to-play link card (clip is hosted off-repo; see CLIP_BASE in deck.js) */
+  .playcard{display:inline-flex;align-items:center;gap:.9em;cursor:pointer;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:.9em 1.4em;margin:.4em auto 0;color:var(--ink);font-family:var(--serif);
+    box-shadow:0 10px 30px rgba(0,0,0,.4);transition:border-color .15s,transform .1s}
+  .playcard:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .playcard .pc-icon{display:inline-grid;place-items:center;flex:0 0 auto;
+    width:clamp(42px,6vw,56px);height:clamp(42px,6vw,56px);border-radius:50%;
+    background:var(--accent);color:#0b0d12;font-size:clamp(1.05rem,1.9vw,1.5rem);padding-left:3px}
+  .playcard .pc-txt{display:flex;flex-direction:column;align-items:flex-start;font-size:clamp(1.05rem,1.9vw,1.5rem)}
+  .playcard .pc-txt small{color:var(--muted);font-size:.66em;margin-top:.15em}
+
+  /* ===== lecture-elements library (plot · tree · gpu) ===== */
+  .plot{width:min(940px,95vw);margin:.2em auto 0}
+  .plot svg{width:100%;height:auto;display:block;overflow:visible}
+  .plot .axis{stroke:var(--muted);stroke-width:2;fill:none;opacity:.85}
+  .plot .curve{fill:none;stroke:var(--accent);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+  .plot .curve.cool{stroke:var(--cool)} .plot .curve.gold{stroke:var(--gold)}
+  .plot .thresh{stroke:var(--muted);stroke-width:2;stroke-dasharray:8 7;fill:none;opacity:.8}
+  .plot .dot{fill:var(--accent);stroke:var(--bg);stroke-width:3}
+  .plot .dot.good{fill:var(--cool)} .plot .dot.bad{fill:var(--wrong)} .plot .dot.gold{fill:var(--gold)}
+  .plot .tk{fill:var(--muted);font:13px var(--mono)}
+  .plot .dl{fill:var(--ink);font:600 15px var(--serif)}
+  .plot .axt{fill:var(--muted);font:italic 14px var(--serif)}
+  .plot .pnote{text-align:center;color:var(--muted);font-style:italic;font-size:.92rem;margin-top:.55em}
+  .plot .leg circle{stroke:var(--bg);stroke-width:2.5}
+  .plot .leg text{fill:var(--ink);font:600 14.5px var(--serif)}
+
+  .tree{width:min(900px,94vw);margin:.2em auto 0}
+  .tree svg{width:100%;height:auto;display:block;overflow:visible}
+  .tree .edge{stroke:var(--muted);stroke-width:2;fill:none;opacity:.55}
+  .tree .edge.on{stroke:var(--accent);stroke-width:4;opacity:1}
+  .tree .edge.dim{opacity:.25}
+  .tree .nd rect{fill:var(--panel);stroke:var(--muted);stroke-width:1.6;opacity:1}
+  .tree .nd.on rect{stroke:var(--accent);stroke-width:2.6;fill:color-mix(in srgb,var(--accent) 16%,var(--panel))}
+  .tree .nd.win rect{stroke:var(--cool);stroke-width:2.8;fill:color-mix(in srgb,var(--cool) 18%,var(--panel))}
+  .tree .nd.dim{opacity:.34}
+  .tree .nd .tok{fill:var(--ink);font:600 15px var(--serif)}
+  .tree .nd .lp{fill:var(--muted);font:12px var(--mono)}
+
+  .gpu{display:flex;align-items:stretch;gap:0;width:min(820px,93vw);margin:.5em auto 0;font-family:var(--serif)}
+  .gpu .mem{border:2.5px solid var(--line);border-radius:12px;padding:18px 16px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+  .gpu .mem .mt{font-weight:700;font-size:1.25rem;color:var(--ink)}
+  .gpu .mem .ms{color:var(--muted);font-size:.86rem;margin-top:.22em}
+  .gpu .hbm{flex:0 0 35%;border-color:var(--cool);background:color-mix(in srgb,var(--cool) 12%,transparent)}
+  .gpu .bus{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:100px;padding:0 8px}
+  .gpu .bus .bw{color:var(--ink);font-size:.86rem;margin-bottom:8px}
+  .gpu .bus .bar{height:3px;background:var(--muted);width:100%;position:relative;border-radius:2px}
+  .gpu .bus .bar::before,.gpu .bus .bar::after{content:"";position:absolute;top:-6px;border:7px solid transparent}
+  .gpu .bus .bar::before{left:-2px;border-right-color:var(--muted)}
+  .gpu .bus .bar::after{right:-2px;border-left-color:var(--muted)}
+  .gpu .chip{flex:0 0 33%;display:flex;flex-direction:column;gap:10px}
+  .gpu .sram{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}
+  .gpu .comp{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  .gpu .link{text-align:center;color:var(--muted);font-size:1.3rem;line-height:.4}
+
+  .attwrap{display:flex;gap:3em;justify-content:center;align-items:flex-start;margin-top:.6em;flex-wrap:wrap}
+  .attcol{display:flex;flex-direction:column;align-items:center;gap:.45em}
+  .attcol h4{margin:0;font-weight:600;font-size:1.05rem;color:var(--ink)}
+  .attcol .sub2{color:var(--muted);font-size:.84rem}
+  .agrid{display:flex;flex-direction:column;gap:5px}
+  .arow{display:flex;align-items:center;gap:5px}
+  .arow .rl{width:76px;text-align:right;color:var(--muted);font-size:.8rem;font-family:var(--mono)}
+  .agrid .c{width:32px;height:32px;border-radius:6px;background:var(--panel);border:1.6px solid var(--line)}
+  .agrid .c.on{background:color-mix(in srgb,var(--accent) 48%,var(--panel));border-color:var(--accent)}
+
+  .matrow{display:flex;align-items:center;justify-content:center;gap:.55em;margin-top:.7em;flex-wrap:wrap}
+  .matrow .op{font-size:1.4rem;color:var(--muted)}
+  .mat{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:8px;color:#fff;font-weight:700;border:2px solid rgba(255,255,255,.14)}
+  .mat small{font-weight:400;font-size:.6em;opacity:.9;margin-top:.1em}
+  .mat.thin{width:40px;height:104px} .mat.wide{width:104px;height:40px} .mat.sq{width:88px;height:88px}
+  .mat.q{background:var(--accent)} .mat.k{background:var(--cool)} .mat.v{background:#9a7bd0}
+  .mat.s{background:var(--wrong)} .mat.p{background:var(--gold);color:#201a06} .mat.o{background:var(--true)}
+
+  .kvbox{border:2px dashed var(--cool);border-radius:11px;padding:9px;margin-top:.6em;display:inline-block}
+  .kvcache{display:flex;gap:6px;justify-content:center;align-items:stretch}
+  .kvcol{display:flex;flex-direction:column;gap:4px;width:64px}
+  .kvcol .kt{text-align:center;font-size:.78rem;padding:4px 2px;border-radius:5px;background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+  .kvcol.newtok .kt{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--panel))}
+  .kvcol .kv{text-align:center;font-size:.72rem;padding:4px;border-radius:4px;font-family:var(--mono)}
+  .kvcol .kv.k{background:color-mix(in srgb,var(--cool) 32%,var(--panel));color:var(--ink)}
+  .kvcol .kv.v{background:color-mix(in srgb,#9a7bd0 34%,var(--panel));color:var(--ink)}
+
+  .badge{display:inline-block;padding:3px 11px;border-radius:999px;background:color-mix(in srgb,var(--gold) 22%,var(--panel));color:var(--gold);font-size:.8em;font-weight:700}
+  .strike{text-decoration:line-through;text-decoration-color:var(--wrong);text-decoration-thickness:2px;color:var(--wrong)}
+  .adv{font-weight:700;font-family:var(--mono)} .adv.up{color:var(--true)} .adv.down{color:var(--wrong)}
+  .adv.up::before{content:"▲ "} .adv.down::before{content:"▼ "}
+
+  /* bottom caption: clear separation from the main content */
+  .slide .cap{margin-top:clamp(1.4rem,6vh,3rem);color:var(--muted);font-style:italic;font-size:.95rem;line-height:1.55;max-width:50em}
+  .still .cap{margin-top:clamp(1.1rem,4.5vh,2.2rem)}
+
+  /* embedded manim clip (hybrid slides) */
+  .clip{display:block;width:min(940px,92vw);margin:.3em auto 0;border-radius:12px;border:1px solid var(--line);background:#14161B}
+  .cliptag{display:inline-block;margin-top:.5em;color:var(--muted);font-size:.8rem;font-style:italic}
+  .cliptag::before{content:"▶ ";color:var(--accent);font-style:normal}
+  /* full-bleed clip slide — video fills the whole frame, no title/text */
+  .slide.clipfull{padding:0}
+  .clipfull .wrap{position:absolute;inset:0;width:100%;max-width:none;height:100%;margin:0;display:flex;align-items:center;justify-content:center}
+  .clipfull video{width:100%;height:100%;object-fit:contain;display:block;background:#14161B}
+  html:has(.slide.clipfull.on) #num, html:has(.slide.clipfull.on) .secmark, html:has(.slide.clipfull.on) #hint{display:none}
+
+
+
+  /* ---- LLM serving rework: new components (prefix sv-/rg-) ---- */
+  .sv-lead{font-size:clamp(1.02rem,1.75vw,1.45rem);margin:.1em 0 .6em;max-width:72ch}
+  .sv-big{font-size:clamp(1.4rem,3vw,2.5rem);margin:.2em 0 .5em}
+  .sv-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .sv-req{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.8em 1em;min-width:0}
+  .sv-req.hot{border-color:var(--accent)}
+  .sv-req h3{margin:0;font-weight:400;font-size:clamp(1.15rem,2vw,1.8rem)}
+  .sv-req .eg{color:var(--muted);font-style:italic;font-size:clamp(.95rem,1.5vw,1.3rem);margin:.15em 0 .4em}
+  .sv-req dl{margin:0}
+  .sv-req dt{color:var(--gold);font-size:clamp(.72rem,.95vw,.9rem);letter-spacing:.09em;text-transform:uppercase;margin-top:.45em}
+  .sv-req dd{margin:0;font-size:clamp(1rem,1.65vw,1.45rem);line-height:1.32}
+  .sv-req b{color:var(--cool);font-weight:400}
+  table.sv-terms td,table.sv-fix td,table.sv-ans td{vertical-align:top;font-size:clamp(1rem,1.65vw,1.45rem);line-height:1.35}
+  table.sv-terms td.k,table.sv-fix td.k{color:var(--accent);white-space:nowrap}
+  table.sv-ans td.wrong{color:var(--wrong)} table.sv-ans td.cool{color:var(--cool)} table.sv-ans td.gold{color:var(--gold)}
+  table.sv-q td{font-size:clamp(.95rem,1.45vw,1.25rem)}
+  .sv-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:1.6em;align-items:center}
+  .sv-col{min-width:0}
+  .sv-cores{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;max-width:360px;justify-self:center;width:100%}
+  .sv-cores i{aspect-ratio:1;border-radius:3px;background:var(--accent);opacity:.8}
+  .sv-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:1em}
+  .sv-fact{border-top:2px solid var(--line);padding-top:.45em;min-width:0}
+  .sv-fact .v{font-size:clamp(1.1rem,1.9vw,1.6rem)}
+  .sv-fact .l{color:var(--muted);font-size:clamp(.9rem,1.25vw,1.08rem);line-height:1.3}
+  .sv-fact .l b{color:var(--ink);font-weight:400}
+  .sv-fact.mem{border-color:var(--cool)} .sv-fact.pipe{border-color:var(--muted)} .sv-fact.sram{border-color:var(--gold)} .sv-fact.comp{border-color:var(--accent)}
+  .sv-plot{min-width:0}
+  svg.sv-roof{width:100%;height:auto;display:block;max-height:58vh}
+  .sv-roof .ax{stroke:var(--muted);stroke-width:1.5;fill:none}
+  .sv-roof .curve{stroke:var(--accent);stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .sv-roof .ridge{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:6 6}
+  .sv-roof .tk{fill:var(--muted);font:15px var(--mono)}
+  .sv-roof .axt{fill:var(--muted);font:italic 17px var(--serif)}
+  .sv-roof .zone{fill:var(--ink);font:17px var(--serif);opacity:.8}
+  .sv-roof .dl{fill:var(--ink);font:16px var(--mono)}
+  .sv-roof .dot{fill:var(--accent);stroke:var(--bg);stroke-width:3}
+  .sv-roof .dot.bad{fill:var(--wrong)} .sv-roof .dot.good{fill:var(--true)} .sv-roof .dot.gold{fill:var(--gold)}
+  ol.sv-ex{font-size:clamp(1.1rem,2vw,1.7rem);line-height:1.6;margin:.2em 0 .6em}
+  .sv-naive{display:flex;flex-direction:column;gap:.4em;margin:.2em 0 .6em}
+  .sv-naive .r,.sv-spec .r{display:flex;align-items:center;gap:.3em;flex-wrap:wrap}
+  .sv-naive .lab,.sv-spec .lab,.sv-cb .lab,.sv-res .who{color:var(--muted);font-size:clamp(.9rem,1.5vw,1.3rem);min-width:9em}
+  .sv-spec{display:flex;flex-direction:column;gap:.6em;margin:.3em 0 .7em}
+  .sv-spec .lab{min-width:15em}
+  .tok.ok{border-color:var(--true);background:rgba(131,193,103,.14)}
+  .tok.bad{border-color:var(--wrong);background:rgba(252,98,85,.14)}
+  .sv-resbox{display:flex;flex-direction:column;gap:.45em;margin:.2em 0 .6em}
+  .sv-res{display:grid;grid-template-columns:13em minmax(0,1fr);gap:.8em;align-items:center}
+  .sv-res .bar{height:22px;border:1.5px solid var(--line);border-radius:4px;overflow:hidden;background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(252,98,85,.18) 6px 8px)}
+  .sv-res .bar i{display:block;height:100%;background:var(--gold)}
+  .sv-cb{display:flex;flex-direction:column;gap:.35em;margin:.2em 0 .6em}
+  .sv-cb .r{display:grid;grid-template-columns:11em minmax(0,1fr);gap:.8em;align-items:center}
+  .sv-cb .cells{display:grid;grid-template-columns:repeat(20,1fr);gap:2px}
+  .sv-cb .cells i{height:22px;border-radius:2px;background:var(--panel2);border:1px solid var(--line)}
+  .sv-cb .cells i.on{background:var(--cool);border-color:var(--cool)}
+  .sv-todo{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:1.2em 1.4em;color:var(--muted);font-size:clamp(1rem,1.7vw,1.4rem);max-width:60ch}
+
+  /* ---- the interactive rig ---- */
+  .sv-rigslide .rule{margin:.3em 0 .5em}
+  .rg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:.8em .9em;display:flex;flex-direction:column;gap:.7em;cursor:default}
+  .rg .knob{display:flex;flex-wrap:wrap;align-items:center;gap:.4em 1em}
+  .rg .knob label{color:var(--muted);font-size:clamp(.9rem,1.3vw,1.08rem)}
+  .rg .knob input{flex:1 1 220px;min-width:0;accent-color:var(--accent)}
+  .rg .knob output{min-width:5.5ch;text-align:right;font-family:var(--mono);color:var(--gold)}
+  .rg .row{display:flex;align-items:stretch;gap:10px}
+  .rg .part{position:relative;border:2px solid var(--line);border-radius:10px;padding:.5em .6em;display:flex;flex-direction:column;gap:.35em;min-width:0}
+  .rg .name{font-size:clamp(.95rem,1.3vw,1.1rem)}
+  .rg .meta{color:var(--muted);font-size:clamp(.75rem,1vw,.88rem);line-height:1.25}
+  .rg .part.stuck{border-color:var(--wrong);box-shadow:0 0 0 3px rgba(252,98,85,.22)}
+  .rg .flag{display:none;position:absolute;top:-.75rem;right:.6rem;background:var(--wrong);color:var(--bg);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;padding:.05rem .5rem;border-radius:999px}
+  .rg .part.stuck .flag{display:block}
+  .rg .users{flex:0 0 16%;border-style:dashed}
+  .rg .tiles{display:flex;flex-wrap:wrap;gap:3px}
+  .rg .tiles i{width:10px;height:10px;border-radius:2px;background:var(--ink);opacity:.75}
+  .rg .tiles i.wait{background:var(--wrong);opacity:1}
+  .rg .hbm{flex:0 0 30%;border-color:var(--cool)}
+  .rg .cells{display:grid;grid-template-columns:repeat(20,1fr);gap:2px}
+  .rg .cells i{aspect-ratio:1;border-radius:2px;background:var(--panel2)}
+  .rg .cells i.w{background:var(--cool)} .rg .cells i.c0{background:var(--gold)} .rg .cells i.c1{background:rgba(232,193,28,.55)}
+  .rg .pipe2{flex:1 1 0;border-color:var(--muted);justify-content:center}
+  .rg .pipe2 canvas{width:100%;height:40px;display:block;border-block:2px solid var(--muted)}
+  .rg .chip{flex:0 0 24%;display:flex;flex-direction:column;gap:8px;min-width:0}
+  .rg .sram{border-color:var(--gold)}
+  .rg .comp{border-color:var(--accent);flex:1}
+  .rg .cores{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+  .rg .cores i{aspect-ratio:1;border-radius:2px;background:var(--panel2);transition:background .12s}
+  .rg .cores i.on{background:var(--accent)}
+  .rg .read{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1.2em;align-items:center}
+  .rg .head{font-size:clamp(1.1rem,1.8vw,1.5rem);color:var(--wrong)} .rg .head.ok{color:var(--cool)}
+  .rg .vtext{font-size:clamp(.92rem,1.3vw,1.1rem);line-height:1.4;margin:.25em 0 .4em}
+  .rg .gauges{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.3em .7em;align-items:center;font-size:clamp(.85rem,1.15vw,1rem)}
+  .rg .gauges .bar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden}
+  .rg .gauges .bar i{display:block;height:100%;border-radius:4px}
+  .rg .gl{color:var(--muted)} .rg .gn{font-family:var(--mono);color:var(--gold)}
+  .rg .speed{margin-top:.4em;font-size:clamp(.92rem,1.3vw,1.1rem)} .rg .speed .num{font-size:1em}
+  .rg svg{width:100%;height:auto;display:block;overflow:visible;max-height:30vh}
+  .rg svg .ax{stroke:var(--muted);stroke-width:1.5;fill:none}
+  .rg svg .curve{stroke:var(--accent);stroke-width:3.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .rg svg .ridge{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:5 5;fill:none}
+  .rg svg text{fill:var(--muted);font:11px var(--mono)} .rg svg text.t{font:italic 12.5px var(--serif)}
+  .rg svg .dot{fill:var(--wrong);stroke:var(--panel);stroke-width:3} .rg svg .dot.ok{fill:var(--cool)}
+  .rg .legend{display:flex;flex-wrap:wrap;gap:.25em 1.1em;color:var(--muted);font-size:clamp(.75rem,1vw,.86rem)}
+  .rg .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.4em;background:var(--k)}
+  @media (max-width:760px){
+    .sv-three,.sv-facts,.sv-split{grid-template-columns:1fr}
+    .sv-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .sv-res,.sv-cb .r{grid-template-columns:1fr;gap:.2em}
+    .sv-spec .lab,.sv-naive .lab{min-width:0;width:100%}
+    .rg .row{flex-direction:column}
+    .rg .users,.rg .hbm,.rg .chip{flex:0 0 auto}
+    .rg .cores{grid-template-columns:repeat(16,1fr)}
+    .rg .read{grid-template-columns:1fr}
+    table.sv-terms td,table.sv-ans td,table.sv-fix td,table.sv-q td{min-width:8.5em}
+  }
+  @media print{ .rg .knob{display:none} }
+
+  /* ---- tall slides scroll instead of being cut off (phones, small windows) ---- */
+  .slide{overflow-y:auto;overflow-x:hidden;justify-content:flex-start;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .slide>.wrap{margin-block:auto;max-width:100%}
+  .figwrap,.figwrap svg{max-width:100%}
+  .ovstage .slide{overflow:hidden !important}
+  @media print{.slide{overflow:visible !important}}
+  @media (max-width:700px){
+    .slide{padding:2.7rem 1rem 3rem}
+    .wrap,.question .wrap,.title .wrap{width:100%}
+    #hint{display:none}
+    #num,.secmark{background:var(--bg);padding:.1em .45em;border-radius:6px;opacity:.85}
+    .cols{gap:.8em}
+    .cols .col{min-width:0;max-width:none;flex:1 1 100%}
+    .split{grid-template-columns:1fr !important}
+    table{display:block;max-width:100%;overflow-x:auto}
+    .tg,.hscroll{max-width:100%;overflow-x:auto}
+    .figwrap{max-height:none;overflow-x:auto;align-items:flex-start}
+    .figwrap svg.heroi{min-width:680px}
+    .katex-display,.math,.mathrows{max-width:100%;overflow-x:auto;overflow-y:hidden}
+    .katex-display>.katex{text-align:left}
+  }
+  #wip{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:6;font-size:.78rem;letter-spacing:.04em;padding:.2em .8em;border-radius:999px;border:1px solid var(--gold);color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--bg));pointer-events:none;white-space:nowrap}
+  html:has(.slide.clipfull.on) #wip{display:none}
+  @media (max-width:700px){#wip .more{display:none}}
+  .wipnote{margin-top:1.4em;padding:.6em 1em;border:1px solid var(--gold);border-radius:10px;color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent);max-width:44em}
+</style>
+</head>
+<body>
+<div id="wip">🚧 Under construction<span class="more"> — slides will change before 14 Jan</span></div><div id="hint">← →/space · click bg · swipe · F fullscreen · t light/dark</div><div id="num"></div>
+
+<section class="slide title" data-sec="LLM serving">
+  <div class="kicker">DSAIT4090 · Natural Language Processing</div>
+  <h1>LLM Serving</h1>
+  <div class="sub">Why answering a chat message is a different kind of computing, and how to make it fast.</div>
+  <div class="rule"></div>
+  <div class="by">A. Anand · lecture deck</div>
+  <div class="wipnote">🚧 Under construction: this deck is a draft and will change before the lecture on 14 January.</div>
+</section>
+
+<section class="slide" data-sec="0 · Roadmap">
+  <div class="kicker">Where we're going</div>
+  <h1 class="t">The arc of this lecture</h1><div class="rule"></div>
+  <ul class="pts">
+    <li class="step"><b>The machine</b> — three requests, one GPU, and which part of it gets stuck: the pipe, the processor or the memory.</li>
+    <li class="step"><b>Decoding</b> — how the model picks each token: greedy, beam, sampling, temperature, top-k and top-p.</li>
+    <li class="step"><b>Many users on one GPU</b> — the KV cache, batching, and the memory the cache eats.</li>
+    <li class="step"><b>Long prompts and big models</b> — FlashAttention and quantization.</li>
+    <li class="step"><b>From one GPU to a service</b> — waiting times, continuous batching, scheduling and speculative decoding.</li>
+  </ul>
+  <div class="punch step">One rule for the whole lecture: find what is stuck first, then pick the fix.</div>
+</section>
+
+<section class="slide question" data-sec="1 · Three requests">
+  <div class="qlab">Question</div>
+  <div class="q">A web search, a weather forecast and a chat reply. Which one is hardest on the machine that runs it?</div>
+  <div class="qsub">Two of them start with just a few words. One runs for hours on a supercomputer.</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide" data-sec="1 · Three requests">
+  <div class="kicker">Three requests that look alike</div>
+  <h1 class="t">They are not alike for the machine</h1><div class="rule"></div>
+  <div class="sv-three"><div class="sv-req step"><h3>A web search</h3><div class="eg">“weather in Delft”</div>
+      <dl><dt>What arrives</dt><dd>A few words.</dd><dt>What the machine does</dt><dd>Looks the words up in an index built in advance. Each machine touches a small slice of data.</dd><dt>What limits it</dt><dd>How many requests arrive at once.</dd><dt>What people want</dt><dd>An answer in a fraction of a second.</dd></dl></div><div class="sv-req step"><h3>A supercomputer job</h3><div class="eg">Tomorrow’s weather forecast</div>
+      <dl><dt>What arrives</dt><dd>One program, submitted to a queue.</dd><dt>What the machine does</dt><dd>Updates a huge 3-D grid step by step, for hours, across thousands of processors.</dd><dt>What limits it</dt><dd>Often memory traffic. The roofline chart was invented for these programs.</dd><dt>What people want</dt><dd>The whole job done by a deadline. Nobody waits on a single step.</dd></dl></div><div class="sv-req step hot"><h3>A chat reply</h3><div class="eg">“Explain attention in two paragraphs”</div>
+      <dl><dt>What arrives</dt><dd>A few words.</dd><dt>What the machine does</dt><dd>Uses <b>every weight</b> of the model for every token it writes: <span class="num">14 GB</span> per token for a 7-billion-parameter model.</dd><dt>What limits it</dt><dd>The pipe between memory and processor, until many requests share it.</dd><dt>What people want</dt><dd>The first token soon, then a steady stream, while many people share one GPU.</dd></dl></div></div>
+</section>
+
+<section class="slide" data-sec="1 · Three requests">
+  <div class="kicker">One chat reply, counted</div>
+  <h1 class="t">7,000 GB for one answer</h1><div class="rule"></div>
+  <div class="sv-big step"><span class="num">500</span> tokens × <span class="num">14 GB</span> per token = <span class="num">7,000 GB</span></div>
+  <ul class="pts">
+    <li class="step">That is moved from memory to the processor for <b>one reply</b>. A 7B model stores 7 billion weights at 2 bytes each: 14 GB, read once per token.</li>
+    <li class="step">At <span class="num">1,000 GB/s</span> that is <b>7 seconds</b> of moving weights.</li>
+    <li class="step">The arithmetic is about 2 FLOPs per weight per token: 500 × 2 × 7·10⁹ = 7·10¹² FLOPs. At <span class="num">1,000 TFLOP/s</span> that is <b>7 milliseconds</b>.</li>
+  </ul>
+  <div class="punch step">7 seconds of hauling for 7 milliseconds of arithmetic. The rest of the lecture is about closing that gap.</div>
+</section>
+
+<section class="slide" data-sec="2 · Three words">
+  <div class="kicker">Vocabulary from supercomputing</div>
+  <h1 class="t">Three words, two kinds of machine</h1><div class="rule"></div>
+  <table class="sv-terms">
+    <thead><tr><th>Term</th><th>What it means</th><th>On a supercomputer</th><th>On an LLM server</th></tr></thead>
+    <tbody>
+    <tr class="step"><td class="k">Bandwidth</td><td>How fast data moves from memory to the processor, in GB per second.</td><td>Limits how fast the grid can be updated.</td><td>Limits how fast one user’s tokens can come, because every token needs every weight.</td></tr>
+    <tr class="step"><td class="k">Throughput</td><td>Total work finished per unit of time.</td><td>Simulation steps per hour.</td><td>Tokens per second, added up over all users.</td></tr>
+    <tr class="step"><td class="k">Latency</td><td>How long one request waits.</td><td>Hardly matters: the job is judged by when it finishes.</td><td>Matters to every user: the wait for the first token, then the gap between tokens.</td></tr>
+    </tbody></table>
+  <div class="ex">The words carry over almost unchanged. The one that becomes important for serving is <b>latency</b>.</div>
+</section>
+
+<section class="slide question" data-sec="3 · Why a GPU">
+  <div class="qlab">Question</div>
+  <div class="q">Everything a transformer does is matrix multiplication. Why run it on a GPU, and once you do, where does the time go?</div>
+  <div class="qsub">X·W, Q·Kᵀ, P·V: billions of multiply-adds that do not depend on each other.</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide" data-sec="3 · Why a GPU">
+  <div class="kicker">Thousands of multiplications side by side</div>
+  <h1 class="t">A GPU made the arithmetic cheap</h1><div class="rule"></div>
+  <div class="sv-split">
+    <div class="sv-col">
+      <ul class="pts">
+        <li>One output entry of X·W is a row times a column: multiply, add, repeat. Every entry can be computed <b>independently</b>.</li>
+        <li>A CPU has tens of cores. A GPU has <b>thousands</b> of simple ones, so it computes thousands of entries at the same time.</li>
+        <li class="step">That made the arithmetic so fast that the bottleneck moved somewhere else: <b>getting the numbers to the processor</b>.</li>
+      </ul>
+    </div>
+    <div class="sv-cores" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</section>
+
+<section class="slide" data-sec="3 · Inside the GPU">
+  <div class="kicker">The hardware, in plain words first</div>
+  <h1 class="t">A memory, a pipe and a processor</h1><div class="rule"></div>
+  <div class="gpu"><div class="mem hbm"><div class="mt">HBM</div><div class="ms">~100 GB · big &amp; slow</div></div>
+<div class="bus"><div class="bw">~1 TB/s</div><div class="bar"></div></div>
+<div class="chip"><div class="mem sram"><div class="mt">SRAM</div><div class="ms">~100 MB · fast</div></div>
+<div class="link">&#8597;</div><div class="mem comp"><div class="mt">compute</div><div class="ms">~1000 TFLOP/s</div></div></div></div>
+  <div class="sv-facts">
+    <div class="sv-fact mem"><div class="v"><span class="num">100 GB</span></div><div class="l"><b>Main memory</b> (HBM). The weights live here.</div></div>
+    <div class="sv-fact pipe"><div class="v"><span class="num">1,000 GB/s</span></div><div class="l"><b>The pipe</b> from memory to processor. This is the <i>bandwidth</i>.</div></div>
+    <div class="sv-fact sram"><div class="v"><span class="num">100 MB</span></div><div class="l"><b>Fast memory</b> (SRAM) beside the processor, 1,000× smaller.</div></div>
+    <div class="sv-fact comp"><div class="v"><span class="num">1,000 TFLOP/s</span></div><div class="l"><b>The processor</b>’s peak arithmetic (<i>compute</i>).</div></div>
+  </div>
+</section>
+
+<section class="slide question" data-sec="3 · Inside the GPU">
+  <div class="qlab">Question</div>
+  <div class="q">The processor does 1,000 TFLOP/s. The pipe carries 1,000 GB/s. Which one will a chat reply run into first?</div>
+  <div class="qsub">One user, one token: every one of the 14 GB of weights has to cross the pipe.</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide" data-sec="3 · Inside the GPU">
+  <div class="kicker">Answer</div>
+  <h1 class="t">The pipe is the limit</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">One user, one token</span>
+    <p>Moving the weights: <span class="num">14 GB</span> ÷ <span class="num">1,000 GB/s</span> = <span class="num">14 ms</span>. The arithmetic: 2 × 7·10⁹ FLOPs ÷ 10¹⁵ FLOP/s = <span class="num">0.014 ms</span>.</p>
+    <p>The processor is busy for 0.1% of the time. Nothing computes until it has crossed the pipe, so serving cost is set by <b>bytes moved</b>, not FLOPs done.</p>
+  </div>
+  <div class="punch">One division gives the speed limit: 1,000 GB/s ÷ 14 GB ≈ 70 tokens per second for one user, however fast the processor is.</div>
+</section>
+
+<section class="slide sv-rigslide" data-sec="4 · Three workloads">
+  <div class="kicker">Same machine, three workloads</div>
+  <h1 class="t">One user chatting</h1><div class="rule"></div>
+  <div class="sv-lead">A 7B model sits in memory. Every token pulls all 14 GB through the pipe. Drag the slider to add users writing at the same time.</div>
+  <div class="rg-host" data-mode="chat"></div>
+</section>
+
+<section class="slide sv-rigslide" data-sec="4 · Three workloads">
+  <div class="kicker">Same machine, three workloads</div>
+  <h1 class="t">One long prompt</h1><div class="rule"></div>
+  <div class="sv-lead">All the prompt’s tokens go through the model together, so one trip of the weights feeds thousands of tokens. Drag the slider to change the prompt length.</div>
+  <div class="rg-host" data-mode="prompt"></div>
+</section>
+
+<section class="slide sv-rigslide" data-sec="4 · Three workloads">
+  <div class="kicker">Same machine, three workloads</div>
+  <h1 class="t">Many long conversations</h1><div class="rule"></div>
+  <div class="sv-lead">Each open conversation keeps a cache of 2 GB in memory. Drag the slider to add conversations.</div>
+  <div class="rg-host" data-mode="tenants"></div>
+</section>
+
+<section class="slide" data-sec="5 · The roofline">
+  <div class="kicker">The diagnostic</div>
+  <h1 class="t">Arithmetic per byte moved</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Arithmetic intensity</span>
+    How much arithmetic the processor does for every byte that comes through the pipe, in <b>FLOPs per byte</b>.</div>
+  <ul class="pts">
+    <li class="step"><b>Low:</b> the processor waits for data. Speed = intensity × bandwidth, a line that climbs as intensity grows. The workload is <i>memory-bound</i>.</li>
+    <li class="step"><b>High:</b> the processor is the limit at <span class="num">1,000 TFLOP/s</span>, a flat ceiling. More intensity no longer helps. The workload is <i>compute-bound</i>.</li>
+  </ul>
+</section>
+
+<section class="slide question" data-sec="5 · The roofline">
+  <div class="qlab">Question</div>
+  <div class="q">The climbing line meets the ceiling at a <i>ridge</i>. Where is it, and on which side does one token through one layer land?</div>
+  <div class="qsub">Ridge = 10¹⁵ FLOP/s ÷ 10¹² bytes/s. A 4096×4096 layer with one token does about 2·4096² FLOPs for about 2·4096² bytes of weights.</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide" data-sec="5 · The roofline">
+  <div class="kicker">Answer</div>
+  <h1 class="t">Below the ridge, the pipe wins</h1><div class="rule"></div>
+  <div class="sv-split">
+    <div class="sv-col"><ul class="pts">
+      <li>The ridge is at <b>1,000 FLOPs per byte</b>: below it the pipe is the limit, above it the processor.</li>
+      <li>One layer, one token: 2·4096² FLOPs for 2·4096² bytes = <b>1 FLOP per byte</b>. Three orders of magnitude below the ridge.</li>
+    </ul></div>
+    <div class="sv-plot"><svg class="sv-roof" viewBox="0 0 760 390" role="img" aria-label="Roofline chart"><path class="ax" d="M90 40 V320 H700"/><text class="tk" x="90" y="342" text-anchor="middle">1</text><text class="tk" x="240" y="342" text-anchor="middle">10</text><text class="tk" x="390" y="342" text-anchor="middle">100</text><text class="tk" x="540" y="342" text-anchor="middle">1,000</text><text class="tk" x="690" y="342" text-anchor="middle">10,000</text><text class="tk" x="80" y="324" text-anchor="end">1</text><text class="tk" x="80" y="239" text-anchor="end">10</text><text class="tk" x="80" y="154" text-anchor="end">100</text><text class="tk" x="80" y="69" text-anchor="end">1,000</text><path class="ridge" d="M540 320 V65"/><path class="curve" d="M90 320 L540 65 L690 65"/><text class="zone" x="312" y="279">waiting on the pipe</text><text class="zone" x="690" y="51" text-anchor="end">waiting on the processor</text><circle class="dot bad" cx="90" cy="320" r="8"/><text class="dl" x="150" y="315" text-anchor="start">← one token · 1</text><circle class="dot gold" cx="540" cy="65" r="8"/><text class="dl" x="554" y="95" text-anchor="start">ridge · 1,000</text><text class="axt" x="395" y="372" text-anchor="middle">arithmetic per byte moved (FLOPs per byte)</text><text class="axt" transform="rotate(-90 26 180)" x="26" y="180" text-anchor="middle">speed (TFLOP/s)</text></svg></div>
+  </div>
+</section>
+
+<section class="slide question" data-sec="5 · Raising intensity">
+  <div class="qlab">Question</div>
+  <div class="q">One token wastes the GPU. Keeping the same weights, how do we move up the roofline?</div>
+  <div class="qsub">Each weight is read once per pass. What if more than one token used it?</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide" data-sec="5 · Raising intensity">
+  <div class="kicker">Answer</div>
+  <h1 class="t">Share each weight read across many tokens</h1><div class="rule"></div>
+  <div class="sv-lead">n tokens through one 4096×4096 layer do n·4096 ÷ (2n + 4096) FLOPs per byte:</div>
+  <div class="bars" style="width:min(640px,86vw)"><div class="lab bad">n = 1</div><div class="track bad" style="width:4%"></div><div class="val">1 · pipe</div><div class="lab">n = 64</div><div class="track" style="width:5%"></div><div class="val">62 · pipe</div><div class="lab">n = 512</div><div class="track" style="width:30%"></div><div class="val">410 · pipe</div><div class="lab good">n = 4,096</div><div class="track good" style="width:100%"></div><div class="val">1,365 · processor</div></div>
+  <div class="ex">The flip to the processor comes near <b>2,000 tokens</b> (1,954). A long prompt gets there on its own; single chats only get there when many users share one read. That sharing is <b>batching</b>.</div>
+</section>
+
+<section class="slide" data-sec="6 · Exercise">
+  <div class="kicker">Vote: the pipe, the processor or the memory?</div>
+  <h1 class="t">Which part is stuck?</h1><div class="rule"></div>
+  <ol class="sv-ex">
+    <li>One user chatting with a 7B model.</li>
+    <li>One user sends a 4,096-token prompt.</li>
+    <li>64 users chatting, batched into one pass.</li>
+    <li>50 open conversations of 4,096 tokens each.</li>
+  </ol>
+  <div class="ex">Same GPU as before: 100 GB memory, 1,000 GB/s pipe, 1,000 TFLOP/s, ridge at 1,000 FLOPs per byte. The cache is 2 GB per 4,096-token conversation.</div>
+</section>
+
+<section class="slide" data-sec="6 · Exercise">
+  <div class="kicker">Answers</div>
+  <h1 class="t">Diagnose with one number</h1><div class="rule"></div>
+  <table class="sv-ans">
+    <thead><tr><th>Scenario</th><th>FLOPs per byte</th><th>Stuck on</th><th>Why</th></tr></thead><tbody>
+    <tr class="step"><td>1 · one user</td><td class="num">1</td><td class="wrong">the pipe</td><td>14 GB per token: about 70 tokens per second.</td></tr>
+    <tr class="step"><td>2 · 4,096-token prompt</td><td class="num">1,365</td><td class="cool">the processor</td><td>Past the ridge: the pipe keeps up, the arithmetic is the limit.</td></tr>
+    <tr class="step"><td>3 · 64 users batched</td><td class="num">62</td><td class="wrong">still the pipe</td><td>But one read now serves 64 tokens: about 4,400 tokens per second in total.</td></tr>
+    <tr class="step"><td>4 · 50 conversations</td><td class="num">—</td><td class="gold">the memory</td><td>(100 − 14) ÷ 2 = 43 fit. Seven cannot be served at all.</td></tr>
+    </tbody></table>
+  <div class="callout step"><span class="lab">The check, one division</span><p>Pipe speed ÷ model size = the most tokens one user can get per second: <span class="num">1,000 GB/s ÷ 14 GB ≈ 70</span>.</p></div>
+</section>
+
+<section class="slide question" data-sec="6 · Exercise">
+  <div class="qlab">Question</div>
+  <div class="q">How many tokens must share one read before the processor becomes the limit? And what changes if the weights are stored in 8 bits instead of 16?</div>
+  <div class="qsub">Use n·4096 ÷ (2n + 4096) for 16-bit weights. At 8 bits each weight is 1 byte.</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide" data-sec="6 · Exercise">
+  <div class="kicker">Answers</div>
+  <h1 class="t">Design questions</h1><div class="rule"></div>
+  <ul class="pts">
+    <li class="step"><b>About 2,000 tokens.</b> n·4096 ÷ (2n + 4096) = 1,000 gives n ≈ 1,954.</li>
+    <li class="step"><b>8-bit weights halve the bytes.</b> The model is 7 GB, so one user gets 1,000 ÷ 7 ≈ <span class="num">140</span> tokens per second, twice as many.</li>
+    <li class="step">Each byte now feeds twice the arithmetic, so the ridge is reached at about <b>978 tokens</b> instead of 2,000.</li>
+    <li class="step">The freed 7 GB also holds more cache: (100 − 7) ÷ 2 = <b>46</b> conversations instead of 43.</li>
+  </ul>
+</section>
+
+<section class="slide title" data-sec="7 · Decoding">
+  <div class="kicker">Part 2 · Decoding</div>
+  <h1>How the model picks each token</h1>
+  <div class="sub">Before we make the loop fast, what does one step of the loop actually choose?</div>
+  <div class="rule"></div>
+</section>
+
+<section class="slide" data-sec="7 · The loop">
+  <div class="kicker">The mechanism</div>
+  <h1 class="t">Generation is a loop over a softmax</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Setup</span>
+    Give the decoder the prompt <i>“new telescope spots”</i>. It ends in a softmax over every token in the vocabulary. Our toy model shows three:
+    <b>a</b> <span class="num">0.5</span>, <b>water</b> <span class="num">0.4</span>, <b>ice</b> <span class="num">0.1</span>.</div>
+  <div class="math">P(w₁…wₙ) = ∏ᵢ P(wᵢ | w₁…wᵢ₋₁)</div>
+  <ul class="pts"><li>Pick one token, append it, run the decoder again, repeat. A sequence’s probability is the product of its per-token factors.</li>
+  <li class="step">The one choice left open, which token to take at each step, is called <b>decoding</b>.</li></ul>
+</section>
+
+<section class="slide question" data-sec="7 · Greedy decoding">
+  <div class="qlab">Question</div>
+  <div class="q">The simplest rule: at every step take the most likely token. What sentence does that give, and what could go wrong?</div>
+  <div class="qsub">Start from the prompt: the top choice is <i>a</i> at 0.5.</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide clipfull" data-sec="7 · Greedy decoding"><video autoplay muted loop playsinline><source src="clips/beat2_greedy_tree.webm" type="video/webm"><source src="clips/beat2_greedy_tree.mp4" type="video/mp4"></video></section>
+
+<section class="slide" data-sec="7 · Greedy decoding">
+  <div class="kicker">Answer</div>
+  <h1 class="t">Locally best, globally short-sighted</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">Method and flaw</span>
+    <p>Greedy takes the top token at each step → <i>“a faint glow”</i>: 0.5 × 0.4 × 0.6 = <span class="num">0.12</span>.</p>
+    <p>It can never take a choice back. Once it picked <i>a</i>, every later step had to build on it.</p></div>
+</section>
+
+<section class="slide question" data-sec="7 · Beam search">
+  <div class="qlab">Question</div>
+  <div class="q">Greedy locked in <i>a</i> at step one. How can a less likely first word still win the whole sentence?</div>
+  <div class="qsub">Keep more than one partial sentence alive, and compare whole sentences.</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide still" data-sec="7 · Beam search"><div class="kicker">Answer</div><h1 class="t">Beam search: keep the k best sentences alive</h1><div class="rule"></div><div class="tree"><svg viewBox="0 0 900 294"><path class="edge on" d="M142 102 C203 102 203 32 263 32"/><path class="edge on" d="M142 102 C203 102 203 172 263 172"/><path class="edge dim" d="M142 102 C203 102 203 242 263 242"/><path class="edge on" d="M397 32 C458 32 458 32 519 32"/><path class="edge on" d="M397 172 C458 172 458 172 519 172"/><path class="edge dim" d="M397 172 C458 172 458 242 519 242"/><path class="edge on" d="M653 172 C713 172 713 172 774 172"/><path class="edge dim" d="M653 172 C713 172 713 102 774 102"/><path class="edge dim" d="M653 32 C713 32 713 32 774 32"/><g class="nd "><rect x="8" y="80" width="134" height="44" rx="8"/><text class="tok" x="21" y="100">…spots</text><text class="lp" x="21" y="115">prompt</text></g><g class="nd on"><rect x="263" y="10" width="134" height="44" rx="8"/><text class="tok" x="276" y="30">a</text><text class="lp" x="276" y="45">−0.69</text></g><g class="nd on"><rect x="263" y="150" width="134" height="44" rx="8"/><text class="tok" x="276" y="170">water</text><text class="lp" x="276" y="185">−0.92</text></g><g class="nd dim"><rect x="263" y="220" width="134" height="44" rx="8"/><text class="tok" x="276" y="240">ice</text><text class="lp" x="276" y="255">−2.30</text></g><g class="nd on"><rect x="519" y="10" width="134" height="44" rx="8"/><text class="tok" x="532" y="30">faint</text><text class="lp" x="532" y="45">−1.61</text></g><g class="nd on"><rect x="519" y="150" width="134" height="44" rx="8"/><text class="tok" x="532" y="170">on</text><text class="lp" x="532" y="185">−1.02</text></g><g class="nd dim"><rect x="519" y="220" width="134" height="44" rx="8"/><text class="tok" x="532" y="240">vapour</text><text class="lp" x="532" y="255">−3.22</text></g><g class="nd win"><rect x="774" y="150" width="134" height="44" rx="8"/><text class="tok" x="787" y="170">a</text><text class="lp" x="787" y="185">−1.53</text></g><g class="nd dim"><rect x="774" y="80" width="134" height="44" rx="8"/><text class="tok" x="787" y="100">Mars</text><text class="lp" x="787" y="115">−1.94</text></g><g class="nd dim"><rect x="774" y="10" width="134" height="44" rx="8"/><text class="tok" x="787" y="30">glow</text><text class="lp" x="787" y="45">−2.12</text></g></svg></div><div class="cap">With k = 2, expand every survivor, score by log-probability, keep the best 2. <b>water on a</b> = 0.4 × 0.9 × 0.6 = 0.216 beats greedy’s 0.12: a worse first word, a better sentence.</div></section>
+
+<section class="slide still" data-sec="7 · Sampling"><div class="kicker">After <i>“…water on a”</i></div><h1 class="t">For open-ended text, sample</h1><div class="rule"></div><div class="bars" style="width:min(560px,86vw)"><div class="lab ">distant</div><div class="track " style="width:53%"></div><div class="val">0.53</div><div class="lab ">frozen</div><div class="track " style="width:19%"></div><div class="val">0.19</div><div class="lab ">nearby</div><div class="track " style="width:13%"></div><div class="val">0.13</div><div class="lab ">red</div><div class="track " style="width:8%"></div><div class="val">0.08</div><div class="lab ">tiny</div><div class="track " style="width:6%"></div><div class="val">0.06</div><div class="lab ">sandwich</div><div class="track " style="width:1%"></div><div class="val">0.01</div></div><div class="cap">A wide beam finds the most likely reply, and in chat that is often the dullest. So we <b>draw</b> from the distribution instead: <i>distant</i> about half the time, sometimes <i>frozen</i> or <i>nearby</i>. Same prompt, different text.</div></section>
+
+<section class="slide" data-sec="7 · Temperature">
+  <div class="kicker">The randomness knob</div>
+  <h1 class="t">Temperature</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Definition</span>
+    Divide the logits by a temperature T before the softmax: <span class="math" style="font-size:1em">softmax(zᵢ / T)</span>. T = 1 changes nothing.</div>
+  <ul class="pts">
+    <li class="step"><b>T = 0.5</b> sharpens the distribution: <i>distant</i> grows from 0.53 to <span class="num">0.81</span>, so sampling is almost greedy.</li>
+    <li class="step"><b>T = 2</b> flattens it: more surprising text, more mistakes. Even <i>sandwich</i> gets <span class="num">0.05</span>.</li>
+  </ul>
+</section>
+
+<section class="slide clipfull" data-sec="7 · Temperature"><video autoplay muted loop playsinline><source src="clips/beat3_sampling_temperature.webm" type="video/webm"><source src="clips/beat3_sampling_temperature.mp4" type="video/mp4"></video></section>
+
+<section class="slide still" data-sec="7 · Top-k and top-p"><div class="kicker">Variety without nonsense</div><h1 class="t">Keep the head, drop the tail</h1><div class="rule"></div><div class="bars" style="width:min(560px,86vw)"><div class="lab ">distant</div><div class="track " style="width:62%"></div><div class="val">0.62</div><div class="lab ">frozen</div><div class="track " style="width:23%"></div><div class="val">0.23</div><div class="lab ">nearby</div><div class="track " style="width:15%"></div><div class="val">0.15</div><div class="lab muted">red</div><div class="track muted" style="width:0%"></div><div class="val">—</div><div class="lab muted">tiny</div><div class="track muted" style="width:0%"></div><div class="val">—</div><div class="lab muted">sandwich</div><div class="track muted" style="width:0%"></div><div class="val">—</div></div><div class="cap"><b>Top-k</b> (k = 3) keeps the 3 likeliest and renormalizes, as shown. <b>Top-p</b> (p = 0.9) keeps tokens until their running total reaches 0.9: here 4 tokens, more when the model is unsure. Both make sure <i>sandwich</i> is never drawn.</div></section>
+
+<section class="slide" data-sec="7 · Decoding recap">
+  <div class="kicker">Recap</div>
+  <h1 class="t">Decoding in one slide</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>Greedy</b> takes the top token and cannot undo a choice (<i>a faint glow</i>, <span class="num">0.12</span>).</li>
+    <li><b>Beam search</b> keeps the k best sentences (<i>water on a</i>, <span class="num">0.216</span>). Good for translation and summaries.</li>
+    <li><b>Sampling</b> adds variety, shaped by <b>temperature</b>; <b>top-k</b> and <b>top-p</b> cut the tail first.</li>
+  </ul>
+  <div class="punch">Every strategy calls the model once per token. Now: what that loop costs, and how to share it between users.</div>
+</section>
+
+<section class="slide title" data-sec="8 · The naive loop">
+  <div class="kicker">Part 3 · Many users on one GPU</div>
+  <h1>From one loop to many users</h1>
+  <div class="sub">The KV cache, batching, and the memory the cache eats.</div>
+  <div class="rule"></div>
+</section>
+
+<section class="slide" data-sec="8 · The naive loop">
+  <div class="kicker">The loop, done naively</div>
+  <h1 class="t">Every token recomputes the whole sentence</h1><div class="rule"></div>
+  <div class="sv-lead">Generate <i>“distant planet”</i> after an 8-token prompt by re-running the model on everything so far:</div>
+  <div class="sv-naive">
+    <div class="r"><span class="lab">token 9</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm hi">distant</span></div>
+    <div class="r"><span class="lab">token 10</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm">·</span><span class="tok sm hi">planet</span></div>
+  </div>
+  <ul class="pts">
+    <li class="step">The keys and values of the first 8 tokens are computed again at every step: <b>8 + 9 = 17</b> token passes for two new words. Only the 2 new words’ keys and values are actually new.</li>
+    <li class="step">For a 500-token reply the work grows with the square of the length. The fix is to keep what we computed.</li>
+  </ul>
+</section>
+
+<section class="slide" data-sec="8 · The KV cache">
+  <div class="kicker">Generation has two phases</div>
+  <h1 class="t">Prefill, then decode</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>Prefill:</b> all prompt tokens go through at once, as one big matrix multiplication. Their keys and values are stored in a <b>cache</b> in main memory.</li>
+    <li class="step"><b>Decode:</b> each new token computes only its own query, key and value, attends to the cached keys and values, and appends its own. One token of new work instead of the whole prompt.</li>
+  </ul>
+  <div class="ex step">This is why a chat reply reads the weights once per token: decode handles one new token per pass.</div>
+</section>
+
+<section class="slide clipfull" data-sec="8 · The KV cache"><video autoplay muted loop playsinline><source src="clips/kvcache.webm" type="video/webm"><source src="clips/kvcache.mp4" type="video/mp4"></video></section>
+
+<section class="slide question" data-sec="8 · The KV cache">
+  <div class="qlab">Question</div>
+  <div class="q">The cache saves recomputing every key and value at each step. What does keeping it around cost?</div>
+  <div class="qsub">In a 7B model with 32 layers and 32 heads of size 128, how much cache does one token add?</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide" data-sec="8 · The KV cache">
+  <div class="kicker">Answer</div>
+  <h1 class="t">Reuse now, pay in memory later</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">Cache per token</span>
+    <p>2 (key and value) × 32 layers × 32 heads × 128 numbers × 2 bytes = <span class="num">524,288 bytes</span> ≈ <span class="num">0.5 MB</span> per token.</p>
+    <p>A 4,096-token conversation keeps <span class="num">2 GB</span>. Beside 14 GB of weights in 100 GB, <b>43 conversations</b> fit. The cache, not the weights, decides how many users one GPU can hold.</p></div>
+</section>
+
+<section class="slide question" data-sec="9 · Batching">
+  <div class="qlab">Question</div>
+  <div class="q">Prefill handles thousands of tokens together; decode handles one at a time. Which is stuck on what, and how do we fix the slow one?</div>
+  <div class="qsub">At batch size 1, every token re-reads all 14 GB of a 7B model.</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide" data-sec="9 · Batching">
+  <div class="kicker">Answer</div>
+  <h1 class="t">Batching rescues decode</h1><div class="rule"></div>
+  <div class="sv-split">
+    <div class="sv-col"><ul class="pts">
+      <li><b>Prefill</b> of 4,096 tokens: <span class="num">1,365</span> FLOPs per byte, stuck on the processor.</li>
+      <li><b>Decode</b>, one user: <span class="num">1</span> FLOP per byte, 14 ms per token, about 70 tokens per second.</li>
+      <li class="step"><b>Batch 64 users</b> into one pass: one read serves 64 tokens, <span class="num">62</span> FLOPs per byte, about 4,400 tokens per second in total.</li>
+      <li class="step">But every user in the batch brings a cache, and the cache grows with every token.</li>
+    </ul></div>
+    <div class="sv-plot"><svg class="sv-roof" viewBox="0 0 760 390" role="img" aria-label="Roofline chart"><path class="ax" d="M90 40 V320 H700"/><text class="tk" x="90" y="342" text-anchor="middle">1</text><text class="tk" x="240" y="342" text-anchor="middle">10</text><text class="tk" x="390" y="342" text-anchor="middle">100</text><text class="tk" x="540" y="342" text-anchor="middle">1,000</text><text class="tk" x="690" y="342" text-anchor="middle">10,000</text><text class="tk" x="80" y="324" text-anchor="end">1</text><text class="tk" x="80" y="239" text-anchor="end">10</text><text class="tk" x="80" y="154" text-anchor="end">100</text><text class="tk" x="80" y="69" text-anchor="end">1,000</text><path class="ridge" d="M540 320 V65"/><path class="curve" d="M90 320 L540 65 L690 65"/><text class="zone" x="312" y="279">waiting on the pipe</text><text class="zone" x="690" y="51" text-anchor="end">waiting on the processor</text><circle class="dot bad" cx="90" cy="320" r="8"/><text class="dl" x="150" y="315" text-anchor="start">← decode · 1</text><circle class="dot " cx="359" cy="168" r="8"/><text class="dl" x="345" y="156" text-anchor="end">batch 64 · 62</text><circle class="dot good" cx="560" cy="65" r="8"/><text class="dl" x="570" y="95" text-anchor="start">prefill · 1,365</text><text class="axt" x="395" y="372" text-anchor="middle">arithmetic per byte moved (FLOPs per byte)</text><text class="axt" transform="rotate(-90 26 180)" x="26" y="180" text-anchor="middle">speed (TFLOP/s)</text></svg></div>
+  </div>
+</section>
+
+<section class="slide question" data-sec="10 · Memory pressure">
+  <div class="qlab">Question</div>
+  <div class="q">The cache is 0.5 MB per token and decides how many users fit. How do we fit more of them?</div>
+  <div class="qsub">Three directions: waste less of it, store fewer vectors, store smaller vectors.</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide" data-sec="10 · Paged attention">
+  <div class="kicker">The problem</div>
+  <h1 class="t">Reserving the maximum wastes most of the memory</h1><div class="rule"></div>
+  <div class="sv-lead">A simple server reserves room for the maximum length, 4,096 tokens, as one contiguous block per request. A toy example with four requests:</div>
+  <div class="sv-resbox"><div class="sv-res"><span class="who">request 1 · 300 tokens</span><span class="bar"><i class="used" style="width:7.3%"></i></span></div><div class="sv-res"><span class="who">request 2 · 1,200 tokens</span><span class="bar"><i class="used" style="width:29.3%"></i></span></div><div class="sv-res"><span class="who">request 3 · 600 tokens</span><span class="bar"><i class="used" style="width:14.6%"></i></span></div><div class="sv-res"><span class="who">request 4 · 2,000 tokens</span><span class="bar"><i class="used" style="width:48.8%"></i></span></div></div>
+  <ul class="pts">
+    <li class="step">Used: 4,100 of 16,384 reserved token slots. <b>75% of the cache memory holds nothing.</b></li>
+    <li class="step">Nobody knows the final length in advance, so the server cannot reserve less without risking running out mid-reply.</li>
+  </ul>
+</section>
+
+<section class="slide" data-sec="10 · Paged attention">
+  <div class="kicker">The fix, borrowed from operating systems</div>
+  <h1 class="t">Paged attention: fixed-size blocks and a table</h1><div class="rule"></div>
+  <ul class="pts">
+    <li>Cut the cache into blocks of <b>16 tokens</b>. Give a request a new block only when it needs one, from anywhere in memory.</li>
+    <li>A small <b>block table</b> per request records where its blocks are, exactly like page tables in virtual memory.</li>
+    <li class="step">The toy requests need 19 + 75 + 38 + 125 = 257 blocks = 4,112 slots for 4,100 tokens: only 12 empty slots, <b>0.3%</b> waste.</li>
+    <li class="step">If conversations average 1,025 tokens instead of 4,096, the 86 GB of cache space holds about <b>171</b> of them instead of 43.</li>
+  </ul>
+  <div class="ex">Kwon et al., <i>Efficient Memory Management for LLM Serving with PagedAttention</i> (vLLM), SOSP 2023.</div>
+</section>
+
+<section class="slide" data-sec="10 · Smaller caches">
+  <div class="kicker">Store fewer, store smaller</div>
+  <h1 class="t">Grouped-query and latent attention</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col step"><h4>Grouped-query attention</h4><p>Groups of query heads share one key and value head. With 32 query heads and 8 key-value heads (as in Mistral 7B), the cache shrinks 4×: <span class="num">0.125 MB</span> per token, 0.5 GB per 4,096-token conversation.</p></div>
+    <div class="col step"><h4>Multi-head latent attention</h4><p>Store one small compressed vector per token and expand it into keys and values when needed (DeepSeek-V2).</p></div>
+  </div>
+  <div class="ex">Both change the model, so they are chosen when it is trained. Paged attention changes only the server.</div>
+</section>
+
+<section class="slide title" data-sec="11 · Long prompts">
+  <div class="kicker">Part 4 · Long prompts and big models</div>
+  <h1>When the prompt is long, or the model too big</h1>
+  <div class="sub">FlashAttention for long prompts; quantization for big models.</div>
+  <div class="rule"></div>
+</section>
+
+<section class="slide" data-sec="11 · Attention traffic">
+  <div class="kicker">Attention, done naively</div>
+  <h1 class="t">Attention, trip by trip</h1><div class="rule"></div>
+  <div class="matrow"><div class="mat q thin">Q<small>N×d</small></div><div class="op">·</div><div class="mat k wide">Kᵀ<small>d×N</small></div><div class="op">=</div><div class="mat s sq">S<small>N×N</small></div><div class="op">softmax→</div><div class="mat p sq">P<small>N×N</small></div><div class="op">·</div><div class="mat v thin">V<small>N×d</small></div><div class="op">=</div><div class="mat o thin">O<small>N×d</small></div></div>
+  <ul class="pts"><li>Standard attention computes each intermediate, writes it to main memory, and reads it back for the next step.</li>
+  <li>S and P have one entry per token pair: 8×8 = 64 numbers = 128 bytes for our 8-token sentence. They grow with <b>N²</b>.</li></ul>
+</section>
+
+<section class="slide question" data-sec="11 · Attention traffic">
+  <div class="qlab">Question</div>
+  <div class="q">For one attention head on 8 tokens, how many trips through the pipe does standard attention take, and how much of the traffic is wasted?</div>
+  <div class="qsub">Q, K and V start in main memory. S and P are written out and read back.</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide" data-sec="11 · Attention traffic">
+  <div class="kicker">Answer</div>
+  <h1 class="t">Stuck on the pipe and hungry for memory</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">Result</span>
+    <p>Six trips through the pipe per head: <span class="num">768 bytes</span> for 8 tokens, of which <span class="num">512</span> are S and P going back and forth. Two-thirds of the traffic is intermediate results that are thrown away.</p>
+    <p>At 4,096 tokens, S and P are <span class="num">33.6 MB</span> each, per head, per layer.</p></div>
+</section>
+
+<section class="slide" data-sec="11 · Online softmax">
+  <div class="kicker">The obstacle</div>
+  <h1 class="t">Why we cannot simply avoid writing S</h1><div class="rule"></div>
+  <ul class="pts">
+    <li>To never store S and P, we would process them in blocks that fit in fast memory.</li>
+    <li>But the softmax seems to need a <b>whole row</b>: its maximum (to keep the exponentials stable) and its sum (to normalise).</li>
+  </ul>
+  <div class="punch">Can we compute a softmax while seeing one block at a time?</div>
+</section>
+
+<section class="slide question" data-sec="11 · Online softmax">
+  <div class="qlab">Question</div>
+  <div class="q">Scores arrive in two blocks; block 2 has a bigger maximum than block 1. How do we get the exact softmax without holding the full row?</div>
+  <div class="qsub">Block 1: scores 0.1 and −1. Block 2 contains 2.0. What must happen to block 1’s running sum?</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide " data-sec="11 · Online softmax"><div class="kicker">Answer</div><h1 class="t">Online softmax: exact, block by block</h1><div class="rule"></div><div class="defbox"><span class="lab">Online softmax</span>Keep a running maximum m and running sum l. When block 2 raises the maximum from 0.1 to 2.0, rescale the old sum by e^(0.1−2.0) ≈ 0.15 before adding the new terms. The result is <b>exact</b>, not an approximation.</div><table style="font-size:.9em;margin-top:.4em"><thead><tr><th>block</th><th>m (max)</th><th>l (sum)</th></tr></thead><tbody><tr><td>[0.1, −1.0]</td><td class="num">0.10</td><td class="num">1.33</td></tr><tr><td>[2.0, 1.0]</td><td class="num">2.00</td><td class="num">1.57</td></tr></tbody></table><div class="r good" style="margin-top:.3em">p₁ = e^(2.0−2.0)/1.57 = 0.64 — identical to the full softmax</div></section>
+
+<section class="slide question" data-sec="11 · FlashAttention">
+  <div class="qlab">Question</div>
+  <div class="q">No block needs the whole row any more. How do we keep every tile of S inside fast memory and never write S or P to main memory?</div>
+  <div class="qsub">Split the 8 tokens into blocks of 4. What is streamed, and what is written back?</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide clipfull" data-sec="11 · FlashAttention"><video autoplay muted loop playsinline><source src="clips/flashattention.webm" type="video/webm"><source src="clips/flashattention.mp4" type="video/mp4"></video></section>
+
+<section class="slide" data-sec="11 · FlashAttention">
+  <div class="kicker">Answer</div>
+  <h1 class="t">FlashAttention: more arithmetic, less time</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">Method and result</span>
+    <p>Load a block of queries into fast memory and stream the key and value blocks past it. Each tile is scored, folded into the output with the online softmax, and dropped. Only the finished output is written back.</p>
+    <p>Traffic: <span class="num">384 bytes</span> instead of <span class="num">768</span>; at 4,096 tokens about <span class="num">3.9×</span> fewer bytes. Memory grows with N, not N².</p></div>
+  <div class="punch">FlashAttention does more arithmetic and still runs faster, because moving data is the expensive part.</div>
+</section>
+
+<section class="slide question" data-sec="12 · Quantization">
+  <div class="qlab">Question</div>
+  <div class="q">A 100-billion-parameter model needs 200 GB at 16 bits per weight. The GPU has 100 GB. What can we change without buying another GPU?</div>
+  <div class="qsub">The number of weights is fixed by the model. What about the bytes per weight?</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide" data-sec="12 · Quantization">
+  <div class="kicker">Fewer bits per weight</div>
+  <h1 class="t">Quantization</h1><div class="rule"></div>
+  <div class="bars" style="width:min(680px,86vw)"><div class="lab bad">16-bit</div><div class="track bad" style="width:100%"></div><div class="val">200 GB · does not fit</div><div class="lab">8-bit</div><div class="track" style="width:50%"></div><div class="val">100 GB · no room for cache</div><div class="lab good">4-bit</div><div class="track good" style="width:25%"></div><div class="val">50 GB · fits, 50 GB left</div></div>
+  <table class="sv-q">
+    <thead><tr><th></th><th colspan="4">four weights</th><th>largest error</th></tr></thead><tbody>
+    <tr><td>original</td><td class="num">0.423</td><td class="num">-1.270</td><td class="num">0.051</td><td class="num">0.886</td><td></td></tr>
+    <tr class="step"><td>8-bit: integers −127…127, scale 0.01</td><td class="num">42</td><td class="num">-127</td><td class="num">5</td><td class="num">89</td><td class="num">0.004</td></tr>
+    <tr class="step"><td>4-bit: integers −7…7, scale 0.181</td><td class="num">2</td><td class="num">-7</td><td class="num">0</td><td class="num">5</td><td class="num">0.060</td></tr>
+    </tbody></table>
+  <div class="ex">Store small integers plus one scale per group of weights; multiply back when the weight is used. Toy numbers.</div>
+</section>
+
+<section class="slide" data-sec="12 · Quantization">
+  <div class="kicker">What it costs, what it buys</div>
+  <h1 class="t">Fewer bytes help twice</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>Cost:</b> every weight is rounded. At 8 bits the error is tiny (largest 0.004 above); at 4 bits it is about 15× larger, and quality can drop. Check the model on your task.</li>
+    <li class="step"><b>It fits:</b> the 100B model at 4 bits is 50 GB, leaving 50 GB for the cache.</li>
+    <li class="step"><b>It is faster:</b> fewer bytes also cross the pipe. A 7B model at 4 bits is 3.5 GB, so one user gets up to 1,000 ÷ 3.5 ≈ <span class="num">285</span> tokens per second instead of 70.</li>
+  </ul>
+</section>
+
+<section class="slide title" data-sec="13 · A service">
+  <div class="kicker">Part 5 · From one GPU to a service</div>
+  <h1>Many users, one queue</h1>
+  <div class="sub">Waiting times, continuous batching and scheduling.</div>
+  <div class="rule"></div>
+</section>
+
+<section class="slide" data-sec="13 · Two waits">
+  <div class="kicker">What a user notices</div>
+  <h1 class="t">Two waits: the first token, then the rest</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Time to first token</h4><p>Queueing plus prefill. A 2,000-token prompt on a 7B model: 2 × 7·10⁹ × 2,000 FLOPs ÷ 10¹⁵ FLOP/s = <span class="big">28 ms</span> of arithmetic.</p></div>
+    <div class="col"><h4>Time between tokens</h4><p>One decode step. One user: 14 GB ÷ 1,000 GB/s = <span class="big">14 ms</span>, about 70 tokens per second.</p></div>
+  </div>
+  <div class="ex">Providers usually promise targets for both, for example “first token within half a second, then at least 20 tokens per second”.</div>
+</section>
+
+<section class="slide" data-sec="13 · Cheap tokens vs short waits">
+  <div class="kicker">The provider’s choice</div>
+  <h1 class="t">Cheap tokens or short waits</h1><div class="rule"></div>
+  <ul class="pts">
+    <li>The provider wants <b>big batches</b>: one read of the weights serves many tokens, so each token is cheap.</li>
+    <li class="step">But each decode step also reads <b>every user’s cache</b>. 64 users, 1,000 tokens into their conversations: 64 × 1,000 × 0.5 MB = <span class="num">32 GB</span> of cache.</li>
+    <li class="step">One step now moves 14 + 32 = 46 GB: <span class="num">46 ms</span>. Each user gets about <b>22</b> tokens per second instead of 70, while the GPU produces about <b>1,400</b> in total.</li>
+  </ul>
+  <div class="punch step">Throughput goes up, latency goes up with it. The batch size is a business decision.</div>
+</section>
+
+<section class="slide" data-sec="13 · Continuous batching">
+  <div class="kicker">Who waits for whom</div>
+  <h1 class="t">Continuous batching</h1><div class="rule"></div>
+  <div class="sv-lead">Four requests in one batch want 10, 50, 20, 100 new tokens. With a fixed batch, everyone waits for the longest:</div>
+  <div class="sv-cb"><div class="r"><span class="lab">request 1 · 10</span><span class="cells"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div><div class="r"><span class="lab">request 2 · 50</span><span class="cells"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div><div class="r"><span class="lab">request 3 · 20</span><span class="cells"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div><div class="r"><span class="lab">request 4 · 100</span><span class="cells"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div></div>
+  <ul class="pts">
+    <li class="step">The batch runs 100 steps, but its 4 slots are busy for only 180 of 400 slot-steps: <b>45%</b>.</li>
+    <li class="step"><b>Continuous batching</b> checks the batch after every decode step: a finished request leaves, a waiting one takes its slot at once (Yu et al., Orca, OSDI 2022).</li>
+  </ul>
+</section>
+
+<section class="slide" data-sec="13 · Scheduling">
+  <div class="kicker">Many requests, one GPU</div>
+  <h1 class="t">Scheduling</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>Prefill gets in the way of decode.</b> A long prompt’s prefill takes one long step, and every user who is decoding waits for it. <b>Chunked prefill</b> cuts the prompt into pieces and mixes them with decode steps.</li>
+    <li class="step"><b>Who goes first.</b> First come, first served is fair but lets one long request hold up short ones; serving short requests first lowers the average wait.</li>
+    <li class="step"><b>When memory is full.</b> A new request waits, or a running one is paused and its cache dropped or moved out, to be recomputed later.</li>
+  </ul>
+</section>
+
+<section class="slide question" data-sec="14 · Speculative decoding">
+  <div class="qlab">Question</div>
+  <div class="q">While one user decodes, the processor is busy 0.1% of the time. Could it check four tokens in the time it takes to make one?</div>
+  <div class="qsub">Checking four tokens in one pass is like a tiny prefill: the weights are still read once.</div>
+  <div class="think"><b>Think</b> — then press → for the answer.</div>
+</section>
+
+<section class="slide" data-sec="14 · Speculative decoding">
+  <div class="kicker">Draft, then check</div>
+  <h1 class="t">Speculative decoding</h1><div class="rule"></div>
+  <div class="sv-spec">
+    <div class="r"><span class="lab">small model drafts</span><span class="tok">water</span><span class="tok">on</span><span class="tok">a</span><span class="tok">red</span></div>
+    <div class="r step"><span class="lab">large model checks, in one pass</span><span class="tok ok">water ✓</span><span class="tok ok">on ✓</span><span class="tok ok">a ✓</span><span class="tok bad">red ✗ → distant</span></div>
+  </div>
+  <ul class="pts">
+    <li class="step">The large model keeps every token it agrees with and replaces the first one it rejects with its own: <b>4 tokens from one pass</b> here.</li>
+    <li class="step">With the right acceptance rule the text follows exactly the large model’s distribution (Leviathan et al., 2023; Chen et al., 2023).</li>
+  </ul>
+</section>
+
+<section class="slide" data-sec="14 · Speculative decoding">
+  <div class="kicker">Why it pays</div>
+  <h1 class="t">Give the idle processor work</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">Timing, one user, 7B model with a 1B draft model</span>
+    <p>Draft: 4 tokens × 2 GB ÷ 1,000 GB/s = <span class="num">8 ms</span>. Check: one pass of the 7B model = <span class="num">14 ms</span>, because 4 tokens are still far below the ridge (4 FLOPs per byte).</p>
+    <p><span class="num">22 ms</span> for 4 tokens instead of 4 × 14 = <span class="num">56 ms</span>: <b>2.5× faster</b> when the draft is right.</p></div>
+  <ul class="pts">
+    <li class="step">When the draft is wrong from the first token, we get 1 token for 22 ms instead of 14. It pays only if the small model usually agrees.</li>
+    <li class="step">It helps exactly where the GPU is stuck on the pipe: small batches. In a large batch the processor is already busy.</li>
+  </ul>
+</section>
+
+<section class="slide" data-sec="15 · Recap">
+  <div class="kicker">Recap</div>
+  <h1 class="t">Diagnose first, then pick the fix</h1><div class="rule"></div>
+  <table class="sv-fix">
+    <thead><tr><th>What is stuck</th><th>When you see it</th><th>What helps</th></tr></thead><tbody>
+    <tr><td class="k">The pipe</td><td>One user, or light load. The processor waits for weights.</td><td>Batching, quantization, speculative decoding.</td></tr>
+    <tr><td class="k">The processor</td><td>Long prompts, or very large batches.</td><td>Reuse the cache for repeated prefixes, a smaller model, more GPUs.</td></tr>
+    <tr><td class="k">The memory</td><td>Many long conversations: caches fill the space before batching pays off.</td><td>Paged attention; grouped-query and latent attention; quantization.</td></tr>
+    </tbody></table>
+  <div class="ex">For long prompts, FlashAttention keeps attention’s N×N scores out of main memory. Roofline model: Williams, Waterman and Patterson, <i>Communications of the ACM</i>, 2009.</div>
+</section>
+
+<section class="slide" data-sec="15 · Video">
+  <div class="kicker">Summary video</div>
+  <h1 class="t">Explainer video 13: LLM serving on the GPU</h1><div class="rule"></div>
+  <div class="sv-todo">The video plays here once its HD render is approved. It covers the GPU, the roofline, FlashAttention, the KV cache, and prefill versus decode, in a different order from this lecture.</div>
+</section>
+
+<div id="bar"><div id="barfill"></div></div>
+<div class="secmark" id="sec"></div>
+<script>/* deck.js */
+// DSAIT4090 study deck — slide engine with progressive step reveal.
+// Mark any element .step to reveal it on the next → (click/space); non-step
+// content shows immediately. Print/PDF forces every .step visible.
+const slides=[...document.querySelectorAll('.slide')];
+let i=0, step=0;
+slides.forEach(s=>{ const w=document.createElement('div'); w.className='wrap';
+  while(s.firstChild) w.appendChild(s.firstChild); s.appendChild(w); });
+const stepsOf=s=>[...s.querySelectorAll('.step')];
+const num=document.getElementById('num'), barfill=document.getElementById('barfill'), sec=document.getElementById('sec');
+function render(){
+  slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+  slides[i].scrollTop=0;
+  num.textContent=(i+1)+' / '+slides.length;
+  barfill.style.width=(i/(slides.length-1)*100)+'%';
+  sec.textContent=slides[i].dataset.sec||'';
+  slides[i].querySelectorAll('video').forEach(v=>{try{v.currentTime=0;v.play().catch(()=>{});}catch(e){}});
+}
+function show(n,revealAll){
+  i=Math.max(0,Math.min(slides.length-1,n));
+  const st=stepsOf(slides[i]);
+  if(revealAll){ st.forEach(e=>e.classList.add('vis')); step=st.length; }
+  else { st.forEach(e=>e.classList.remove('vis')); step=0; }
+  render();
+}
+function next(){
+  const st=stepsOf(slides[i]);
+  if(step<st.length){ st[step].classList.add('vis'); step++; return; }
+  if(i<slides.length-1) show(i+1,false);
+}
+function prev(){
+  if(step>0){ step--; stepsOf(slides[i])[step].classList.remove('vis'); return; }
+  if(i>0) show(i-1,true);
+}
+addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next();}
+  else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev();}
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+  else if(e.key==='Home')show(0,false); else if(e.key==='End')show(slides.length-1,true);
+});
+let swiped=0;
+addEventListener('click',e=>{ if(e.target.closest('a'))return; if(Date.now()-swiped<400)return; next(); });
+// touch: swipe left = next, swipe right = back (horizontal swipes only, so vertical scrolling still works)
+let tx=null, ty=0, tt=0;
+addEventListener('touchstart',e=>{ if(e.touches.length!==1){tx=null;return;} tx=e.touches[0].clientX; ty=e.touches[0].clientY; tt=Date.now(); },{passive:true});
+addEventListener('touchend',e=>{
+  if(tx===null)return; const t=e.changedTouches[0], dx=t.clientX-tx, dy=t.clientY-ty; tx=null;
+  if(Math.abs(dx)<40 || Math.abs(dx)<1.3*Math.abs(dy) || Date.now()-tt>1000) return;
+  if(e.target.closest('video[controls],input,button')) return;
+  for(let el=e.target; el && el!==document.body; el=el.parentElement){ if(el.scrollWidth>el.clientWidth+2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return; }
+  swiped=Date.now(); if(dx<0) next(); else prev();
+},{passive:true});
+show(0,false);
+
+// ---- explainer clips are LINKED, not embedded ----
+// Set CLIP_BASE to wherever the clips are hosted (e.g. your homepage). ONE place for every deck.
+// Leave empty to play from a local ./clips/ folder during development.
+window.CLIP_BASE = window.CLIP_BASE || "";
+function clipURL(name){ const b = window.CLIP_BASE ? window.CLIP_BASE.replace(/\/?$/,'/') : 'clips/'; return b+name; }
+// A .playcard[data-clip] is a click-to-play link: it expands into the hosted clip in place.
+document.querySelectorAll('.playcard[data-clip]').forEach(card=>{
+  card.addEventListener('click',e=>{
+    e.stopPropagation();
+    const v=document.createElement('video');
+    v.className='clipvid'; v.controls=true; v.autoplay=true; v.playsInline=true;
+    v.src=clipURL(card.dataset.clip);
+    v.addEventListener('click',ev=>ev.stopPropagation());
+    card.replaceWith(v);
+  });
+});
+
+// theme toggle (t): dark <-> light
+addEventListener('keydown',e=>{ if(e.key==='t'||e.key==='T'){ const r=document.documentElement; r.dataset.theme = (r.dataset.theme==='light')?'dark':'light'; }});
+
+
+// ---- the interactive rig: three workloads on one GPU (same round numbers as the slides) ----
+(function(){
+  const D=4096, RIDGE=1000, BW=1e12, PEAK=1e15, WEIGHTS=14, CAP=100, FPT=14e9;
+  const fmt=(x,d=0)=>x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:0});
+  const sig=x=>x>=100?fmt(Math.round(x/(x>=10000?100:10))*(x>=10000?100:10)):x>=10?fmt(Math.round(x)):fmt(x,1);
+  const pct=x=>x>=0.995?'100%':x>=0.1?Math.round(x*100)+'%':x>=0.01?fmt(x*100,0)+'%':fmt(x*100,1)+'%';
+  const intensity=n=>Math.max(1,n*D/(2*n+D));
+  const P={chat:{label:'Users writing at the same time',min:1,max:256,start:1,log:true},
+           prompt:{label:'Prompt length in tokens',min:64,max:8192,start:4096,log:true},
+           tenants:{label:'Open conversations of 4,096 tokens',min:1,max:60,start:50,log:false}};
+  const X=i=>48+Math.log10(i)*74.5, Y=s=>186-Math.log10(s)*43;
+  const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rigs=[];
+  function build(host){
+    const mode=host.dataset.mode, p=P[mode];
+    host.innerHTML=`<div class="rg">
+      <div class="knob"><label>${p.label}</label><input type="range" min="0" max="1000"><output></output></div>
+      <div class="row">
+        <div class="part users"><div class="name">Requests</div><div class="tiles"></div><div class="meta m-users"></div></div>
+        <div class="part hbm"><span class="flag">stuck here</span><div class="name">Memory</div><div class="cells"></div><div class="meta m-hbm"></div></div>
+        <div class="part pipe2"><span class="flag">stuck here</span><div class="name">Pipe</div><canvas height="40"></canvas><div class="meta m-pipe"></div></div>
+        <div class="chip"><div class="part sram"><div class="name">Fast memory</div><div class="meta">100 MB, next to the processor</div></div>
+          <div class="part comp"><span class="flag">stuck here</span><div class="name">Processor</div><div class="cores"></div><div class="meta m-comp"></div></div></div>
+      </div>
+      <div class="legend"><span style="--k:var(--cool)">weights, 1 square = 1 GB</span><span style="--k:var(--gold)">per-conversation cache</span><span style="--k:var(--accent)">processor doing arithmetic</span><span style="--k:var(--wrong)">request that cannot be served</span></div>
+      <div class="read">
+        <div><div class="head"></div><div class="vtext"></div>
+          <div class="gauges"><span class="gl">Pipe busy</span><span class="bar"><i class="g-pipe" style="background:var(--muted)"></i></span><span class="gn n-pipe"></span>
+          <span class="gl">Processor busy</span><span class="bar"><i class="g-comp" style="background:var(--accent)"></i></span><span class="gn n-comp"></span>
+          <span class="gl">Memory used</span><span class="bar"><i class="g-mem" style="background:var(--cool)"></i></span><span class="gn n-mem"></span></div>
+          <div class="speed"></div></div>
+        <svg viewBox="-20 0 380 232" role="img" aria-label="Roofline chart with the current workload marked">
+          <path class="ax" d="M48 14 V186 H346"/><path class="ridge" d="M271.5 186 V57"/><path class="curve" d="M48 186 L271.5 57 L346 57"/>
+          <g class="xt"></g><g class="yt"></g>
+          <text class="t" x="197" y="226" text-anchor="middle">FLOPs per byte moved</text>
+          <text class="t" x="-9" y="100" text-anchor="middle" transform="rotate(-90 -9 100)">TFLOP/s</text>
+          <circle class="dot" cx="48" cy="186" r="7"/></svg>
+      </div></div>`;
+    const q=s=>host.querySelector(s);
+    const R={host,mode,val:p.start,cells:q('.cells'),cores:q('.cores'),cv:q('canvas'),dot:q('.dot'),knob:q('input')};
+    for(let i=0;i<CAP;i++)R.cells.appendChild(document.createElement('i'));
+    for(let i=0;i<48;i++)R.cores.appendChild(document.createElement('i'));
+    [1,10,100,1000,10000].forEach(t=>q('.xt').insertAdjacentHTML('beforeend',`<text x="${X(t)}" y="202" text-anchor="middle">${fmt(t)}</text>`));
+    [1,10,100,1000].forEach(t=>q('.yt').insertAdjacentHTML('beforeend',`<text x="42" y="${Y(t)+4}" text-anchor="end">${fmt(t)}</text>`));
+    const toVal=v=>p.log?Math.round(p.min*Math.pow(p.max/p.min,v/1000)):Math.round(p.min+(p.max-p.min)*v/1000);
+    const toPos=x=>p.log?1000*Math.log(x/p.min)/Math.log(p.max/p.min):1000*(x-p.min)/(p.max-p.min);
+    R.knob.value=toPos(R.val);
+    R.knob.addEventListener('input',()=>{R.val=toVal(+R.knob.value);render(R)});
+    R.knob.addEventListener('pointerup',()=>R.knob.blur());   // give the arrow keys back to the slides
+    host.addEventListener('click',e=>e.stopPropagation());     // clicking the rig must not advance the slide
+    host.addEventListener('keydown',e=>{ if(e.target===R.knob) e.stopPropagation(); });
+    R.ctx=R.cv.getContext('2d'); R.q=q;
+    rigs.push(R); render(R);
+  }
+  function compute(R){
+    let n,users,cacheGB,waiting=0,fit=0; const v=R.val;
+    if(R.mode==='chat'){users=v;n=v;cacheGB=0.25*users}
+    else if(R.mode==='prompt'){users=1;n=v;cacheGB=v*0.0005}
+    else{fit=Math.floor((CAP-WEIGHTS)/2);users=v;const served=Math.min(users,fit);waiting=users-served;n=served;cacheGB=2*served}
+    const I=intensity(n), speed=Math.min(I*BW,PEAK);
+    const pipe=Math.min(1,RIDGE/I), comp=Math.min(1,I/RIDGE);
+    let stuck=I<0.9*RIDGE?'pipe':I>1.1*RIDGE?'comp':'ridge'; if(waiting>0)stuck='mem';
+    return {n,users,cacheGB,waiting,fit,I,speed,pipe,comp,stuck,tps:speed/FPT,mem:WEIGHTS+cacheGB};
+  }
+  function render(R){
+    const S=R.S=compute(R), q=R.q, v=R.val, mode=R.mode;
+    q('output').textContent=fmt(v);
+    const tiles=q('.tiles'); tiles.textContent='';
+    for(let i=0;i<Math.min(S.users,60);i++){const t=document.createElement('i'); if(mode==='tenants'&&i>=S.fit)t.className='wait'; tiles.appendChild(t)}
+    q('.m-users').textContent=mode==='prompt'?`1 user, a prompt of ${fmt(v)} tokens`:
+      mode==='chat'?(S.users>60?`${fmt(S.users)} users (60 drawn)`:`${fmt(S.users)} user${S.users>1?'s':''}, short chats`):
+      (S.waiting?`${S.fit} served, ${S.waiting} waiting`:`${S.users} served`);
+    const cc=S.cacheGB>0?Math.min(CAP-WEIGHTS,Math.max(1,Math.round(S.cacheGB))):0;
+    [...R.cells.children].forEach((c,i)=>{c.className=i<WEIGHTS?'w':i<WEIGHTS+cc?(mode==='tenants'?'c'+(Math.floor((i-WEIGHTS)/2)%2):'c0'):''});
+    q('.m-hbm').textContent=`${fmt(WEIGHTS)} GB weights + ${fmt(S.cacheGB,S.cacheGB<10?1:0)} GB cache, of ${CAP} GB`;
+    q('.m-pipe').textContent=`1,000 GB/s, ${pct(S.pipe)} used`;
+    q('.m-comp').textContent=`1,000 TFLOP/s, ${pct(S.comp)} used`;
+    q('.hbm').classList.toggle('stuck',S.stuck==='mem'); q('.pipe2').classList.toggle('stuck',S.stuck==='pipe'); q('.comp').classList.toggle('stuck',S.stuck==='comp');
+    q('.g-pipe').style.width=(S.pipe*100)+'%'; q('.n-pipe').textContent=pct(S.pipe);
+    q('.g-comp').style.width=Math.max(0.4,S.comp*100)+'%'; q('.n-comp').textContent=pct(S.comp);
+    q('.g-mem').style.width=Math.min(100,S.mem)+'%'; q('.n-mem').textContent=fmt(Math.min(CAP,S.mem),S.mem<20?1:0)+' GB';
+    const head=q('.head'), I=sig(S.I), vt=q('.vtext'); head.classList.toggle('ok',S.stuck==='ridge');
+    if(S.stuck==='pipe'){ head.textContent='Stuck on the pipe';
+      vt.textContent=S.n===1?'Every token drags all 14 GB of weights through the pipe, and the processor uses each weight for one multiplication. About 1 FLOP per byte moved, so the processor sits idle.'
+        :`One trip of the weights now serves ${fmt(S.n)} tokens: ${I} FLOPs per byte moved. Better, but the ridge is at 1,000 and the processor is still mostly waiting.`;}
+    else if(S.stuck==='comp'){ head.textContent='Stuck on the processor';
+      vt.textContent=`One trip of the weights feeds ${fmt(S.n)} tokens: ${I} FLOPs per byte moved, past the ridge at 1,000. The pipe keeps up and the arithmetic is the limit.`;}
+    else if(S.stuck==='mem'){ head.textContent='Out of memory';
+      vt.textContent=`Each conversation keeps 2 GB of cache. ${S.fit} of them fill the 100 GB and ${S.waiting} cannot be served. Batching stops here, at ${I} FLOPs per byte moved, far below the ridge.`;}
+    else { head.textContent='At the ridge'; vt.textContent=`About ${I} FLOPs per byte moved. Pipe and processor are both fully busy, so nothing is wasted.`;}
+    q('.speed').innerHTML=mode==='prompt'?`Prompt read in <span class="num">${sig(S.n*FPT/S.speed*1000)} ms</span>, about <span class="num">${sig(S.tps)}</span> tokens per second.`
+      :`<span class="num">${sig(S.tps)}</span> tokens per second in total, <span class="num">${sig(S.tps/Math.max(1,S.n))}</span> per user.`;
+    R.dot.setAttribute('cx',X(Math.min(S.I,10000))); R.dot.setAttribute('cy',Y(Math.min(S.I,RIDGE))); R.dot.classList.toggle('ok',S.stuck==='ridge');
+    size(R); drawFlow(R,0); lightCores(R,true);
+  }
+  let colors={};
+  function readColors(){const cs=getComputedStyle(document.documentElement);colors={cool:cs.getPropertyValue('--cool').trim(),wrong:cs.getPropertyValue('--wrong').trim()}}
+  function size(R){const r=window.devicePixelRatio||1;R.cv.width=Math.max(1,Math.round(R.cv.clientWidth*r));R.cv.height=Math.round(40*r)}
+  function drawFlow(R,phase){
+    const ctx=R.ctx,w=R.cv.width,h=R.cv.height,r=window.devicePixelRatio||1,S=R.S; ctx.clearRect(0,0,w,h);
+    const lanes=3, per=Math.max(1,Math.round(S.pipe*Math.max(6,w/(16*r))));
+    ctx.fillStyle=S.stuck==='pipe'?colors.wrong:colors.cool;
+    for(let l=0;l<lanes;l++)for(let i=0;i<per;i++){const x=(((i+l/lanes)/per+phase)%1)*w,y=h*(l+0.5)/lanes;ctx.beginPath();ctx.arc(x,y,3.2*r,0,6.283);ctx.fill();}
+  }
+  function lightCores(R,fixed){const on=Math.round(R.S.comp*48);[...R.cores.children].forEach((c,i)=>c.classList.toggle('on',fixed?i<on:Math.random()<R.S.comp))}
+  let tick=0;
+  function frame(t){
+    if(tick%60===0)readColors();
+    rigs.forEach(R=>{ const s=R.host.closest('.slide'); if(!s||!s.classList.contains('on'))return;
+      if(R.cv.width<2)size(R); drawFlow(R,(t/2600)%1); if(tick%7===0)lightCores(R,false); });
+    tick++; requestAnimationFrame(frame);
+  }
+  readColors();
+  document.querySelectorAll('.rg-host').forEach(build);
+  addEventListener('resize',()=>rigs.forEach(R=>{size(R);drawFlow(R,0)}));
+  if(!still)requestAnimationFrame(frame);
+})();
+</script>
+</body></html>

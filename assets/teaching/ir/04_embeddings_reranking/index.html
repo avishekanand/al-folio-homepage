@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>4 · Representation Learning for Rankings — Embeddings &amp; Re-ranking</title>
-<link rel="stylesheet" href="../_assets/katex/katex.min.css">
-<link rel="stylesheet" href="../_assets/deck.css">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
+<link rel="stylesheet" href="../shared/deck.css">
 <style>
   a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line)}
   a:hover{border-color:var(--accent)}
@@ -78,7 +78,7 @@
     <li><b>Goal</b> — learn embeddings where closeness ≈ same meaning</li>
   </ul>
   <div class="figwrap step" style="text-align:center">
-    <img class="shot" style="max-height:34vh" src="../_assets/img/sparse_vs_dense_representation.png" alt="sparse vs dense representation">
+    <img class="shot" style="max-height:34vh" src="../shared/img/sparse_vs_dense_representation.png" alt="sparse vs dense representation">
     <div class="cap">Sparse one-hot/BoW dimensions vs. a compact dense semantic space.</div>
   </div>
   <div class="callout xlink step"><span class="lab">Link · NLP course</span>
@@ -114,7 +114,7 @@
     <li><b>Objective</b> — weights in the hidden layer become the embeddings</li>
   </ul>
   <div class="figwrap step" style="text-align:center">
-    <img class="shot" style="max-height:32vh" src="../_assets/img/word2vec_skipgram.png" alt="word2vec skip-gram">
+    <img class="shot" style="max-height:32vh" src="../shared/img/word2vec_skipgram.png" alt="word2vec skip-gram">
     <div class="cap">Skip-gram: predict context words given the center word.</div>
   </div>
   <div class="callout xlink step"><span class="lab">Link · NLP course</span>
@@ -166,7 +166,7 @@
     <li><b>Mechanism</b> — use a pre-trained <b>embedding table</b> to look up vectors for each word</li>
   </ul>
   <div class="figwrap step" style="text-align:center">
-    <img class="shot" style="max-height:28vh" src="../_assets/img/embedding_matrix.png" alt="embedding matrix lookup">
+    <img class="shot" style="max-height:28vh" src="../shared/img/embedding_matrix.png" alt="embedding matrix lookup">
   </div>
   <div class="callout step"><span class="lab">Usage in IR</span>
     <p><b>Represent</b> — <span class="tex" data-tex="\vec{q}"></span> and <span class="tex" data-tex="\vec{d}"></span> derived from word vectors (e.g., via averaging). &nbsp; <b>Rank</b> — by vector similarity: <span class="tex" data-tex="\text{score}(q,d)=\cos(\vec{q},\vec{d})"></span>.</p>
@@ -196,7 +196,7 @@
     <li><b>Polysemy</b> — distinguishes “<b>bank</b>” (finance) from “<b>bank</b>” (river)</li>
   </ul>
   <div class="figwrap" style="text-align:center">
-    <img class="shot" style="max-height:30vh" src="../_assets/img/static_vs_contextualized.png" alt="static vs contextualized embeddings">
+    <img class="shot" style="max-height:30vh" src="../shared/img/static_vs_contextualized.png" alt="static vs contextualized embeddings">
   </div>
   <div class="callout xlink"><span class="lab">Link · NLP course</span>
     <p>Contextual representations come from the Transformer encoder — see <a href="/assets/teaching/nlp/">NLP · Attention &amp; the Transformer</a>.</p>
@@ -230,7 +230,7 @@
   <div class="kicker">Transformers</div>
   <h1 class="t">Transformer architecture</h1><div class="rule"></div>
   <div class="figwrap" style="text-align:center">
-    <img class="shot" style="max-height:62vh" src="../_assets/img/transformer.png" alt="the Transformer architecture">
+    <img class="shot" style="max-height:62vh" src="../shared/img/transformer.png" alt="the Transformer architecture">
     <div class="cap">The original encoder–decoder Transformer (Vaswani et al., 2017).</div>
   </div>
 </section>
@@ -241,8 +241,8 @@
   <h1 class="t">Self-attention: the core idea</h1><div class="rule"></div>
   <div class="punch" style="font-size:clamp(1.02rem,1.9vw,1.35rem)">Token representations are updated by “attending” to the most relevant neighbors.</div>
   <div class="dcols" style="gap:2em;align-items:center;justify-content:center">
-    <img class="shot" style="max-height:30vh" src="../_assets/img/self_attention_logic.png" alt="self-attention logic">
-    <img class="shot" style="max-height:30vh" src="../_assets/img/self_attention_example.png" alt="self-attention example">
+    <img class="shot" style="max-height:30vh" src="../shared/img/self_attention_logic.png" alt="self-attention logic">
+    <img class="shot" style="max-height:30vh" src="../shared/img/self_attention_example.png" alt="self-attention example">
   </div>
   <div class="callout xlink"><span class="lab">Link · NLP course</span>
     <p>Self-attention, queries/keys/values, and multi-head attention are built up from scratch in <a href="/assets/teaching/nlp/">NLP · Attention &amp; the Transformer</a>.</p>
@@ -333,7 +333,7 @@
         <li><b>Norm</b> — stabilizes flow through deep layers</li>
       </ul>
     </div>
-    <img class="shot" style="max-height:44vh" src="../_assets/img/transformer_encoder_block.png" alt="transformer encoder block">
+    <img class="shot" style="max-height:44vh" src="../shared/img/transformer_encoder_block.png" alt="transformer encoder block">
   </div>
 </section>
 
@@ -357,7 +357,7 @@
       </ul>
     </div>
     <div style="text-align:center">
-      <img class="shot" style="max-height:38vh" src="../_assets/img/bert.png" alt="BERT encoder">
+      <img class="shot" style="max-height:38vh" src="../shared/img/bert.png" alt="BERT encoder">
       <div class="cap">Encoder representation</div>
     </div>
   </div>
@@ -402,7 +402,7 @@
   <h1 class="t">Step 2: combining embeddings</h1><div class="rule"></div>
   <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">The model must know where tokens are and which sequence they belong to.</div>
   <div class="figwrap" style="text-align:center">
-    <img class="shot" style="max-height:34vh" src="../_assets/img/bert_input_process.png" alt="BERT input embedding process">
+    <img class="shot" style="max-height:34vh" src="../shared/img/bert_input_process.png" alt="BERT input embedding process">
   </div>
   <ul class="pts step">
     <li><b>Token</b> — the sub-word ID from the vocabulary</li>
@@ -424,7 +424,7 @@
         <li><b>Pooling</b> — the final vector at index 0 becomes our representation</li>
       </ul>
     </div>
-    <img class="shot" style="max-height:42vh" src="../_assets/img/bert_cls_aggregation.png" alt="BERT CLS aggregation">
+    <img class="shot" style="max-height:42vh" src="../shared/img/bert_cls_aggregation.png" alt="BERT CLS aggregation">
   </div>
 </section>
 
@@ -440,7 +440,7 @@
         <li><b>Applications</b> — NER/POS (classify each token); question answering (predict start/end spans); late interaction (ColBERT)</li>
       </ul>
     </div>
-    <img class="shot" style="max-height:42vh" src="../_assets/img/bert_token_representations.png" alt="BERT token representations">
+    <img class="shot" style="max-height:42vh" src="../shared/img/bert_token_representations.png" alt="BERT token representations">
   </div>
 </section>
 
@@ -499,7 +499,7 @@
     <li><b>Scoring</b> — the final [CLS] token output serves as the relevance score</li>
   </ul>
   <div class="figwrap step" style="text-align:center">
-    <img class="shot" style="max-height:30vh" src="../_assets/img/embeddings-encoder-model.png" alt="cross-encoder / monoBERT model">
+    <img class="shot" style="max-height:30vh" src="../shared/img/embeddings-encoder-model.png" alt="cross-encoder / monoBERT model">
   </div>
 </section>
 
@@ -653,7 +653,7 @@
         <p>This benchmark enabled the transition from lexical scoring to deep semantic ranking.</p>
       </div>
     </div>
-    <img class="shot" style="max-height:40vh;max-width:min(44vw,620px);min-width:0;margin:0" src="../_assets/img/msmarco.png" alt="MS MARCO dataset">
+    <img class="shot" style="max-height:40vh;max-width:min(44vw,620px);min-width:0;margin:0" src="../shared/img/msmarco.png" alt="MS MARCO dataset">
   </div>
 </section>
 
@@ -668,7 +668,7 @@
     <li><b>Setup</b> — typical training takes ~12–24 hours on one consumer GPU</li>
   </ul>
   <div class="figwrap step" style="text-align:center">
-    <img class="shot" style="max-height:28vh" src="../_assets/img/training_pipeline.png" alt="training pipeline">
+    <img class="shot" style="max-height:28vh" src="../shared/img/training_pipeline.png" alt="training pipeline">
   </div>
   <div class="callout xlink"><span class="lab">Link · NLP course</span>
     <p>Contrastive training with <span class="tex" data-tex="(q,d^+,d^-)"></span> triples and in-batch negatives is the subject of <a href="/assets/teaching/nlp/">NLP · Contrastive Learning</a>.</p>
@@ -805,7 +805,7 @@ trainer.train()</pre>
     <li><b>Neural</b> — deepest interaction, lowest scalability (re-ranking)</li>
   </ul>
   <div class="figwrap step" style="text-align:center">
-    <img class="shot" style="max-height:26vh" src="../_assets/img/representation_spectrum.png" alt="representation spectrum: sparse → dense → neural">
+    <img class="shot" style="max-height:26vh" src="../shared/img/representation_spectrum.png" alt="representation spectrum: sparse → dense → neural">
   </div>
   <div class="callout xlink"><span class="lab">Next · Lecture 5</span>
     <p>The <b>dense</b> middle of this spectrum — bi-/dual-encoders, ANN search, and <a href="/assets/teaching/nlp/">contrastive training</a> — is <a href="../05_dense_retrieval/index.html">Lecture 5: Dense Retrieval</a>.</p>
@@ -814,8 +814,8 @@ trainer.train()</pre>
 
 <div id="bar"><div id="barfill"></div></div>
 <div class="secmark" id="sec"></div>
-<script src="../_assets/katex/katex.min.js"></script>
-<script src="../_assets/deck.js"></script>
+<script src="../shared/katex/katex.min.js"></script>
+<script src="../shared/deck.js"></script>
 <script>window.addEventListener('load',function(){
   document.querySelectorAll('.tex').forEach(function(e){
     try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,displayMode:e.classList.contains('disp')});}catch(x){}

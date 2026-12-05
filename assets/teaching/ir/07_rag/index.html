@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>7 · Question Answering &amp; Retrieval-Augmented Generation</title>
-<link rel="stylesheet" href="../_assets/katex/katex.min.css">
-<link rel="stylesheet" href="../_assets/deck.css">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
+<link rel="stylesheet" href="../shared/deck.css">
 <style>
   a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line)}
   a:hover{border-color:var(--accent)}
@@ -103,7 +103,7 @@
         </ul></div>
     </div>
     <div class="still" style="flex:1;min-width:280px;border:none;padding:0;background:none">
-      <img class="shot" style="max-height:44vh" src="../_assets/img/rag_search.png" alt="question to answer flow">
+      <img class="shot" style="max-height:44vh" src="../shared/img/rag_search.png" alt="question to answer flow">
     </div>
   </div>
 </section>
@@ -113,7 +113,7 @@
   <div class="kicker">Architecture</div>
   <h1 class="t">What is closed-book QA?</h1>
   <div class="lead" style="text-align:center">Answer everything from the model's <b>parametric memory</b>.</div>
-  <img class="shot" style="max-height:60vh" src="../_assets/img/closedbook-qa.png" alt="closed-book QA pipeline">
+  <img class="shot" style="max-height:60vh" src="../shared/img/closedbook-qa.png" alt="closed-book QA pipeline">
   <div class="callout xlink"><span class="lab">Link · NLP course</span>
     <p>The parametric reader here is a large language model — how it learns to answer and follow instructions is in <a href="/assets/teaching/nlp/">NLP · GPT to ChatGPT</a>.</p>
   </div>
@@ -152,14 +152,14 @@
 <section class="slide still" data-sec="1 · Hallucinations in the wild">
   <div class="kicker">Examples</div>
   <h1 class="t">Hallucinations in the wild</h1>
-  <img class="shot" style="max-height:66vh" src="../_assets/img/hallucination-many.png" alt="examples of model hallucinations">
+  <img class="shot" style="max-height:66vh" src="../shared/img/hallucination-many.png" alt="examples of model hallucinations">
 </section>
 
 <!-- 11 · High-Stakes Hallucination -->
 <section class="slide still" data-sec="1 · High-stakes hallucination">
   <div class="kicker">Case study</div>
   <h1 class="t">High-stakes hallucination</h1>
-  <img class="shot" style="max-height:66vh" src="../_assets/img/hallucination-noonan.png" alt="high-stakes hallucination case study">
+  <img class="shot" style="max-height:66vh" src="../shared/img/hallucination-noonan.png" alt="high-stakes hallucination case study">
   <div class="cap">A fabricated citation with real-world legal consequences.</div>
 </section>
 
@@ -391,7 +391,7 @@
 <section class="slide still" data-sec="2 · Retriever–reader arch">
   <div class="kicker">Architecture</div>
   <h1 class="t">Retriever–reader architecture</h1>
-  <img class="shot" style="max-height:66vh" src="../_assets/img/retriever-reader-qa.png" alt="retriever reader QA architecture">
+  <img class="shot" style="max-height:66vh" src="../shared/img/retriever-reader-qa.png" alt="retriever reader QA architecture">
 </section>
 
 <!-- 27 · Parametric vs. non-parametric knowledge -->
@@ -413,14 +413,14 @@
 <section class="slide still" data-sec="2 · General RAG arch">
   <div class="kicker">Architecture</div>
   <h1 class="t">A general RAG architecture</h1>
-  <img class="shot" style="max-height:66vh" src="../_assets/img/retrieve-reader-gen.png" alt="retrieve read generate architecture">
+  <img class="shot" style="max-height:66vh" src="../shared/img/retrieve-reader-gen.png" alt="retrieve read generate architecture">
 </section>
 
 <!-- 29 · Original RAG Architecture (Lewis et al. 2020) -->
 <section class="slide still" data-sec="2 · Original RAG model">
   <div class="kicker">Architecture · Lewis et al. 2020</div>
   <h1 class="t">Original RAG architecture</h1>
-  <img class="shot" style="max-height:48vh" src="../_assets/img/rag-original.png" alt="original RAG architecture Lewis 2020">
+  <img class="shot" style="max-height:48vh" src="../shared/img/rag-original.png" alt="original RAG architecture Lewis 2020">
   <div class="defbox" style="text-align:left"><span class="lab">Main idea</span>
     <b>RAG-Sequence</b>: retrieve once for the full answer &nbsp;
     <span class="tex" data-tex="p(y \mid x) \approx \sum_{z} p(z \mid x)\, p(y \mid x, z)"></span><br>
@@ -572,7 +572,7 @@
       <li><b>Extraction</b> — tables (linearised), PDFs (layout-aware)</li>
     </ul>
     <div class="still" style="flex:1;min-width:280px;border:none;padding:0;background:none">
-      <img class="shot" style="max-height:40vh" src="../_assets/img/chunking_tradeoff.png" alt="chunking size tradeoff">
+      <img class="shot" style="max-height:40vh" src="../shared/img/chunking_tradeoff.png" alt="chunking size tradeoff">
     </div>
   </div>
   <div class="defbox step"><span class="lab">Rule of thumb</span>
@@ -584,7 +584,7 @@
   <div class="kicker">Embedding</div>
   <h1 class="t">Late chunking: context-aware embeddings</h1>
   <div class="lead" style="text-align:center">Encode first, pool later — each chunk embedding sees the <b>full document context</b>.</div>
-  <img class="shot" style="max-height:44vh" src="../_assets/img/rag_late_chunking.png" alt="late chunking pipeline">
+  <img class="shot" style="max-height:44vh" src="../shared/img/rag_late_chunking.png" alt="late chunking pipeline">
   <div class="defbox" style="text-align:left"><span class="lab">Late Chunking (Günther et al., 2024)</span>
     Encode the full document, then mean-pool the token representations belonging to each chunk. Same storage footprint as standard chunking; significantly better embedding coherence for long documents.</div>
 </section>
@@ -894,7 +894,7 @@
 <section class="slide still" data-sec="4 · Self-RAG architecture">
   <div class="kicker">Advanced</div>
   <h1 class="t">Self-RAG: architecture</h1>
-  <img class="shot" style="max-height:62vh" src="../_assets/img/rag_selfrag.png" alt="Self-RAG architecture with reflection tokens">
+  <img class="shot" style="max-height:62vh" src="../shared/img/rag_selfrag.png" alt="Self-RAG architecture with reflection tokens">
 </section>
 
 <!-- 62 · Decouple Retrieval and Reasoning -->
@@ -939,7 +939,7 @@
 <section class="slide still" data-sec="5 · The LLM stack">
   <div class="kicker">Engineering</div>
   <h1 class="t">The LLM stack in practice</h1>
-  <img class="shot" style="max-height:66vh" src="../_assets/img/llm-stack-cisco.png" alt="LLM stack in practice">
+  <img class="shot" style="max-height:66vh" src="../shared/img/llm-stack-cisco.png" alt="LLM stack in practice">
 </section>
 
 <!-- 66 · RAG frameworks -->
@@ -949,11 +949,11 @@
   <div class="dcols" style="align-items:flex-start;gap:2.5em">
     <div style="text-align:center;flex:1 1 0;min-width:0">
       <div class="blab" style="color:var(--ink)">LlamaIndex</div>
-      <img class="shot" style="max-height:52vh;max-width:100%" src="../_assets/img/llama-index.png" alt="LlamaIndex framework">
+      <img class="shot" style="max-height:52vh;max-width:100%" src="../shared/img/llama-index.png" alt="LlamaIndex framework">
     </div>
     <div style="text-align:center;flex:1 1 0;min-width:0">
       <div class="blab" style="color:var(--ink)">LangChain</div>
-      <img class="shot" style="max-height:52vh;max-width:100%" src="../_assets/img/langchain.png" alt="LangChain framework">
+      <img class="shot" style="max-height:52vh;max-width:100%" src="../shared/img/langchain.png" alt="LangChain framework">
     </div>
   </div>
 </section>
@@ -978,7 +978,7 @@
   <div class="kicker">System architecture</div>
   <h1 class="t">A system view: RAG in production</h1>
   <div class="lead" style="text-align:center">Production deployments require <b>feedback loops</b> and continuous evaluation.</div>
-  <img class="shot" style="max-height:46vh" src="../_assets/img/rag_system_view.png" alt="RAG production system view">
+  <img class="shot" style="max-height:46vh" src="../shared/img/rag_system_view.png" alt="RAG production system view">
   <div class="defbox" style="text-align:left"><span class="lab">Evaluation contract per module</span>
     Retrieval: Recall@k &nbsp;|&nbsp; Conditioning: token budget used &nbsp;|&nbsp; Generation: Faithfulness / Attribution</div>
 </section>
@@ -1035,7 +1035,7 @@
       <li><b>Grounding failure</b> — fabricated citations or unsupported claims → fix prompt policy and attribution checker</li>
     </ol>
     <div class="still" style="flex:1;min-width:260px;border:none;padding:0;background:none">
-      <img class="shot" style="max-height:42vh" src="../_assets/img/rag_failure_taxonomy.png" alt="RAG failure taxonomy">
+      <img class="shot" style="max-height:42vh" src="../shared/img/rag_failure_taxonomy.png" alt="RAG failure taxonomy">
     </div>
   </div>
   <div class="defbox"><span class="lab">Instrument everything</span>
@@ -1070,8 +1070,8 @@
 
 <div id="bar"><div id="barfill"></div></div>
 <div class="secmark" id="sec"></div>
-<script src="../_assets/katex/katex.min.js"></script>
-<script src="../_assets/deck.js"></script>
+<script src="../shared/katex/katex.min.js"></script>
+<script src="../shared/deck.js"></script>
 <script>window.addEventListener('load',function(){
   document.querySelectorAll('.tex').forEach(function(e){
     try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,displayMode:e.classList.contains('disp')});}catch(x){}

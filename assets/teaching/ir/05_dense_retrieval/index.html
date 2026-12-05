@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>5 · Dense Retrieval — From Bi-Encoders to Late Interaction</title>
-<link rel="stylesheet" href="../_assets/katex/katex.min.css">
-<link rel="stylesheet" href="../_assets/deck.css">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
+<link rel="stylesheet" href="../shared/deck.css">
 <style>
   a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line)}
   a:hover{border-color:var(--accent)}
@@ -416,7 +416,7 @@
     Encode query and document <b>separately</b> (like a bi-encoder), but compare at the <b>token level</b> using MaxSim.
   </div>
   <div style="text-align:center">
-    <img class="shot" style="max-height:38vh" src="../_assets/img/colbert_late_interaction.png" alt="ColBERT token-level late interaction with MaxSim">
+    <img class="shot" style="max-height:38vh" src="../shared/img/colbert_late_interaction.png" alt="ColBERT token-level late interaction with MaxSim">
     <div class="cap">Each query token finds its best-matching document token (MaxSim).</div>
   </div>
   <div class="callout"><span class="lab">Late interaction</span>
@@ -487,7 +487,7 @@
       </table>
     </div>
     <div style="flex:1 1 220px;text-align:center">
-      <img class="shot" style="max-height:30vh" src="../_assets/img/accuracy_speed_tradeoff.png" alt="accuracy vs speed trade-off across retrieval methods">
+      <img class="shot" style="max-height:30vh" src="../shared/img/accuracy_speed_tradeoff.png" alt="accuracy vs speed trade-off across retrieval methods">
       <div class="cap">Accuracy–speed trade-off.</div>
     </div>
   </div>
@@ -507,7 +507,7 @@
   <div class="kicker">Why it matters</div>
   <h1 class="t">Hard vs. easy negatives: why it matters</h1><div class="rule"></div>
   <div style="text-align:center">
-    <img class="shot" style="max-height:52vh" src="../_assets/img/hard_negatives_viz.png" alt="hard vs easy negatives in the embedding space">
+    <img class="shot" style="max-height:52vh" src="../shared/img/hard_negatives_viz.png" alt="hard vs easy negatives in the embedding space">
     <div class="cap">Easy negatives are far away and quickly separated; hard negatives sit near the positive and carry the learning signal.</div>
   </div>
 </section>
@@ -590,7 +590,7 @@
       <div class="nbox d" style="display:block">Hard negatives<br><small>top-<span class="tex" data-tex="k"></span> from stale index → train the encoder</small></div>
     </div>
     <div style="flex:1 1 220px;text-align:center">
-      <img class="shot" style="max-height:30vh" src="../_assets/img/dm/vector_search.png" alt="ANN vector index search">
+      <img class="shot" style="max-height:30vh" src="../shared/img/dm/vector_search.png" alt="ANN vector index search">
       <div class="cap">An ANN vector index returns approximate nearest neighbours fast.</div>
     </div>
   </div>
@@ -642,7 +642,7 @@
       </table>
     </div>
     <div style="flex:1 1 220px;text-align:center">
-      <img class="shot" style="max-height:28vh" src="../_assets/img/msmarco.png" alt="MS MARCO benchmark">
+      <img class="shot" style="max-height:28vh" src="../shared/img/msmarco.png" alt="MS MARCO benchmark">
       <div class="cap">MS MARCO — the workhorse passage-ranking benchmark.</div>
     </div>
   </div>
@@ -681,9 +681,9 @@
       </ul>
     </div>
     <div style="flex:1 1 220px;text-align:center">
-      <img class="shot" style="max-height:24vh" src="../_assets/img/beir.png" alt="BEIR zero-shot benchmark suite">
+      <img class="shot" style="max-height:24vh" src="../shared/img/beir.png" alt="BEIR zero-shot benchmark suite">
       <div class="cap">BEIR — 18 heterogeneous retrieval tasks.</div>
-      <img class="shot" style="max-height:20vh;margin-top:.5em" src="../_assets/img/bright-dataset.png" alt="BRIGHT reasoning-intensive retrieval benchmark">
+      <img class="shot" style="max-height:20vh;margin-top:.5em" src="../shared/img/bright-dataset.png" alt="BRIGHT reasoning-intensive retrieval benchmark">
       <div class="cap">BRIGHT — a newer, reasoning-intensive stress test.</div>
     </div>
   </div>
@@ -775,7 +775,7 @@
     Dense scores (dot products) and sparse scores (BM25) are on <b>different scales</b>. How do we combine them without fragile hyperparameter tuning?
   </div>
   <div style="text-align:center">
-    <img class="shot" style="max-height:34vh" src="../_assets/img/rrf_visualization.png" alt="reciprocal rank fusion of sparse and dense ranked lists">
+    <img class="shot" style="max-height:34vh" src="../shared/img/rrf_visualization.png" alt="reciprocal rank fusion of sparse and dense ranked lists">
     <div class="cap">RRF merges two ranked lists using only positions, not raw scores.</div>
   </div>
   <div class="callout"><span class="lab">Reciprocal rank fusion (RRF)</span>
@@ -883,8 +883,8 @@
 
 <div id="bar"><div id="barfill"></div></div>
 <div class="secmark" id="sec"></div>
-<script src="../_assets/katex/katex.min.js"></script>
-<script src="../_assets/deck.js"></script>
+<script src="../shared/katex/katex.min.js"></script>
+<script src="../shared/deck.js"></script>
 <script>window.addEventListener('load',function(){
   document.querySelectorAll('.tex').forEach(function(e){
     try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,displayMode:e.classList.contains('disp')});}catch(x){}

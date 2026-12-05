@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>3 · Ranking Models — BM25, Language Models &amp; Query Expansion</title>
-<link rel="stylesheet" href="../_assets/katex/katex.min.css">
-<link rel="stylesheet" href="../_assets/deck.css">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
+<link rel="stylesheet" href="../shared/deck.css">
 <style>
   a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line)}
   a:hover{border-color:var(--accent)}
@@ -52,7 +52,7 @@
 <section class="slide still" data-sec="The IR pipeline">
   <div class="kicker">Context</div>
   <h1 class="t">Where we are: the IR pipeline</h1><div class="rule"></div>
-  <img class="shot" style="max-height:48vh" src="../_assets/img/retrieval_reasoning.png" alt="the modern IR pipeline">
+  <img class="shot" style="max-height:48vh" src="../shared/img/retrieval_reasoning.png" alt="the modern IR pipeline">
   <div class="callout step"><span class="lab" style="color:var(--wrong)">Our focus today</span>
     <p>The methods that <b>power the retrieval step</b> in this pipeline — the scoring functions that decide which documents make it to re-ranking at all.</p>
   </div>
@@ -68,7 +68,7 @@
     <div class="col"><h4>Modern IR <span style="color:var(--wrong)">(Lectures 4–6)</span></h4>
       <p><b>Retrieval ≠ Ranking.</b> Stage 1: BM25/ANN → top-1000 (fast). Stage 2: re-ranker / LTR → top-10 (accurate). Each stage only sees what the previous provides.</p></div>
   </div>
-  <img class="shot" style="max-height:30vh;margin-top:.4em" src="../_assets/img/classical_modern_pipeline.png" alt="classical vs modern two-stage pipeline">
+  <img class="shot" style="max-height:30vh;margin-top:.4em" src="../shared/img/classical_modern_pipeline.png" alt="classical vs modern two-stage pipeline">
 </section>
 
 <!-- 5 · Section divider: From Vector Space to Probabilistic Ranking -->
@@ -364,7 +364,7 @@
 <section class="slide still" data-sec="3 · Visualizing LMs">
   <div class="kicker">Intuition</div>
   <h1 class="t">Visualizing language models</h1><div class="rule"></div>
-  <img class="shot" style="max-height:62vh" src="../_assets/img/lm_distribution_viz.png" alt="language model as a probability distribution over words">
+  <img class="shot" style="max-height:62vh" src="../shared/img/lm_distribution_viz.png" alt="language model as a probability distribution over words">
   <div class="cap">Each document induces a probability distribution over the vocabulary.</div>
 </section>
 
@@ -597,7 +597,7 @@
 <section class="slide still" data-sec="5 · LLM query expansion">
   <div class="kicker">Section 5 · LLM-based query expansion</div>
   <h1 class="t">Beyond PRF: modern query expansion</h1><div class="rule"></div>
-  <img class="shot" style="max-height:42vh" src="../_assets/img/query_expansion_timeline.png" alt="timeline of query expansion strategies">
+  <img class="shot" style="max-height:42vh" src="../shared/img/query_expansion_timeline.png" alt="timeline of query expansion strategies">
   <div class="callout step"><span class="lab">Key insight</span>
     <p>LLMs have <b>parametric knowledge</b> — they can generate expansion terms without retrieving any documents first. No risk of PRF's “bad top-<span class="tex" data-tex="k"></span>” problem.</p>
   </div>
@@ -858,8 +858,8 @@
 
 <div id="bar"><div id="barfill"></div></div>
 <div class="secmark" id="sec"></div>
-<script src="../_assets/katex/katex.min.js"></script>
-<script src="../_assets/deck.js"></script>
+<script src="../shared/katex/katex.min.js"></script>
+<script src="../shared/deck.js"></script>
 <script>window.addEventListener('load',function(){
   document.querySelectorAll('.tex').forEach(function(e){
     try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,displayMode:e.classList.contains('disp')});}catch(x){}

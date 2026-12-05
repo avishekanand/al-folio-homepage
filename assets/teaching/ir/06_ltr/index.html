@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>6 · Learning to Rank</title>
+<link rel="stylesheet" href="../_assets/katex/katex.min.css">
+<link rel="stylesheet" href="../_assets/deck.css">
+<style>
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line)}
+  a:hover{border-color:var(--accent)}
+  /* cross-link callout: teal left border so it reads as "see the other course" */
+  .callout.xlink{border-left-color:var(--cool)}
+  .callout.xlink .lab{color:var(--cool)}
+  .callout.xlink a{color:var(--cool);border-bottom-color:var(--cool)}
+  /* mid-deck section divider */
+  .divider{justify-content:center;align-items:center;text-align:center}
+  .divider .dnum{color:var(--accent);letter-spacing:.14em;text-transform:uppercase;font-size:clamp(.9rem,1.5vw,1.1rem)}
+  .divider h1{font-size:clamp(2rem,5vw,4rem);font-weight:400;margin:.3em 0 0;color:var(--head,#fff)}
+  .ck{color:var(--true)} .cx{color:var(--wrong)}
+</style>
+</head><body>
+<div id="hint">← →/space · click bg to advance · F fullscreen · T theme</div><div id="num"></div>
+
+<!-- 1 · titlepage -->
+<section class="slide title" data-sec="Learning to Rank">
+  <div class="kicker">Information Retrieval · Lecture 6</div>
+  <h1>Learning to Rank</h1>
+  <div class="sub">From hand-tuned scores to learned ranking functions — pointwise, pairwise, and listwise.</div>
+  <div class="rule"></div>
+  <div class="by">Avishek Anand</div>
+</section>
+
+<!-- 2 · Outline -->
+<section class="slide" data-sec="Outline">
+  <div class="kicker">Outline</div>
+  <h1 class="t">Where we're going today</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>Motivation</b> — relevance is not king: real ranking systems are multi-objective</li>
+    <li><b>Evaluation metrics</b> — what are we actually optimising? (NDCG, MAP, MRR)</li>
+    <li><b>Pointwise</b> — one query-doc pair at a time</li>
+    <li><b>Pairwise</b> — learn relative preferences between documents</li>
+    <li><b>Listwise</b> — treat the whole candidate list as one training unit</li>
+    <li><b>Summary</b> — choosing the right paradigm</li>
+  </ul>
+</section>
+
+<!-- 3 · Roadmap · Motivation -->
+<section class="slide" data-sec="1 · Motivation">
+  <div class="kicker">Roadmap</div>
+  <h1 class="t">Roadmap</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b style="color:var(--gold)">1 · Motivation: Relevance Is Not King</b> ← we are here</li>
+    <li>2 · Evaluation Metrics — What Are We Optimising?</li>
+    <li>3 · Pointwise Approaches</li>
+    <li>4 · Pairwise Approaches</li>
+    <li>5 · Listwise Approaches</li>
+    <li>6 · Summary: Choosing Your Paradigm</li>
+  </ul>
+</section>
+
+<!-- 4 · Scenario 1: Product Search (E-commerce) -->
+<section class="slide" data-sec="1 · Product search">
+  <div class="kicker">Scenario 1 · E-commerce</div>
+  <h1 class="t" style="font-size:clamp(1.5rem,3vw,2.3rem)">Product Search (E-commerce)</h1>
+  <img class="shot" style="max-height:30vh;border:1px solid var(--line);border-radius:6px;display:block;margin:.2em auto" src="../_assets/img/search_amazon.png" alt="Amazon product search results">
+  <ul class="pts" style="margin-top:.3em">
+    <li><b>Objectives:</b> relevance, revenue / margin, customer satisfaction, sponsored constraints</li>
+    <li class="step"><b>Features:</b> text match (BM25/embeddings), price + discounts, ratings / reviews, shipping speed, stock, seller quality</li>
+    <li class="step"><b>Feedback:</b> clicks, add-to-cart, purchases/returns, position bias, promo effects</li>
+  </ul>
+</section>
+
+<!-- 5 · Scenario 2: Academic Search (Scholar) -->
+<section class="slide" data-sec="1 · Academic search">
+  <div class="kicker">Scenario 2 · Scholar</div>
+  <h1 class="t" style="font-size:clamp(1.5rem,3vw,2.3rem)">Academic Search (Scholar)</h1>
+  <img class="shot" style="max-height:30vh;border:1px solid var(--line);border-radius:6px;display:block;margin:.2em auto" src="../_assets/img/scholar.png" alt="Google Scholar search results">
+  <ul class="pts" style="margin-top:.3em">
+    <li><b>Objectives:</b> relevance, authority / impact, recency (sometimes), diversity of viewpoints</li>
+    <li class="step"><b>Features:</b> text similarity, citations, PageRank-like, venue / author signals, year, topicality</li>
+    <li class="step"><b>Feedback:</b> clicks / saves, citations (delayed), popularity bias, interface position bias</li>
+  </ul>
+</section>
+
+<!-- 6 · Scenario 3: Streaming (Netflix / Spotify) -->
+<section class="slide" data-sec="1 · Streaming">
+  <div class="kicker">Scenario 3 · Streaming</div>
+  <h1 class="t" style="font-size:clamp(1.5rem,3vw,2.3rem)">Streaming (Netflix / Spotify)</h1>
+  <img class="shot" style="max-height:30vh;border:1px solid var(--line);border-radius:6px;display:block;margin:.2em auto" src="../_assets/img/netflix-2.png" alt="Netflix recommendation rows">
+  <ul class="pts" style="margin-top:.3em">
+    <li><b>Objectives:</b> engagement (watch time), retention (long-term), novelty / diversity, platform strategy</li>
+    <li class="step"><b>Features:</b> user/item embeddings, recent interactions, context (time/device), similar-user patterns</li>
+    <li class="step"><b>Feedback:</b> plays, skips, watch completion, dwell time is noisy, exposure bias</li>
+  </ul>
+</section>
+
+<!-- 7 · Scenario 4: Online Advertising -->
+<section class="slide" data-sec="1 · Advertising">
+  <div class="kicker">Scenario 4 · Advertising</div>
+  <h1 class="t" style="font-size:clamp(1.5rem,3vw,2.3rem)">Online Advertising</h1>
+  <img class="shot" style="max-height:30vh;border:1px solid var(--line);border-radius:6px;display:block;margin:.2em auto" src="../_assets/img/ads.png" alt="Online advertising auction">
+  <ul class="pts" style="margin-top:.3em">
+    <li><b>Objectives:</b> revenue, user experience, advertiser value, policy / fairness constraints</li>
+    <li><b>Features:</b> bid, predicted CTR, ad quality score, query-ad relevance, user/context signals</li>
+    <li><b>Feedback:</b> clicks, conversions, attribution noise, strategic bidding, strong position bias</li>
+  </ul>
+</section>
+
+<!-- 8 · What Is Common Across All These Use Cases? -->
+<section class="slide" data-sec="1 · The common pattern">
+  <div class="kicker">The pattern</div>
+  <h1 class="t">What is common across all these use cases?</h1><div class="rule"></div>
+  <div class="lead">We keep seeing the same pattern.</div>
+  <ul class="pts step">
+    <li><b>Large feature space</b> — 100s–1000s of signals with strong interactions.</li>
+    <li><b>Multi-objective</b> — balancing relevance with business goals and long-term value.</li>
+    <li><b>Noisy feedback</b> — clicks are biased indicators; outcomes can be delayed.</li>
+  </ul>
+  <div class="punch step" style="font-size:clamp(1.2rem,2.2vw,1.7rem)">So how do we learn a good ranking function?</div>
+</section>
+
+<!-- 9 · A Document as a Feature Vector -->
+<section class="slide" data-sec="1 · Feature vector">
+  <div class="kicker">Representation</div>
+  <h1 class="t">A document as a feature vector</h1><div class="rule"></div>
+  <div class="lead">Learning to Rank represents each query-document pair as a vector <span class="tex" data-tex="\mathbf{x}"></span>.</div>
+  <div style="width:min(760px,92vw);margin:.4em auto 0">
+    <svg viewBox="0 0 760 190" role="img" aria-label="query-document feature vector with per-feature labels">
+      <text x="10" y="55" style="fill:var(--ink);font:italic 20px var(--serif)">&#934;(q,d) =</text>
+      <g style="font:600 18px var(--serif)">
+        <rect x="120" y="28" width="90" height="52" rx="4" fill="color-mix(in srgb,var(--accent) 16%,var(--panel))" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="165" y="60" text-anchor="middle" style="fill:var(--ink)">x&#8321;</text>
+        <rect x="210" y="28" width="90" height="52" rx="4" fill="color-mix(in srgb,var(--accent) 16%,var(--panel))" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="255" y="60" text-anchor="middle" style="fill:var(--ink)">x&#8322;</text>
+        <rect x="300" y="28" width="90" height="52" rx="4" fill="color-mix(in srgb,var(--accent) 16%,var(--panel))" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="345" y="60" text-anchor="middle" style="fill:var(--ink)">x&#8323;</text>
+        <rect x="390" y="28" width="90" height="52" rx="4" fill="color-mix(in srgb,var(--accent) 16%,var(--panel))" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="435" y="60" text-anchor="middle" style="fill:var(--muted)">&#8230;</text>
+        <rect x="480" y="28" width="90" height="52" rx="4" fill="color-mix(in srgb,var(--accent) 16%,var(--panel))" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="525" y="60" text-anchor="middle" style="fill:var(--ink)">x&#8345;</text>
+      </g>
+      <g style="font:12px var(--mono);fill:var(--muted)" text-anchor="middle">
+        <text x="165" y="98">BM25</text><text x="165" y="112">score</text>
+        <text x="255" y="98">PageRank</text>
+        <text x="345" y="98">click</text><text x="345" y="112">count</text>
+        <text x="525" y="98">freshness</text>
+      </g>
+      <path d="M120,130 L120,140 L570,140 L570,130" fill="none" stroke="var(--muted)" stroke-width="1.5"/>
+      <text x="345" y="168" text-anchor="middle" style="fill:var(--ink);font:italic 17px var(--serif)">&#120169;&#8202;&#8202; &#8712; &#8477;&#185;&#8304;&#8304;&#8304;&#8314;</text>
+    </svg>
+  </div>
+  <div class="defbox"><span class="lab">The LTR goal</span>
+    Learn <span class="tex" data-tex="f(\mathbf{x}) \to \text{score}"></span> for optimal ranking.</div>
+</section>
+
+<!-- 10 · Why Learning to Rank? -->
+<section class="slide" data-sec="1 · Why LTR?">
+  <div class="kicker">Motivation</div>
+  <h1 class="t">Why learning to rank?</h1><div class="rule"></div>
+  <div class="lead"><b>Problem:</b> we need a scoring function that combines many signals:</div>
+  <div style="text-align:center;margin:.3em 0"><span class="tex disp" data-tex="s(q,d) = f(x_{q,d})"></span></div>
+  <p style="color:var(--muted);text-align:center;margin:0">where <span class="tex" data-tex="x_{q,d}"></span> can have hundreds of components.</p>
+  <ul class="pts" style="margin-top:.6em">
+    <li>Hand-tuned rules do not scale — too many interactions.</li>
+    <li>Objectives conflict — relevance vs revenue vs engagement.</li>
+    <li>Supervision is weak and biased — implicit feedback.</li>
+  </ul>
+</section>
+
+<!-- 11 · How LTR Models Learn -->
+<section class="slide" data-sec="1 · The training loop">
+  <div class="kicker">Models</div>
+  <h1 class="t">How LTR models learn</h1><div class="rule"></div>
+  <div class="lead">Training an LTR model is a closed-loop iterative process.</div>
+  <div class="tree" style="width:min(720px,92vw);margin:.3em auto">
+    <svg viewBox="0 0 660 250" role="img" aria-label="LTR training loop: feature extraction to ranker to ranked list, with ranking-loss feedback">
+      <text x="140" y="24" text-anchor="middle" style="fill:var(--muted);font:12px var(--mono)">BM25, BERT, TF-IDF, …</text>
+      <g class="nd"><rect x="40" y="36" width="140" height="56" rx="9"/><text class="tok" x="110" y="60" text-anchor="middle">Feature</text><text class="tok" x="110" y="80" text-anchor="middle">Extraction</text></g>
+      <g class="nd on"><rect x="260" y="36" width="140" height="56" rx="9"/><text class="tok" x="330" y="60" text-anchor="middle">Learned Ranker</text><text class="tok" x="330" y="80" text-anchor="middle">f(x)</text></g>
+      <g class="nd win"><rect x="480" y="36" width="140" height="56" rx="9"/><text class="tok" x="550" y="60" text-anchor="middle">Ranked</text><text class="tok" x="550" y="80" text-anchor="middle">List</text></g>
+      <g class="nd"><rect x="260" y="170" width="140" height="56" rx="9"/><text class="tok" x="330" y="194" text-anchor="middle">Ranking Loss</text><text class="tok" x="330" y="214" text-anchor="middle">&#8466;</text></g>
+      <path class="edge on" d="M180,64 L255,64" marker-end="url(#a6)"/>
+      <text x="217" y="56" text-anchor="middle" style="fill:var(--ink);font:italic 13px var(--serif)">x</text>
+      <path class="edge on" d="M400,64 L475,64" marker-end="url(#a6)"/>
+      <text x="437" y="56" text-anchor="middle" style="fill:var(--muted);font:12px var(--mono)">scores</text>
+      <path class="edge" d="M550,92 L550,198 L405,198" marker-end="url(#a6)"/>
+      <path class="edge" d="M260,198 L130,198 L130,92" stroke-dasharray="7 6" marker-end="url(#a6b)"/>
+      <text x="150" y="150" style="fill:var(--muted);font:italic 13px var(--serif)">&#8711;&#952; &#8466;</text>
+      <defs>
+        <marker id="a6" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--muted)"/></marker>
+        <marker id="a6b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--muted)"/></marker>
+      </defs>
+    </svg>
+  </div>
+  <ul class="pts">
+    <li><b>Loss</b> (<span class="tex" data-tex="\mathcal{L}"></span>) measures the "badness" of the current ranked list.</li>
+    <li><b>Gradient</b> (<span class="tex" data-tex="\nabla_\theta \mathcal{L}"></span>) tells us how to nudge <span class="tex" data-tex="\theta"></span> to improve the metric.</li>
+  </ul>
+</section>
+
+<!-- 12 · Roadmap · Evaluation Metrics -->
+<section class="slide" data-sec="2 · Evaluation">
+  <div class="kicker">Roadmap</div>
+  <h1 class="t">Roadmap</h1><div class="rule"></div>
+  <ul class="pts">
+    <li>1 · Motivation: Relevance Is Not King</li>
+    <li><b style="color:var(--gold)">2 · Evaluation Metrics — What Are We Optimising?</b> ← we are here</li>
+    <li>3 · Pointwise Approaches</li>
+    <li>4 · Pairwise Approaches</li>
+    <li>5 · Listwise Approaches</li>
+    <li>6 · Summary: Choosing Your Paradigm</li>
+  </ul>
+</section>
+
+<!-- 13 · Section divider · Evaluation Metrics -->
+<section class="slide divider" data-sec="2 · Evaluation">
+  <div class="dnum">Section 2</div>
+  <h1>Evaluation Metrics — What Are We Optimising?</h1>
+</section>
+
+<!-- 14 · Recap: Binary Metrics -->
+<section class="slide" data-sec="2 · Binary metrics">
+  <div class="kicker">Evaluation</div>
+  <h1 class="t">Recap: binary metrics</h1><div class="rule"></div>
+  <div class="lead">Traditional metrics focus on whether a document is "relevant" or not.</div>
+  <ul class="pts">
+    <li><b>P@<span class="tex" data-tex="k"></span> / R@<span class="tex" data-tex="k"></span></b> — good for broad recall, but position-blind within top-<span class="tex" data-tex="k"></span>.</li>
+    <li><b>MRR</b> — excellent for navigational/QA tasks (cares about the first result).</li>
+    <li><b>MAP</b> — averages precision across all relevant docs; sensitive to rank.</li>
+  </ul>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">The limitation</span>
+    <p>Binary metrics ignore the <b>intensity</b> of relevance. In modern search we often have graded labels (e.g. Perfect, Good, Fair, Bad).</p>
+  </div>
+  <div class="callout xlink"><span class="lab">Link · NLP</span>
+    <p>Precision / recall, MAP and MRR are developed from scratch in <a href="/assets/teaching/nlp/">NLP · Evaluation Metrics</a> — the same machinery grades rankers here.</p>
+  </div>
+</section>
+
+<!-- 15 · NDCG: The Gold Standard for LTR -->
+<section class="slide" data-sec="2 · NDCG">
+  <div class="kicker">Evaluation</div>
+  <h1 class="t">NDCG: the gold standard for LTR</h1><div class="rule"></div>
+  <div class="lead">NDCG handles graded relevance and prioritizes top-heavy rankings.</div>
+  <ul class="pts">
+    <li><b>Grades</b> — Cumulative Gain (CG) sums relevance scores: <span class="tex" data-tex="\sum \text{rel}_i"></span>.</li>
+    <li><b>Discount</b> — DCG applies a logarithmic decay: <span class="tex" data-tex="\sum \frac{\text{rel}_i}{\log_2(i+1)}"></span>.</li>
+    <li><b>Normalization</b> — NDCG scales DCG to <span class="tex" data-tex="[0,1]"></span> relative to the ideal sort.</li>
+  </ul>
+  <div class="defbox step" style="text-align:center">
+    <span class="tex disp" data-tex="\text{NDCG@}k = \frac{\sum_{i=1}^{k} \frac{2^{\text{rel}_i}-1}{\log_2(i+1)}}{\text{IDCG@}k}"></span>
+  </div>
+</section>
+
+<!-- 16 · Worked Example: Computing NDCG@5 -->
+<section class="slide" data-sec="2 · NDCG worked example">
+  <div class="kicker">Worked example</div>
+  <h1 class="t">Worked example: computing NDCG@5</h1><div class="rule"></div>
+  <div class="lead">Let's calculate the cost of a "miss" in the top positions.</div>
+  <ul class="pts">
+    <li><b>Current:</b> grades <span class="tex" data-tex="[2, 3, 1, 0, 0]"></span> <span class="tex" data-tex="\to"></span> DCG <span class="tex" data-tex="\approx 4.39"></span>.</li>
+    <li><b>Ideal:</b> grades <span class="tex" data-tex="[3, 2, 1, 0, 0]"></span> <span class="tex" data-tex="\to"></span> DCG <span class="tex" data-tex="\approx 4.76"></span>.</li>
+    <li><b>Result:</b> <span class="tex" data-tex="\text{NDCG} = 4.39 / 4.76 \approx \mathbf{0.92}"></span>.</li>
+  </ul>
+  <div class="callout step"><span class="lab">The logarithmic effect</span>
+    <p>Moving the "3" from position 1 to 2 caused an <b>8% drop</b> in score. NDCG is extremely sensitive to errors at the very top.</p>
+  </div>
+</section>
+
+<!-- 17 · How LTR Models Learn (reprise) -->
+<section class="slide" data-sec="2 · The training loop">
+  <div class="kicker">Models</div>
+  <h1 class="t">How LTR models learn</h1><div class="rule"></div>
+  <div class="lead">Training an LTR model is a closed-loop iterative process.</div>
+  <div class="tree" style="width:min(720px,92vw);margin:.3em auto">
+    <svg viewBox="0 0 660 250" role="img" aria-label="LTR training loop">
+      <text x="140" y="24" text-anchor="middle" style="fill:var(--muted);font:12px var(--mono)">BM25, BERT, TF-IDF, …</text>
+      <g class="nd"><rect x="40" y="36" width="140" height="56" rx="9"/><text class="tok" x="110" y="60" text-anchor="middle">Feature</text><text class="tok" x="110" y="80" text-anchor="middle">Extraction</text></g>
+      <g class="nd"><rect x="260" y="36" width="140" height="56" rx="9"/><text class="tok" x="330" y="60" text-anchor="middle">Learned Ranker</text><text class="tok" x="330" y="80" text-anchor="middle">f(x)</text></g>
+      <g class="nd win"><rect x="480" y="36" width="140" height="56" rx="9"/><text class="tok" x="550" y="60" text-anchor="middle">Ranked</text><text class="tok" x="550" y="80" text-anchor="middle">List</text></g>
+      <g class="nd on"><rect x="260" y="170" width="140" height="56" rx="9"/><text class="tok" x="330" y="194" text-anchor="middle">Ranking Loss</text><text class="tok" x="330" y="214" text-anchor="middle">&#8466;</text></g>
+      <path class="edge" d="M180,64 L255,64" marker-end="url(#b6)"/>
+      <text x="217" y="56" text-anchor="middle" style="fill:var(--ink);font:italic 13px var(--serif)">x</text>
+      <path class="edge" d="M400,64 L475,64" marker-end="url(#b6)"/>
+      <text x="437" y="56" text-anchor="middle" style="fill:var(--muted);font:12px var(--mono)">scores</text>
+      <path class="edge on" d="M550,92 L550,198 L405,198" marker-end="url(#b6)"/>
+      <path class="edge" d="M260,198 L130,198 L130,92" stroke-dasharray="7 6" marker-end="url(#b6b)"/>
+      <text x="150" y="150" style="fill:var(--muted);font:italic 13px var(--serif)">&#8711;&#952; &#8466;</text>
+      <defs>
+        <marker id="b6" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--muted)"/></marker>
+        <marker id="b6b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--muted)"/></marker>
+      </defs>
+    </svg>
+  </div>
+  <ul class="pts">
+    <li><b>Loss</b> (<span class="tex" data-tex="\mathcal{L}"></span>) measures the "badness" of the current ranked list.</li>
+    <li><b>Gradient</b> (<span class="tex" data-tex="\nabla_\theta \mathcal{L}"></span>) tells us how to nudge <span class="tex" data-tex="\theta"></span> to improve the metric.</li>
+  </ul>
+</section>
+
+<!-- 18 · The Main Challenge for LTR -->
+<section class="slide" data-sec="2 · The main challenge">
+  <div class="kicker">The problem</div>
+  <h1 class="t">The main challenge for LTR</h1><div class="rule"></div>
+  <div class="lead">The sorting function (the <b>rank</b> of a document) is difficult to optimize directly.</div>
+  <p style="margin:.3em 0">Ranking metrics (NDCG, MAP, …) as functions of document scores are:</p>
+  <ul class="pts">
+    <li><b>Non-smooth</b></li>
+    <li><b>Mostly flat</b></li>
+    <li><b>Discontinuous</b></li>
+  </ul>
+  <div class="callout"><span class="lab">The derivative problem</span>
+    <p>Small score changes <span class="tex" data-tex="\Rightarrow"></span> no metric change. &nbsp; Tiny score swap <span class="tex" data-tex="\Rightarrow"></span> big metric jump.</p>
+  </div>
+  <div class="punch">Gradients of the true metric are unusable — each LTR family has its own workaround.</div>
+</section>
+
+<!-- 19 · Comparing LTR Paradigms -->
+<section class="slide" data-sec="2 · Three paradigms">
+  <div class="kicker">Paradigms</div>
+  <h1 class="t">Comparing LTR paradigms</h1><div class="rule"></div>
+  <div class="lead">The primary difference lies in the <b>unit of training</b> and the <b>loss focus</b>.</div>
+  <table style="margin:.6em auto">
+    <thead><tr><th>Paradigm</th><th>Training instance</th><th>Model learns</th></tr></thead>
+    <tbody>
+      <tr><td><b>Pointwise</b></td><td>One query-doc pair</td><td>Absolute relevance score</td></tr>
+      <tr><td><b>Pairwise</b></td><td>One ordered pair <span class="tex" data-tex="(d_i, d_j)"></span></td><td>Relative preference</td></tr>
+      <tr><td><b>Listwise</b></td><td>Full query candidate set</td><td>Quality of full ranking</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 20 · Roadmap · Pointwise -->
+<section class="slide" data-sec="3 · Pointwise">
+  <div class="kicker">Roadmap</div>
+  <h1 class="t">Roadmap</h1><div class="rule"></div>
+  <ul class="pts">
+    <li>1 · Motivation: Relevance Is Not King</li>
+    <li>2 · Evaluation Metrics — What Are We Optimising?</li>
+    <li><b style="color:var(--gold)">3 · Pointwise Approaches</b> ← we are here</li>
+    <li>4 · Pairwise Approaches</li>
+    <li>5 · Listwise Approaches</li>
+    <li>6 · Summary: Choosing Your Paradigm</li>
+  </ul>
+</section>
+
+<!-- 21 · Section divider · Pointwise -->
+<section class="slide divider" data-sec="3 · Pointwise">
+  <div class="dnum">Section 3</div>
+  <h1>Pointwise Approaches</h1>
+</section>
+
+<!-- 22 · 1. Where Do Labels Come From? -->
+<section class="slide" data-sec="3 · Labels">
+  <div class="kicker">Data</div>
+  <h1 class="t">1. Where do labels come from?</h1><div class="rule"></div>
+  <div class="lead">To train a model, we need target labels <span class="tex" data-tex="y"></span> for query-document pairs.</div>
+  <ul class="pts">
+    <li><b>Explicit ratings</b> — human judges grade relevance (e.g. 0 = Bad to 4 = Perfect). Expensive but high quality.</li>
+    <li class="step"><b>Implicit feedback</b> — user behavior parsed from logs:
+      <ul class="pts" style="margin:.2em 0 0">
+        <li><b>Clicks</b> — did the user click? (binary)</li>
+        <li><b>Dwell time</b> — how long did they stay?</li>
+        <li><b>Skips</b> — did they scroll past it?</li>
+      </ul>
+    </li>
+  </ul>
+</section>
+
+<!-- 23 · 2. The Training Table -->
+<section class="slide" data-sec="3 · Training table">
+  <div class="kicker">Data</div>
+  <h1 class="t">2. The training table</h1><div class="rule"></div>
+  <div class="lead">We flatten the data into a standard machine learning dataset.</div>
+  <p style="margin:.2em 0">Each row is an isolated instance: a query <span class="tex" data-tex="q"></span>, a document <span class="tex" data-tex="d"></span>, their extracted features <span class="tex" data-tex="\mathbf{x}"></span>, and the target label <span class="tex" data-tex="y"></span>.</p>
+  <table style="margin:.5em auto;font-size:clamp(.92rem,1.5vw,1.2rem)">
+    <thead><tr><th>Query ID</th><th>Doc ID</th><th>BM25 (<span class="tex" data-tex="x_1"></span>)</th><th>PageRank (<span class="tex" data-tex="x_2"></span>)</th><th>…</th><th>Label (<span class="tex" data-tex="y"></span>)</th></tr></thead>
+    <tbody>
+      <tr class="ck"><td><span class="tex" data-tex="q_1"></span></td><td><span class="tex" data-tex="d_A"></span></td><td class="num">12.4</td><td class="num">0.85</td><td>…</td><td><b class="ck">1 (Click)</b></td></tr>
+      <tr class="cx"><td><span class="tex" data-tex="q_1"></span></td><td><span class="tex" data-tex="d_B"></span></td><td class="num">8.1</td><td class="num">0.92</td><td>…</td><td><b class="cx">0 (Skip)</b></td></tr>
+      <tr class="ck"><td><span class="tex" data-tex="q_1"></span></td><td><span class="tex" data-tex="d_C"></span></td><td class="num">15.2</td><td class="num">0.12</td><td>…</td><td><b class="ck">1 (Click)</b></td></tr>
+      <tr class="cx"><td><span class="tex" data-tex="q_2"></span></td><td><span class="tex" data-tex="d_X"></span></td><td class="num">5.5</td><td class="num">0.44</td><td>…</td><td><b class="cx">0 (Skip)</b></td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab">Key insight</span>
+    <p>The model sees rows <b>independently</b>. It does not know that <span class="tex" data-tex="d_A, d_B, d_C"></span> belong to the same query <span class="tex" data-tex="q_1"></span> during the forward pass.</p>
+  </div>
+</section>
+
+<!-- 24 · Which Model do we use? -->
+<section class="slide" data-sec="3 · Which model?">
+  <div class="kicker">Models</div>
+  <h1 class="t">Which model do we use?</h1><div class="rule"></div>
+  <div class="lead">Training an LTR model is a closed-loop iterative process.</div>
+  <div class="tree" style="width:min(720px,92vw);margin:.3em auto">
+    <svg viewBox="0 0 660 250" role="img" aria-label="LTR training loop, ranker highlighted">
+      <text x="140" y="24" text-anchor="middle" style="fill:var(--muted);font:12px var(--mono)">BM25, BERT, TF-IDF, …</text>
+      <g class="nd"><rect x="40" y="36" width="140" height="56" rx="9"/><text class="tok" x="110" y="60" text-anchor="middle">Feature</text><text class="tok" x="110" y="80" text-anchor="middle">Extraction</text></g>
+      <g class="nd win"><rect x="260" y="36" width="140" height="56" rx="9"/><text class="tok" x="330" y="60" text-anchor="middle">Learned Ranker</text><text class="tok" x="330" y="80" text-anchor="middle">f(x)</text></g>
+      <g class="nd"><rect x="480" y="36" width="140" height="56" rx="9"/><text class="tok" x="550" y="60" text-anchor="middle">Ranked</text><text class="tok" x="550" y="80" text-anchor="middle">List</text></g>
+      <g class="nd"><rect x="260" y="170" width="140" height="56" rx="9"/><text class="tok" x="330" y="194" text-anchor="middle">Ranking Loss</text><text class="tok" x="330" y="214" text-anchor="middle">&#8466;</text></g>
+      <path class="edge" d="M180,64 L255,64" marker-end="url(#c6)"/>
+      <text x="217" y="56" text-anchor="middle" style="fill:var(--ink);font:italic 13px var(--serif)">x</text>
+      <path class="edge" d="M400,64 L475,64" marker-end="url(#c6)"/>
+      <text x="437" y="56" text-anchor="middle" style="fill:var(--muted);font:12px var(--mono)">scores</text>
+      <path class="edge" d="M550,92 L550,198 L405,198" marker-end="url(#c6)"/>
+      <path class="edge" d="M260,198 L130,198 L130,92" stroke-dasharray="7 6" marker-end="url(#c6b)"/>
+      <text x="150" y="150" style="fill:var(--muted);font:italic 13px var(--serif)">&#8711;&#952; &#8466;</text>
+      <defs>
+        <marker id="c6" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--muted)"/></marker>
+        <marker id="c6b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--muted)"/></marker>
+      </defs>
+    </svg>
+  </div>
+  <ul class="pts">
+    <li><b>Loss</b> (<span class="tex" data-tex="\mathcal{L}"></span>) measures the "badness" of the current ranked list.</li>
+    <li><b>Gradient</b> (<span class="tex" data-tex="\nabla_\theta \mathcal{L}"></span>) tells us how to nudge <span class="tex" data-tex="\theta"></span> to improve the metric.</li>
+  </ul>
+</section>
+
+<!-- 25 · 3. Mapping Features to a Score -->
+<section class="slide" data-sec="3 · Score function">
+  <div class="kicker">Models</div>
+  <h1 class="t">3. Mapping features to a score</h1><div class="rule"></div>
+  <div class="lead">A pointwise model <span class="tex" data-tex="f(\mathbf{x})"></span> maps the feature vector to a predicted score <span class="tex" data-tex="\hat{y}"></span>.</div>
+  <div class="dcols" style="align-items:center;gap:2.4em">
+    <ul class="pts" style="margin:0">
+      <li><b>Linear model</b> — <span class="tex" data-tex="\hat{y} = \mathbf{w}^\top \mathbf{x} + b"></span>. Fast, but assumes linear relationships.</li>
+      <li><b>Neural network</b> — <span class="tex" data-tex="\hat{y} = \text{MLP}(\mathbf{x})"></span>. Captures complex feature interactions.</li>
+      <li><b>Tree ensemble</b> — <span class="tex" data-tex="\hat{y} = \sum \text{Tree}(\mathbf{x})"></span>. Handles heterogeneous features well.</li>
+    </ul>
+    <div class="tree" style="width:min(340px,42vw)">
+      <svg viewBox="0 0 360 250" role="img" aria-label="decision tree in a gradient-boosted ensemble">
+        <path class="edge" d="M180,46 L95,108"/><path class="edge" d="M180,46 L265,108"/>
+        <path class="edge" d="M95,140 L50,202"/><path class="edge" d="M95,140 L140,202"/>
+        <g class="nd on"><rect x="120" y="16" width="120" height="34" rx="8"/><text class="tok" x="180" y="38" text-anchor="middle">BM25 &gt; 10 ?</text></g>
+        <g class="nd"><rect x="35" y="110" width="120" height="34" rx="8"/><text class="tok" x="95" y="132" text-anchor="middle">PR &gt; 0.5 ?</text></g>
+        <g class="nd win"><rect x="210" y="110" width="110" height="34" rx="8"/><text class="tok" x="265" y="132" text-anchor="middle">+2.1</text></g>
+        <g class="nd win"><rect x="0" y="204" width="100" height="34" rx="8"/><text class="tok" x="50" y="226" text-anchor="middle">+0.4</text></g>
+        <g class="nd win"><rect x="110" y="204" width="100" height="34" rx="8"/><text class="tok" x="160" y="226" text-anchor="middle">+1.3</text></g>
+      </svg>
+      <div class="fnote" style="color:var(--muted);font-style:italic;font-size:.85rem;text-align:center;margin-top:.3em">one tree in a GBDT ensemble — leaves hold additive score contributions</div>
+    </div>
+  </div>
+</section>
+
+<!-- 26 · Which Loss do we use? -->
+<section class="slide" data-sec="3 · Which loss?">
+  <div class="kicker">Models</div>
+  <h1 class="t">Which loss do we use?</h1><div class="rule"></div>
+  <div class="lead">Training an LTR model is a closed-loop iterative process.</div>
+  <div class="tree" style="width:min(720px,92vw);margin:.3em auto">
+    <svg viewBox="0 0 660 250" role="img" aria-label="LTR training loop, loss highlighted">
+      <text x="140" y="24" text-anchor="middle" style="fill:var(--muted);font:12px var(--mono)">BM25, BERT, TF-IDF, …</text>
+      <g class="nd"><rect x="40" y="36" width="140" height="56" rx="9"/><text class="tok" x="110" y="60" text-anchor="middle">Feature</text><text class="tok" x="110" y="80" text-anchor="middle">Extraction</text></g>
+      <g class="nd"><rect x="260" y="36" width="140" height="56" rx="9"/><text class="tok" x="330" y="60" text-anchor="middle">Learned Ranker</text><text class="tok" x="330" y="80" text-anchor="middle">f(x)</text></g>
+      <g class="nd"><rect x="480" y="36" width="140" height="56" rx="9"/><text class="tok" x="550" y="60" text-anchor="middle">Ranked</text><text class="tok" x="550" y="80" text-anchor="middle">List</text></g>
+      <g class="nd win"><rect x="260" y="170" width="140" height="56" rx="9"/><text class="tok" x="330" y="194" text-anchor="middle">Ranking Loss</text><text class="tok" x="330" y="214" text-anchor="middle">&#8466;</text></g>
+      <path class="edge" d="M180,64 L255,64" marker-end="url(#d6)"/>
+      <text x="217" y="56" text-anchor="middle" style="fill:var(--ink);font:italic 13px var(--serif)">x</text>
+      <path class="edge" d="M400,64 L475,64" marker-end="url(#d6)"/>
+      <text x="437" y="56" text-anchor="middle" style="fill:var(--muted);font:12px var(--mono)">scores</text>
+      <path class="edge" d="M550,92 L550,198 L405,198" marker-end="url(#d6)"/>
+      <path class="edge on" d="M260,198 L130,198 L130,92" stroke-dasharray="7 6" marker-end="url(#d6b)"/>
+      <text x="150" y="150" style="fill:var(--accent);font:italic 13px var(--serif)">&#8711;&#952; &#8466;</text>
+      <defs>
+        <marker id="d6" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--muted)"/></marker>
+        <marker id="d6b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--accent)"/></marker>
+      </defs>
+    </svg>
+  </div>
+  <ul class="pts">
+    <li><b>Loss</b> (<span class="tex" data-tex="\mathcal{L}"></span>) measures the "badness" of the current ranked list.</li>
+    <li><b>Gradient</b> (<span class="tex" data-tex="\nabla_\theta \mathcal{L}"></span>) tells us how to nudge <span class="tex" data-tex="\theta"></span> to improve the metric.</li>
+  </ul>
+</section>
+
+<!-- 27 · 4. The Pointwise Loss per Example -->
+<section class="slide" data-sec="3 · Pointwise loss">
+  <div class="kicker">Models</div>
+  <h1 class="t">4. The pointwise loss per example</h1><div class="rule"></div>
+  <div class="lead">We train the model to minimize the error between prediction <span class="tex" data-tex="\hat{y}"></span> and label <span class="tex" data-tex="y"></span>.</div>
+  <ul class="pts">
+    <li><b>Regression</b> (e.g. MSE): <span class="tex" data-tex="\mathcal{L} = (y - \hat{y})^2"></span></li>
+    <li class="step"><b>Classification</b> (e.g. BCE): <span class="tex" data-tex="\mathcal{L} = -y \log(\hat{y}) - (1-y)\log(1-\hat{y})"></span></li>
+  </ul>
+  <div class="defbox step"><span class="lab">What is it actually doing?</span>
+    For <span class="tex" data-tex="q_1, d_A"></span>, the loss penalizes the model if <span class="tex" data-tex="\hat{y}"></span> is far from <span class="tex" data-tex="1"></span>. It updates the weights <span class="tex" data-tex="\theta"></span> to make <span class="tex" data-tex="\hat{y}"></span> closer to <span class="tex" data-tex="1"></span> <b>in isolation</b>.</div>
+</section>
+
+<!-- 28 · Limitation of Pointwise Methods -->
+<section class="slide" data-sec="3 · Pointwise limitation">
+  <div class="kicker">Weakness</div>
+  <h1 class="t">Limitation of pointwise methods</h1><div class="rule"></div>
+  <div class="lead">Pointwise losses do not directly optimize ranking quality. A lower loss does <b>not</b> mean a better ranking!</div>
+  <div class="cols">
+    <div class="col"><h4>Model A</h4>
+      <table style="margin:.2em auto;font-size:clamp(.9rem,1.5vw,1.2rem)">
+        <thead><tr><th>Rel.</th><th>Score</th><th>Rank</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td class="num">0.6</td><td class="num">1</td></tr>
+          <tr><td>0</td><td class="num">0.5</td><td class="num">2</td></tr>
+          <tr><td>0</td><td class="num">0.5</td><td class="num">3</td></tr>
+          <tr><td>0</td><td class="num">0.5</td><td class="num">4</td></tr>
+          <tr><td>0</td><td class="num">0.5</td><td class="num">5</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="col"><h4 style="color:var(--wrong)">Model B</h4>
+      <table style="margin:.2em auto;font-size:clamp(.9rem,1.5vw,1.2rem)">
+        <thead><tr><th>Rel.</th><th>Score</th><th>Rank</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td class="num">0.1</td><td class="num">5</td></tr>
+          <tr><td>0</td><td class="num">0.2</td><td class="num">1</td></tr>
+          <tr><td>0</td><td class="num">0.2</td><td class="num">2</td></tr>
+          <tr><td>0</td><td class="num">0.2</td><td class="num">3</td></tr>
+          <tr><td>0</td><td class="num">0.2</td><td class="num">4</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="punch step"><b style="color:var(--wrong)">Mismatch:</b> ranking is about the <b>relative order</b> of documents, not fitting a curve.</div>
+</section>
+
+<!-- 29 · Pointwise in Disguise: Standard Cross-Encoders -->
+<section class="slide" data-sec="3 · Cross-encoders">
+  <div class="kicker">Re-ranking</div>
+  <h1 class="t">Pointwise in disguise: standard cross-encoders</h1><div class="rule"></div>
+  <div class="lead">Recall monoBERT from Lecture 4 is technically a <b>pointwise</b> ranker.</div>
+  <ul class="pts">
+    <li><b>Input</b> — joint query-document sequence <span class="mono">[CLS] Q [SEP] D</span>.</li>
+    <li><b>Loss</b> — Binary Cross-Entropy on the <span class="mono">[CLS]</span> representation.</li>
+    <li><b>Success</b> — works well because BERT captures deep semantics, <b>not</b> because the loss is optimal for ranking.</li>
+  </ul>
+  <div class="callout step"><span class="lab">The capacity paradox</span>
+    <p>With enough data and model capacity (like LLMs), simplistic pointwise losses often reach surprisingly high performance.</p>
+  </div>
+  <div class="callout xlink"><span class="lab">Link · IR</span>
+    <p>The cross-encoder / monoBERT architecture and its BCE training are covered in <a href="../05_dense_retrieval/index.html">Dense Retrieval &amp; Re-ranking</a>; the Transformer encoder underneath is <a href="/assets/teaching/nlp/">NLP · Attention &amp; the Transformer</a>.</p>
+  </div>
+</section>
+
+<!-- 30 · Roadmap · Pairwise -->
+<section class="slide" data-sec="4 · Pairwise">
+  <div class="kicker">Roadmap</div>
+  <h1 class="t">Roadmap</h1><div class="rule"></div>
+  <ul class="pts">
+    <li>1 · Motivation: Relevance Is Not King</li>
+    <li>2 · Evaluation Metrics — What Are We Optimising?</li>
+    <li>3 · Pointwise Approaches</li>
+    <li><b style="color:var(--gold)">4 · Pairwise Approaches</b> ← we are here</li>
+    <li>5 · Listwise Approaches</li>
+    <li>6 · Summary: Choosing Your Paradigm</li>
+  </ul>
+</section>
+
+<!-- 31 · Section divider · Pairwise -->
+<section class="slide divider" data-sec="4 · Pairwise">
+  <div class="dnum">Section 4</div>
+  <h1>Pairwise Approaches</h1>
+</section>
+
+<!-- 32 · Pairwise: Relative Preferences -->
+<section class="slide" data-sec="4 · Relative preferences">
+  <div class="kicker">Paradigms</div>
+  <h1 class="t">Pairwise: relative preferences</h1><div class="rule"></div>
+  <div class="lead">Instead of absolute scores, we learn which document is "better" in a pair.</div>
+  <ul class="pts">
+    <li><b>Intuition</b> — for each pair <span class="tex" data-tex="(d_i, d_j)"></span>, if <span class="tex" data-tex="y_i > y_j"></span> the model should score <span class="tex" data-tex="s_i > s_j"></span>.</li>
+    <li><b>Strength</b> — transforms ranking into binary classification of pairs.</li>
+    <li><b>Feedback</b> — errors are symmetric: push one up, the other down.</li>
+  </ul>
+  <div class="tree step" style="width:min(520px,80vw);margin:.2em auto">
+    <svg viewBox="0 0 520 190" role="img" aria-label="pairwise concept: d_i should rank above d_j">
+      <g class="nd win"><rect x="40" y="20" width="130" height="50" rx="9"/><text class="tok" x="105" y="42" text-anchor="middle">d&#7522; (rel=3)</text></g>
+      <g class="nd"><rect x="350" y="20" width="130" height="50" rx="9"/><text class="tok" x="415" y="42" text-anchor="middle">d&#11388; (rel=1)</text></g>
+      <path class="edge on" d="M170,45 L345,45" marker-end="url(#pw)"/>
+      <text x="257" y="34" text-anchor="middle" style="fill:var(--accent);font:13px var(--serif)">should rank higher</text>
+      <g class="nd"><rect x="150" y="120" width="220" height="50" rx="9"/><text class="tok" x="260" y="150" text-anchor="middle">f(x&#7522;) &gt; f(x&#11388;) ?</text></g>
+      <path class="edge" d="M105,70 L105,145 L148,145" stroke-dasharray="6 5"/>
+      <path class="edge" d="M415,70 L415,145 L372,145" stroke-dasharray="6 5"/>
+      <defs><marker id="pw" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--accent)"/></marker></defs>
+    </svg>
+    <div class="fnote" style="color:var(--muted);font-style:italic;font-size:.85rem;text-align:center">Goal: maximize agreement with labels</div>
+  </div>
+</section>
+
+<!-- 33 · RankNet: Learning from Pairs -->
+<section class="slide" data-sec="4 · RankNet">
+  <div class="kicker">Models</div>
+  <h1 class="t">RankNet: learning from pairs</h1><div class="rule"></div>
+  <div class="lead">Pairwise loss minimizes the average number of pair-inversions in rankings.</div>
+  <p style="margin:.2em 0">For all pairs where <span class="tex" data-tex="y_i > y_j"></span>:</p>
+  <div style="text-align:center"><span class="tex disp" data-tex="\mathcal{L}_{pair} = \sum_{y_i > y_j} \phi(s_i - s_j)"></span></div>
+  <p style="margin:.2em 0"><b style="color:var(--cool)">RankNet</b> is the most prominent pairwise method:</p>
+  <div style="text-align:center"><span class="tex disp" data-tex="\mathcal{L}_{RankNet} = \sum_{y_i > y_j} \log(1 + e^{-(s_i - s_j)})"></span></div>
+  <div class="fnote" style="color:var(--muted);font-style:italic;font-size:.9rem;text-align:center;margin-top:.6em">Burges, C. et al. Learning to rank using gradient descent. ICML 2005.</div>
+</section>
+
+<!-- 34 · Limitation of Pairwise Methods -->
+<section class="slide" data-sec="4 · Pairwise limitation">
+  <div class="kicker">Weakness</div>
+  <h1 class="t">Limitation of pairwise methods</h1><div class="rule"></div>
+  <div class="lead">We minimize incorrect inversions — but not every pair is equally important.</div>
+  <div class="cols">
+    <div class="col"><h4>Ranking 1</h4>
+      <table style="margin:.2em auto;font-size:clamp(.9rem,1.5vw,1.2rem)">
+        <thead><tr><th>Rel.</th><th>Score</th><th>Rank</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td class="num">0.6</td><td class="num">1</td></tr>
+          <tr><td>0</td><td class="num">0.2</td><td class="num">4</td></tr>
+          <tr><td>1</td><td class="num">0.1</td><td class="num">5</td></tr>
+          <tr><td>0</td><td class="num">0.4</td><td class="num">3</td></tr>
+          <tr><td>0</td><td class="num">0.8</td><td class="num">2</td></tr>
+        </tbody>
+      </table>
+      <div style="text-align:center"><b>Pairs correct: 9</b></div>
+    </div>
+    <div class="col"><h4 style="color:var(--wrong)">Ranking 2</h4>
+      <table style="margin:.2em auto;font-size:clamp(.9rem,1.5vw,1.2rem)">
+        <thead><tr><th>Rel.</th><th>Score</th><th>Rank</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td class="num">0.8</td><td class="num">1</td></tr>
+          <tr><td>0</td><td class="num">0.6</td><td class="num">2</td></tr>
+          <tr><td>1</td><td class="num">0.4</td><td class="num">3</td></tr>
+          <tr><td>0</td><td class="num">0.2</td><td class="num">4</td></tr>
+          <tr><td>1</td><td class="num">0.1</td><td class="num">5</td></tr>
+        </tbody>
+      </table>
+      <div style="text-align:center"><b>Pairs correct: 10</b></div>
+    </div>
+  </div>
+  <div class="punch step"><b style="color:var(--wrong)">Mismatch:</b> getting the <b>top</b> documents right matters far more than the bottom. Pairwise treats all pairs equally.</div>
+</section>
+
+<!-- 35 · Worked Example: RankNet Misstep -->
+<section class="slide" data-sec="4 · RankNet misstep">
+  <div class="kicker">Worked example</div>
+  <h1 class="t">Worked example: RankNet misstep</h1><div class="rule"></div>
+  <div class="lead">A Blog (rel=1) is scored at 2.5, while a Tier-1 list (rel=3) is at 2.1.</div>
+  <ul class="pts">
+    <li><b>Conflict</b> — <span class="tex" data-tex="P(\text{Tier-1} \succ \text{Blog}) \approx 0.40"></span> (model is wrong).</li>
+    <li><b>Gradient</b> — pushes Tier-1 score up (<span class="tex" data-tex="+0.60"></span>) and Blog down (<span class="tex" data-tex="-0.60"></span>).</li>
+    <li><b>Observation</b> — RankNet weights all swaps equally, regardless of position.</li>
+  </ul>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">The position blindness</span>
+    <p>Swapping docs at positions 1–2 should be "more important" than positions 99–100. RankNet's loss doesn't know about positions.</p>
+  </div>
+</section>
+
+<!-- 36 · RankSVM: Margin-Based Ranking -->
+<section class="slide" data-sec="4 · RankSVM">
+  <div class="kicker">Models</div>
+  <h1 class="t">RankSVM: margin-based ranking</h1><div class="rule"></div>
+  <div class="lead">Historical significance: first to use implicit feedback (clicks) for LTR.</div>
+  <ul class="pts">
+    <li><b>Margin</b> — force <span class="tex" data-tex="\mathbf{w}^\top (\mathbf{x}_i - \mathbf{x}_j) \geq 1"></span> for correctly ordered pairs.</li>
+    <li><b>Feed</b> — users clicking result <span class="tex" data-tex="i"></span> after skipping <span class="tex" data-tex="j"></span> <span class="tex" data-tex="\implies d_i \succ d_j"></span>.</li>
+    <li><b>Legacy</b> — solid max-margin theory, but less scalable than boosting.</li>
+  </ul>
+  <div class="callout"><span class="lab">Key contribution</span>
+    <p>Joachims (2002) showed that even noisy implicit signals (clicks) can train a competitive ranker when framed as a pairwise problem.</p>
+  </div>
+</section>
+
+<!-- 37 · Roadmap · Listwise -->
+<section class="slide" data-sec="5 · Listwise">
+  <div class="kicker">Roadmap</div>
+  <h1 class="t">Roadmap</h1><div class="rule"></div>
+  <ul class="pts">
+    <li>1 · Motivation: Relevance Is Not King</li>
+    <li>2 · Evaluation Metrics — What Are We Optimising?</li>
+    <li>3 · Pointwise Approaches</li>
+    <li>4 · Pairwise Approaches</li>
+    <li><b style="color:var(--gold)">5 · Listwise Approaches</b> ← we are here</li>
+    <li>6 · Summary: Choosing Your Paradigm</li>
+  </ul>
+</section>
+
+<!-- 38 · Section divider · Listwise -->
+<section class="slide divider" data-sec="5 · Listwise">
+  <div class="dnum">Section 5</div>
+  <h1>Listwise Approaches</h1>
+</section>
+
+<!-- 39 · Listwise: Learning from the Whole List -->
+<section class="slide" data-sec="5 · Whole list">
+  <div class="kicker">Paradigms</div>
+  <h1 class="t">Listwise: learning from the whole list</h1><div class="rule"></div>
+  <div class="lead">Listwise models treat the entire set of documents for a query as a single training unit.</div>
+  <ul class="pts">
+    <li><b>Philosophy</b> — don't look at doc pairs in isolation; look at the <i>permutation</i>.</li>
+    <li><b>Unit</b> — the forward pass and loss are computed over all candidates simultaneously.</li>
+    <li><b>Structure</b> — training data is explicitly grouped by query.</li>
+  </ul>
+  <div class="tree step" style="width:min(540px,82vw);margin:.2em auto">
+    <svg viewBox="0 0 540 190" role="img" aria-label="listwise concept: permutation feeds a listwise loss">
+      <g class="nd win"><rect x="30" y="20" width="160" height="52" rx="9"/><text class="tok" x="110" y="42" text-anchor="middle">Permutation</text><text class="tok" x="110" y="62" text-anchor="middle">&#960; &#8712; S&#8345;</text></g>
+      <g class="nd"><rect x="350" y="20" width="160" height="52" rx="9"/><text class="tok" x="430" y="42" text-anchor="middle">Listwise Loss</text><text class="tok" x="430" y="62" text-anchor="middle">P(&#960;&#7504; | s)</text></g>
+      <path class="edge on" d="M190,46 L345,46" marker-end="url(#lw)"/>
+      <text x="267" y="36" text-anchor="middle" style="fill:var(--accent);font:13px var(--serif)">calculate</text>
+      <g class="nd"><rect x="170" y="128" width="200" height="44" rx="9"/><text class="tok" x="270" y="155" text-anchor="middle">Score all docs jointly</text></g>
+      <path class="edge" d="M240,128 L150,90 L130,72" stroke-dasharray="6 5"/>
+      <path class="edge" d="M300,128 L400,90 L420,72" stroke-dasharray="6 5"/>
+      <defs><marker id="lw" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--accent)"/></marker></defs>
+    </svg>
+    <div class="fnote" style="color:var(--muted);font-style:italic;font-size:.85rem;text-align:center">Goal: minimize distance between predicted and ideal permutations</div>
+  </div>
+</section>
+
+<!-- 40 · 2. The Training Table (listwise contrast) -->
+<section class="slide" data-sec="5 · Flat training table">
+  <div class="kicker">Data</div>
+  <h1 class="t">2. The training table</h1><div class="rule"></div>
+  <div class="lead">We flatten the data into a standard machine learning dataset.</div>
+  <p style="margin:.2em 0">Each row is an isolated instance: a query <span class="tex" data-tex="q"></span>, a document <span class="tex" data-tex="d"></span>, their extracted features <span class="tex" data-tex="\mathbf{x}"></span>, and the target label <span class="tex" data-tex="y"></span>.</p>
+  <table style="margin:.5em auto;font-size:clamp(.92rem,1.5vw,1.2rem)">
+    <thead><tr><th>Query ID</th><th>Doc ID</th><th>BM25 (<span class="tex" data-tex="x_1"></span>)</th><th>PageRank (<span class="tex" data-tex="x_2"></span>)</th><th>…</th><th>Label (<span class="tex" data-tex="y"></span>)</th></tr></thead>
+    <tbody>
+      <tr class="ck"><td><span class="tex" data-tex="q_1"></span></td><td><span class="tex" data-tex="d_A"></span></td><td class="num">12.4</td><td class="num">0.85</td><td>…</td><td><b class="ck">1 (Click)</b></td></tr>
+      <tr class="cx"><td><span class="tex" data-tex="q_1"></span></td><td><span class="tex" data-tex="d_B"></span></td><td class="num">8.1</td><td class="num">0.92</td><td>…</td><td><b class="cx">0 (Skip)</b></td></tr>
+      <tr class="ck"><td><span class="tex" data-tex="q_1"></span></td><td><span class="tex" data-tex="d_C"></span></td><td class="num">15.2</td><td class="num">0.12</td><td>…</td><td><b class="ck">1 (Click)</b></td></tr>
+      <tr class="cx"><td><span class="tex" data-tex="q_2"></span></td><td><span class="tex" data-tex="d_X"></span></td><td class="num">5.5</td><td class="num">0.44</td><td>…</td><td><b class="cx">0 (Skip)</b></td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><span class="lab">Key insight</span>
+    <p>The flat table sees rows <b>independently</b> — it does not know <span class="tex" data-tex="d_A, d_B, d_C"></span> share query <span class="tex" data-tex="q_1"></span>. Listwise training must restore that grouping.</p>
+  </div>
+</section>
+
+<!-- 41 · Training Data for Listwise Ranking -->
+<section class="slide" data-sec="5 · Grouped data">
+  <div class="kicker">Data</div>
+  <h1 class="t">Training data for listwise ranking</h1><div class="rule"></div>
+  <div class="lead">Unlike pointwise rows, listwise data preserves the query-level grouping.</div>
+  <p style="margin:.2em 0">For one query <span class="tex" data-tex="q"></span>, we process the candidates as a set:</p>
+  <div style="text-align:center"><span class="tex disp" data-tex="\{ (d_1, \mathbf{x}_1, y_1), (d_2, \mathbf{x}_2, y_2), \dots, (d_n, \mathbf{x}_n, y_n) \}"></span></div>
+  <ul class="pts">
+    <li>① <b>Scoring</b> — model computes scores <span class="tex" data-tex="s_i = f_\theta(\mathbf{x}_i)"></span> for all <span class="tex" data-tex="d_i"></span>.</li>
+    <li>② <b>Grouping</b> — scores are gathered into a vector <span class="tex" data-tex="\mathbf{s}_q"></span>.</li>
+    <li>③ <b>Loss</b> — a single loss <span class="tex" data-tex="\mathcal{L}(\mathbf{s}_q, \mathbf{y}_q)"></span> is calculated over the entire group.</li>
+  </ul>
+  <div class="punch">This lets the model "see" the competition between documents.</div>
+</section>
+
+<!-- 42 · ListNet: Matching Probability Distributions -->
+<section class="slide" data-sec="5 · ListNet">
+  <div class="kicker">Models</div>
+  <h1 class="t">ListNet: matching probability distributions</h1><div class="rule"></div>
+  <div class="lead">ListNet converts scores into a probability distribution and matches it to the target.</div>
+  <p style="margin:.2em 0"><b>1 · Soft-max distribution</b> — convert scores <span class="tex" data-tex="s_i"></span> and labels <span class="tex" data-tex="y_i"></span> into probabilities:</p>
+  <div style="text-align:center"><span class="tex disp" data-tex="P_s(d_i) = \frac{e^{s_i}}{\sum_j e^{s_j}}, \qquad P_y(d_i) = \frac{e^{y_i}}{\sum_j e^{y_j}}"></span></div>
+  <p style="margin:.2em 0"><b>2 · Cross-entropy loss</b> — minimize the divergence between prediction and target:</p>
+  <div style="text-align:center"><span class="tex disp" data-tex="\mathcal{L} = -\sum_i P_y(d_i) \log P_s(d_i)"></span></div>
+  <ul class="pts">
+    <li>Focuses on matching the "Top-1" probability distribution.</li>
+    <li>Fully differentiable; easy to train with standard SGD/Adam.</li>
+  </ul>
+  <div class="callout xlink"><span class="lab">Link · NLP</span>
+    <p>This softmax-plus-cross-entropy is exactly the <a href="/assets/teaching/nlp/">softmax &amp; cross-entropy</a> objective; the ranking metrics it stands in for live in <a href="/assets/teaching/nlp/">NLP · Evaluation Metrics</a>.</p>
+  </div>
+</section>
+
+<!-- 43 · Roadmap · Summary -->
+<section class="slide" data-sec="6 · Summary">
+  <div class="kicker">Roadmap</div>
+  <h1 class="t">Roadmap</h1><div class="rule"></div>
+  <ul class="pts">
+    <li>1 · Motivation: Relevance Is Not King</li>
+    <li>2 · Evaluation Metrics — What Are We Optimising?</li>
+    <li>3 · Pointwise Approaches</li>
+    <li>4 · Pairwise Approaches</li>
+    <li>5 · Listwise Approaches</li>
+    <li><b style="color:var(--gold)">6 · Summary: Choosing Your Paradigm</b> ← we are here</li>
+  </ul>
+</section>
+
+<!-- 44 · Section divider · Summary -->
+<section class="slide divider" data-sec="6 · Summary">
+  <div class="dnum">Section 6</div>
+  <h1>Summary: Choosing Your Paradigm</h1>
+</section>
+
+<!-- 45 · Summary: Choosing Your Paradigm -->
+<section class="slide" data-sec="6 · Choosing your paradigm">
+  <div class="kicker">Summary</div>
+  <h1 class="t">Summary: choosing your paradigm</h1><div class="rule"></div>
+  <div class="lead">Choose the paradigm that matches your data and model architecture.</div>
+  <ul class="pts">
+    <li><b>Pointwise</b> — simplest training, scalable, but weak ranking alignment.</li>
+    <li><b>Pairwise</b> — models relative preferences; better for order than pointwise.</li>
+    <li><b>Listwise</b> — aligns training with query-level ranking behavior.</li>
+    <li><b>LambdaMART</b> — the most important practical metric-aware method in industry (GBDT + <span class="tex" data-tex="|\Delta\text{NDCG}|"></span>-weighted swaps).</li>
+    <li><b>Neural listwise</b> — best when learning representations jointly from text.</li>
+  </ul>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">The recall ceiling</span>
+    <p>A perfect re-ranker cannot fix what the first stage missed. LTR is most effective when the retrieval stage has high recall.</p>
+  </div>
+  <div class="callout xlink"><span class="lab">Link · IR</span>
+    <p>That first-stage recall comes from <a href="../05_dense_retrieval/index.html">Dense Retrieval</a>; the ranked list then feeds the reader in <a href="../07_rag/index.html">Retrieval-Augmented Generation</a>.</p>
+  </div>
+</section>
+
+<div id="bar"><div id="barfill"></div></div>
+<div class="secmark" id="sec"></div>
+<script src="../_assets/katex/katex.min.js"></script>
+<script src="../_assets/deck.js"></script>
+<script>window.addEventListener('load',function(){
+  document.querySelectorAll('.tex').forEach(function(e){
+    try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,displayMode:e.classList.contains('disp')});}catch(x){}
+  });
+});</script>
+</body></html>

@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2 · Information Retrieval Indexing — Sparse &amp; Dense</title>
+<link rel="stylesheet" href="../_assets/katex/katex.min.css">
+<link rel="stylesheet" href="../_assets/deck.css">
+<style>
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line)}
+  a:hover{border-color:var(--accent)}
+  /* cross-link callout: teal left border so it reads as "see the other course" */
+  .callout.xlink{border-left-color:var(--cool)}
+  .callout.xlink .lab{color:var(--cool)}
+  .callout.xlink a{color:var(--cool);border-bottom-color:var(--cool)}
+  /* mid-deck section divider */
+  .divider{justify-content:center;align-items:center;text-align:center}
+  .divider .dnum{color:var(--accent);letter-spacing:.14em;text-transform:uppercase;font-size:clamp(.9rem,1.5vw,1.1rem)}
+  .divider h1{font-size:clamp(2rem,5vw,4rem);font-weight:400;margin:.3em 0 0;color:var(--head,#fff)}
+  .ck{color:var(--true)} .cx{color:var(--wrong)}
+  /* code listings */
+  pre.code{font-family:var(--mono);font-size:clamp(.6rem,1.12vw,.84rem);line-height:1.5;color:var(--ink);
+    background:rgba(127,127,127,.08);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:7px;padding:.7em 1em;overflow-x:auto;white-space:pre;max-width:100%}
+  pre.code .c{color:var(--muted)}
+  pre.code .k{color:var(--accent)}
+</style>
+</head><body>
+<div id="hint">← →/space · click bg to advance · F fullscreen · T theme</div><div id="num"></div>
+
+<!-- 1 · titlepage -->
+<section class="slide title" data-sec="Indexing">
+  <div class="kicker">Information Retrieval · Lecture 2</div>
+  <h1>Information Retrieval Indexing</h1>
+  <div class="sub">Sparse and Dense Indexing — the engine room of retrieval: inverted indexes, compression, and approximate nearest-neighbour search.</div>
+  <div class="rule"></div>
+  <div class="by">Avishek Anand</div>
+</section>
+
+<!-- 2 · Retrieval → Re-ranking → Reasoning -->
+<section class="slide still" data-sec="Retrieve → rerank → reason">
+  <div class="kicker">Where indexing sits</div>
+  <h1 class="t">Retrieval → Re-ranking → Reasoning</h1><div class="rule"></div>
+  <img class="shot" style="max-height:46vh" src="../_assets/img/retrieval_reasoning.png" alt="Retrieval, re-ranking, reasoning pipeline">
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Key principle</span>
+    <p><b>Indexing sets the ceiling.</b> Everything else — re-ranking, LLM reasoning — can only refine the results that retrieval finds.</p>
+  </div>
+</section>
+
+<!-- 3 · Traditional Retrieval: 10 Blue Links -->
+<section class="slide still" data-sec="Traditional retrieval">
+  <div class="kicker">Then</div>
+  <h1 class="t">Traditional retrieval: 10 blue links</h1><div class="rule"></div>
+  <div class="dcols" style="align-items:center;gap:2em">
+    <div style="text-align:center;flex:0 0 42%">
+      <img class="shot" style="max-height:40vh" src="../_assets/img/trad-retrieval.png" alt="Traditional 10 blue links retrieval">
+    </div>
+    <div style="flex:1">
+      <ul class="pts">
+        <li><b>User task:</b> search for information</li>
+        <li><b>Output:</b> a list of relevant documents</li>
+        <li><b>Interaction:</b> user clicks links, reads, and synthesizes</li>
+        <li><b>Classic system:</b> Google, Bing, Yahoo in the 2000s</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Problem</span>
+    <p>The user does all the hard work of reading and combining information!</p>
+  </div>
+</section>
+
+<!-- 4 · Modern IR: Retrieval-Augmented Generation (RAG) -->
+<section class="slide still" data-sec="Modern IR: RAG">
+  <div class="kicker">Now</div>
+  <h1 class="t">Modern IR: retrieval-augmented generation (RAG)</h1><div class="rule"></div>
+  <div class="dcols" style="align-items:center;gap:2em">
+    <div style="text-align:center;flex:0 0 42%">
+      <img class="shot" style="max-height:40vh" src="../_assets/img/modern-rag.png" alt="Modern RAG pipeline">
+    </div>
+    <div style="flex:1">
+      <ul class="pts">
+        <li><b>User task:</b> ask a question</li>
+        <li><b>Output:</b> a synthesized answer in natural language</li>
+        <li><b>Process:</b> ① <b>Retrieve</b> relevant facts · ② <b>Augment</b> the LLM prompt with facts · ③ <b>Generate</b> the final answer</li>
+        <li><b>Modern system:</b> ChatGPT, Perplexity, Bing Chat</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout xlink step"><span class="lab">Link · NLP course</span>
+    <p>RAG — retrieve, read, generate — is developed end-to-end in <a href="/assets/teaching/nlp/">NLP · QA &amp; RAG</a>.</p>
+  </div>
+</section>
+
+<!-- 5 · The Interface Changed. The Engine Did Not. -->
+<section class="slide" data-sec="Interface vs engine">
+  <div class="kicker">Continuity</div>
+  <h1 class="t">The interface changed. The engine did not.</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Old interface (2000s)</h4>
+      <p>Output: ranked documents · Interaction: user reads/clicks.</p>
+      <div class="pipe" style="margin-top:.5em">
+        <span class="st in">Query</span><span class="ar">→</span>
+        <span class="st out">IR system</span><span class="ar">→</span>
+        <span class="st">Ranked docs</span>
+      </div>
+    </div>
+    <div class="col step"><h4>Modern interface (2024+)</h4>
+      <p>Output: generated answers · Interaction: model synthesizes facts.</p>
+      <div class="pipe" style="margin-top:.5em">
+        <span class="st in">Query</span><span class="ar">→</span>
+        <span class="st out">Retriever</span><span class="ar">→</span>
+        <span class="st">LLM</span><span class="ar">→</span>
+        <span class="st">Answer</span>
+      </div>
+    </div>
+  </div>
+  <div class="callout step"><span class="lab">Core message</span>
+    <p><b>Retrieval now serves models instead of users.</b> But the underlying components — Index, Retrieval, Relevance — remain the same.</p>
+  </div>
+</section>
+
+<!-- 6 · Why Do We Need Indexing? -->
+<section class="slide still" data-sec="Why index?">
+  <div class="kicker">Motivation</div>
+  <h1 class="t">Why do we need indexing?</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>Scale:</b> cannot score all documents in real time</li>
+    <li><b>Latency:</b> users (and LLMs) expect sub-second responses</li>
+    <li><b>Feasibility:</b> must reduce millions → hundreds of candidates</li>
+  </ul>
+  <img class="shot" style="max-height:30vh" src="../_assets/img/why_indexing.png" alt="Why indexing: reducing the candidate set">
+  <div class="callout step"><span class="lab">The bottom line</span>
+    <p><b>Indexing is not just an optimization. It is the bridge to feasibility.</b></p>
+  </div>
+</section>
+
+<!-- 7 · What Does Indexing Control? -->
+<section class="slide still" data-sec="What indexing controls">
+  <div class="kicker">Consequences</div>
+  <h1 class="t">What does indexing control?</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Indexing determines</span>
+    <ul class="pts" style="margin:.2em 0">
+      <li><b>Recall ceiling:</b> which documents can ever be retrieved</li>
+      <li><b>Latency budget:</b> how many candidates can be scored (fast vs slow)</li>
+      <li><b>Cost per query:</b> hardware requirements and compute cost</li>
+      <li><b>What the LLM is allowed to see:</b> retrieval is the LLM's "eyes"</li>
+    </ul>
+  </div>
+  <img class="shot step" style="max-height:26vh" src="../_assets/img/indexing_controls.png" alt="Indexing controls recall, latency, cost">
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Hard constraint</span>
+    <p>If retrieval misses it, the LLM cannot reason about it.</p>
+  </div>
+</section>
+
+<!-- 8 · Outline -->
+<section class="slide" data-sec="Outline">
+  <div class="kicker">Outline</div>
+  <h1 class="t">Where we're going today</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>1 · Sparse indexing — the classical approach</b> — inverted index, preprocessing, compression</li>
+    <li><b>2 · Dense vector indexing for neural retrieval</b> — ANN search, IVF, product quantization</li>
+    <li><b>3 · Design decisions — when to use what</b> — sparse vs dense, case studies, pitfalls</li>
+    <li><b>4 · Summary and next steps</b></li>
+  </ul>
+</section>
+
+<!-- 9 · The Inverted Index: Still Relevant in 2024 -->
+<section class="slide" data-sec="1 · Sparse indexing">
+  <div class="kicker">Section 1 · Sparse indexing</div>
+  <h1 class="t">The inverted index: still relevant in 2024</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">What powers these systems?</span>
+    Google Search · Elasticsearch / OpenSearch · database full-text search (PostgreSQL, MySQL) · the RAG sparse-retrieval component. Answer: <b>inverted indexes</b>.</div>
+  <div class="blab step" style="color:var(--ink);margin-top:.4em">Why still relevant in the age of neural networks?</div>
+  <ul class="pts step">
+    <li><b class="ck">Exact matching:</b> find "iPhone 15 Pro Max" precisely</li>
+    <li><b class="ck">Speed:</b> 5–10 ms queries on millions of documents</li>
+    <li><b class="ck">Explainability:</b> can see which terms matched</li>
+    <li><b class="ck">Hybrid search:</b> complements dense retrieval</li>
+  </ul>
+</section>
+
+<!-- 10 · Inverted Index: Core Structure -->
+<section class="slide" data-sec="1 · Sparse indexing">
+  <div class="kicker">The structure</div>
+  <h1 class="t">Inverted index: core structure</h1><div class="rule"></div>
+  <div class="dcols" style="align-items:flex-start;gap:2em">
+    <div style="flex:1">
+      <div class="blab" style="color:var(--ink)">Documents</div>
+      <ul class="pts" style="margin-top:.2em">
+        <li>Doc1: "neural networks for deep learning"</li>
+        <li>Doc2: "deep learning applications"</li>
+        <li>Doc3: "neural machine translation"</li>
+      </ul>
+    </div>
+    <div style="flex:1">
+      <div class="blab" style="color:var(--ink)">Dictionary → postings</div>
+      <div class="merges" style="margin-top:.3em">
+        <div><span class="mono">neural</span> <span class="n">→</span> [1, 3]</div>
+        <div><span class="mono">networks</span> <span class="n">→</span> [1]</div>
+        <div><span class="mono">deep</span> <span class="n">→</span> [1, 2]</div>
+        <div><span class="mono">learning</span> <span class="n">→</span> [1, 2]</div>
+        <div><span class="mono">machine</span> <span class="n">→</span> [3]</div>
+        <div><span class="mono">translation</span> <span class="n">→</span> [3]</div>
+      </div>
+    </div>
+  </div>
+  <div class="callout"><span class="lab">Query: "neural learning"</span>
+    <p>Lookup "neural" → [1, 3], lookup "learning" → [1, 2]. <b>Intersection: [1]</b> ← Doc 1 contains both terms.</p>
+  </div>
+  <div class="callout xlink step"><span class="lab">Link · Data Mining</span>
+    <p>How the lexicon and postings are physically built and stored is covered in <a href="/assets/html/dm26-27/04_indexing/index.html">DM · Indexing Text</a>.</p>
+  </div>
+</section>
+
+<!-- 11 · Inverted Index as a Sparse Matrix -->
+<section class="slide still" data-sec="1 · Sparse indexing">
+  <div class="kicker">Vector-space view</div>
+  <h1 class="t">Inverted index as a sparse matrix</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Vector space interpretation</span>
+    Documents = rows (<span class="tex" data-tex="D"></span>) · Terms = columns (<span class="tex" data-tex="V"></span>) · Values = weights (TF-IDF, BM25).</div>
+  <img class="shot step" style="max-height:30vh" src="../_assets/img/sparse_matrix.png" alt="Document-term sparse matrix">
+  <div class="callout step"><span class="lab">Key insight</span>
+    <p>The inverted index is a <b>Compressed Sparse Column (CSC)</b> storage of the document-term matrix. We avoid storing zeros!</p>
+  </div>
+  <div class="callout xlink step"><span class="lab">Link · IR</span>
+    <p>This is the same document-term space as the <a href="../01_intro_vector_space/index.html">vector space model (Lecture 1)</a> — the index just stores it column-wise.</p>
+  </div>
+</section>
+
+<!-- 12 · Why Inverted Index is Fast -->
+<section class="slide" data-sec="1 · Sparse indexing">
+  <div class="kicker">Complexity</div>
+  <h1 class="t">Why the inverted index is fast</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Naive approach</h4>
+      <p>① Scan all documents · ② check if query terms present · ③ rank matches.</p>
+      <p><b>Complexity:</b> <span class="tex" data-tex="O(N \cdot M)"></span> &nbsp;(<span class="tex" data-tex="N"></span> = #docs, <span class="tex" data-tex="M"></span> = avg doc length).</p>
+      <p>For 10M docs, 500 words each: <b class="cx">5 billion comparisons!</b></p>
+    </div>
+    <div class="col step"><h4>Inverted index</h4>
+      <p>① Lookup term in dictionary · ② fetch posting list · ③ merge posting lists.</p>
+      <p><b>Complexity:</b> <span class="tex" data-tex="O(k \cdot p)"></span> &nbsp;(<span class="tex" data-tex="k"></span> = query terms 2–5, <span class="tex" data-tex="p"></span> = avg posting size).</p>
+      <p>Query "neural learning": lookup 2 terms, merge ~1000 docs → <b class="ck">1000× faster!</b></p>
+    </div>
+  </div>
+</section>
+
+<!-- 13 · Posting List Formats: Evolution -->
+<section class="slide" data-sec="1 · Sparse indexing">
+  <div class="kicker">Posting payloads</div>
+  <h1 class="t">Posting list formats: evolution</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Level 1 · DocID only (Boolean retrieval)</span>
+    <span class="mono">neural: [1, 3, 5, 12, 27, 89]</span> — supports AND/OR/NOT; <b class="cx">cannot</b> rank by relevance.</div>
+  <div class="defbox step"><span class="lab">Level 2 · With frequencies (ranked retrieval)</span>
+    <span class="mono">neural: [(1, tf=2), (3, tf=1), (5, tf=3), (12, tf=1), …]</span> — supports TF-IDF, BM25 scoring. <b>This is what we use in practice.</b></div>
+  <div class="defbox step"><span class="lab">Level 3 · With positions (phrase queries)</span>
+    <span class="mono">neural: [(1, tf=2, pos=[5,42]), (3, tf=1, pos=[8]), …]</span> — supports "neural networks" (exact phrase) and proximity scoring. Cost: 2–3× larger index.</div>
+</section>
+
+<!-- 14 · Score Aggregation: Connecting Indexing and VSM -->
+<section class="slide" data-sec="1 · Sparse indexing">
+  <div class="kicker">From index to score</div>
+  <h1 class="t">Score aggregation: connecting indexing and VSM</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Vector space model scoring</span>
+    <span class="tex disp" data-tex="\text{score}(q, d) = \sum_{t \in q \cap d} \text{weight}(t, q) \times \text{weight}(t, d)"></span></div>
+  <div class="blab step" style="color:var(--ink)">How it works in the engine</div>
+  <ul class="pts step">
+    <li>Initialize <b>accumulators</b> (Doc → Score)</li>
+    <li>For each term <span class="tex" data-tex="t"></span> in the query:</li>
+    <li>Traverse the postings of <span class="tex" data-tex="t"></span></li>
+    <li>Add the contribution to each Doc's score</li>
+  </ul>
+  <div class="callout xlink step"><span class="lab">Link · IR</span>
+    <p>These weights are TF-IDF today and <b>BM25</b> next — the actual scoring functions are built in <a href="../03_ranking/index.html">Lecture 3: Ranking</a>, on top of the <a href="../01_intro_vector_space/index.html">VSM of Lecture 1</a>.</p>
+  </div>
+</section>
+
+<!-- 15 · Text Preprocessing: Key Decisions -->
+<section class="slide" data-sec="1 · Sparse indexing">
+  <div class="kicker">Decisions</div>
+  <h1 class="t">Text preprocessing: key decisions</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">1 · Tokenization</span>
+    <b>Simple:</b> split on whitespace. <b>Reality:</b> language-dependent — English "don't" → "do"+"n't" or "dont"? German "Informationssystem" → split compound? Chinese/Japanese: no spaces between words!</div>
+  <div class="defbox step"><span class="lab">2 · Stemming vs. lemmatization</span>
+    <div class="cols" style="gap:1.5em">
+      <div class="col"><b>Stemming (Porter):</b> running → run · <span class="cx">university → univers</span> · fast, crude.</div>
+      <div class="col"><b>Lemmatization:</b> running → run · better → good · accurate, slower.</div>
+    </div>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">For neural models (BERT, embeddings)</span>
+    <p><b>Do NOT stem!</b> Pre-trained models expect natural text.</p>
+  </div>
+</section>
+
+<!-- 16 · Stop Words: Modern Perspective -->
+<section class="slide" data-sec="1 · Sparse indexing">
+  <div class="kicker">Stop words</div>
+  <h1 class="t">Stop words: a modern perspective</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Traditional view (pre-2010)</h4>
+      <p>Remove common words: the, a, an, is, are, of, in, … <b class="ck">✓</b> smaller index · <b class="ck">✓</b> less noise.</p>
+      <p><b>Problem:</b> "to be or not to be" → "" · "The Who" (band) → "Who" · loses phrase meaning.</p></div>
+    <div class="col step"><h4>Modern view (2010+)</h4>
+      <p><b>Keep stop words</b> — storage is cheap, important for phrases, neural models need them.</p>
+      <p><b>When to remove:</b> very large scale (web search) · memory-constrained devices · proven unnecessary for the domain.</p></div>
+  </div>
+  <div class="defbox step"><span class="lab">Recommendation</span>
+    <b>Default: keep stop words</b> unless you have a specific reason to remove them.</div>
+</section>
+
+<!-- 17 · Preprocessing Depends on Representation -->
+<section class="slide still" data-sec="1 · Sparse indexing">
+  <div class="kicker">Sparse vs dense</div>
+  <h1 class="t">Preprocessing depends on representation</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Sparse retrieval</h4>
+      <ul class="pts" style="margin:0">
+        <li><b>Tokenization:</b> defines vocabulary entries</li>
+        <li><b>Stemming:</b> useful for term matching (learn / learning)</li>
+        <li><b>Stopwords:</b> optional (to save space)</li>
+      </ul></div>
+    <div class="col step"><h4>Dense retrieval</h4>
+      <ul class="pts" style="margin:0">
+        <li><b>Tokenizer:</b> fixed by the model (BPE, WordPiece)</li>
+        <li><b>No stemming:</b> models understand word variants</li>
+        <li><b>Truncation:</b> context-window limits matter</li>
+      </ul></div>
+  </div>
+  <img class="shot step" style="max-height:24vh" src="../_assets/img/wordpiece_example.png" alt="WordPiece subword tokenization example">
+  <div class="callout xlink step"><span class="lab">Link · NLP course</span>
+    <p>What a "token" is — and why subword schemes (BPE, WordPiece) exist — is the whole of <a href="/assets/teaching/nlp/">NLP · Tokenization</a>.</p>
+  </div>
+</section>
+
+<!-- 18 · Index Compression: Why It Matters -->
+<section class="slide" data-sec="1 · Sparse indexing">
+  <div class="kicker">Compression</div>
+  <h1 class="t">Index compression: why it matters</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">The bottleneck</span>
+    Modern CPUs: 3+ GHz, billions of ops/second. Modern SSDs: 500 MB/s read. <b>Decompression:</b> 2–5 GB/s · <b>reading uncompressed:</b> 0.5 GB/s → <b>reading compressed data is faster!</b></div>
+  <div class="callout step"><span class="lab">Real impact</span>
+    <p><b>Collection:</b> 10M documents, 100 words each. <b>Uncompressed index:</b> 10 GB. <b>Compressed (5×):</b> 2 GB.</p>
+    <p>Benefits: more index fits in RAM (faster queries) · lower storage costs · faster I/O (disk → memory).</p>
+  </div>
+</section>
+
+<!-- 19 · Gap Encoding: The Key Insight -->
+<section class="slide" data-sec="1 · Sparse indexing">
+  <div class="kicker">Compression · gaps</div>
+  <h1 class="t">Gap encoding: the key insight</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)">Original posting list (docIDs)</div>
+  <div class="mono" style="color:var(--ink);text-align:center;margin:.2em 0">[5, 127, 214, 215, 512, 1024, 2048, 10239]</div>
+  <p><b>Observation:</b> most gaps between consecutive docIDs are small. <b>Store gaps instead:</b></p>
+  <div class="mono" style="color:var(--gold);text-align:center;margin:.2em 0">[5, 122, 87, 1, 297, 512, 1024, 8191]</div>
+  <div class="defbox step"><span class="lab">Why this helps</span>
+    <b>Original:</b> numbers range 5–10,239 → need 14 bits each. <b>Gaps:</b> most numbers small (&lt; 256) → need fewer bits. Small numbers compress much better!</div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Decoding</span>
+    <p>Sequential only: <span class="tex" data-tex="\text{docID}_i = \text{docID}_{i-1} + \text{gap}_i"></span></p>
+  </div>
+</section>
+
+<!-- 20 · Variable Byte (VB) Encoding -->
+<section class="slide" data-sec="1 · Sparse indexing">
+  <div class="kicker">Compression · VB</div>
+  <h1 class="t">Variable byte (VB) encoding</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Core idea</span>
+    Use 1 byte for small numbers, multiple bytes for large numbers. 7 bits for data · 1 bit (MSB) for continuation: 1 = last byte, 0 = more bytes follow.</div>
+  <table class="step">
+    <thead><tr><th>Number</th><th>Binary</th><th>VB encoding</th></tr></thead>
+    <tbody>
+      <tr><td class="num">5</td><td class="mono">101</td><td class="mono">1_0000101 (1 byte)</td></tr>
+      <tr><td class="num">122</td><td class="mono">1111010</td><td class="mono">1_1111010 (1 byte)</td></tr>
+      <tr><td class="num">824</td><td class="mono">1100111000</td><td class="mono">0_0000110 1_0111000 (2 bytes)</td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab">Example compression</span>
+    <p>Gaps [5, 122, 87, 1] → 4 bytes (VB). Uncompressed: 16 bytes (4 × 32-bit integers). <b>Compression ratio: 4×.</b></p>
+  </div>
+</section>
+
+<!-- 21 · VB Encoding: Step-by-Step Example -->
+<section class="slide" data-sec="1 · Sparse indexing">
+  <div class="kicker">Worked example</div>
+  <h1 class="t">VB encoding: step-by-step</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Encode 824</h4>
+      <ul class="pts" style="margin:0">
+        <li>Binary: 1100111000 (10 bits needed)</li>
+        <li>Needs 2 bytes (10 &gt; 7)</li>
+        <li>Split into 7-bit chunks from right: lower 7 = <span class="mono">0111000</span>, upper = <span class="mono">0000110</span></li>
+        <li>First byte (high): <span class="mono">0_0000110</span> (cont = 0)</li>
+        <li>Second byte (low): <span class="mono">1_0111000</span> (cont = 1, last)</li>
+        <li>Result: <span class="mono">00000110 10111000</span></li>
+      </ul></div>
+    <div class="col step"><h4>Decode</h4>
+      <ul class="pts" style="margin:0">
+        <li>Read bytes until continuation bit = 1</li>
+        <li>Strip continuation bits: <span class="mono">0000110 0111000</span></li>
+        <li>Concatenate: <span class="mono">0000110_0111000</span> = 1100111000 = <b>824</b> <span class="ck">✓</span></li>
+      </ul></div>
+  </div>
+</section>
+
+<!-- 22 · Compression in Practice -->
+<section class="slide" data-sec="1 · Sparse indexing">
+  <div class="kicker">In practice</div>
+  <h1 class="t">Compression in practice</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Typical results</span>
+    VB encoding: 3–4× compression · more sophisticated methods (PForDelta): 6–10× · dictionary compression (front coding): 30–50% savings.</div>
+  <div class="callout step"><span class="lab">Production systems</span>
+    <p><b>Lucene / Elasticsearch:</b> FOR (Frame of Reference) with SIMD · <b>Google:</b> custom compression optimized for their hardware · <b>Your projects:</b> VB encoding is good enough (simple, effective).</p>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Key takeaway</span>
+    <p>Compression is not optional — it makes systems <b>faster</b> and cheaper.</p>
+  </div>
+</section>
+
+<!-- 23 · PyTerrier Demo: Sparse Indexing -->
+<section class="slide" data-sec="1 · Sparse indexing">
+  <div class="kicker">Demo · code</div>
+  <h1 class="t">PyTerrier demo: sparse indexing</h1><div class="rule"></div>
+<pre class="code"><span class="k">import</span> pyterrier <span class="k">as</span> pt
+pt.init()
+
+<span class="c"># Load dataset</span>
+dataset = pt.get_dataset('irds:vaswani')
+
+<span class="c"># Index documents (builds inverted index with compression)</span>
+indexer = pt.IterDictIndexer("./vaswani_index", overwrite=True)
+index_ref = indexer.index(dataset.get_corpus_iter())
+print("Indexing complete!")
+
+<span class="c"># Build retriever (uses BM25 scoring)</span>
+bm25 = pt.BatchRetrieve(index_ref, wmodel="BM25")
+
+<span class="c"># Search</span>
+results = bm25.search("aerodynamic flow over wings")
+print(results[['docno', 'score', 'rank']].head())
+
+<span class="c"># Evaluate on full test set</span>
+evaluation = pt.Experiment(
+    [bm25], dataset.get_topics(), dataset.get_qrels(),
+    eval_metrics=["map", "ndcg_cut_10", "P_10"])
+print(evaluation)
+<span class="c">#    name       map  ndcg_cut_10      P_10</span>
+<span class="c"># 0  BM25  0.234567     0.456789  0.345678</span></pre>
+  <div class="punch">This is production-ready sparse retrieval!</div>
+</section>
+
+<!-- 24 · The Shift to Dense Vectors -->
+<section class="slide" data-sec="2 · Dense indexing">
+  <div class="kicker">Section 2 · Dense indexing</div>
+  <h1 class="t">The shift to dense vectors</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Sparse (BM25)</h4>
+      <p><b>Doc:</b> "car problems"</p>
+      <p>Dimensions: 30,000 (vocab) · car: 1 · problems: 1 · all else: 0 · <b>99.99% zeros</b>.</p>
+      <p><b class="cx">Limitation:</b> misses "automobile issues".</p></div>
+    <div class="col step"><h4>Dense (neural)</h4>
+      <p><b>Doc:</b> "car problems"</p>
+      <p>Dimensions: 768 · [0.23, −0.41, 0.87, …] · all non-zero · <b>100% dense</b>.</p>
+      <p><b class="ck">Advantage:</b> matches "automobile issues" (similar embedding!).</p></div>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">The problem</span>
+    <p>Can't use an inverted index (no discrete terms). Need: <b>Approximate Nearest Neighbor (ANN) search</b>.</p>
+  </div>
+</section>
+
+<!-- 25 · The ANN Search Problem -->
+<section class="slide" data-sec="2 · Dense indexing">
+  <div class="kicker">The problem</div>
+  <h1 class="t">The ANN search problem</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Task</span>
+    <b>Given:</b> a collection of <span class="tex" data-tex="N"></span> vectors <span class="tex" data-tex="\{\vec{d}_1, \vec{d}_2, \ldots, \vec{d}_N\}"></span> and a query vector <span class="tex" data-tex="\vec{q}"></span>. <b>Find:</b> the <span class="tex" data-tex="k"></span> vectors most similar to <span class="tex" data-tex="\vec{q}"></span> (typically cosine similarity).</div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Naive solution: exact search</span>
+    <p>Compare the query to <b>all</b> <span class="tex" data-tex="N"></span> vectors: <span class="tex" data-tex="O(N \cdot d)"></span>. For <span class="tex" data-tex="N = 10^9"></span> docs, <span class="tex" data-tex="d = 768"></span> dims → 768 billion operations → <b>too slow!</b> (&gt; 1 s even on GPU).</p>
+  </div>
+  <div class="callout step"><span class="lab">Solution: approximate nearest neighbor (ANN)</span>
+    <p>Trade exactness for speed: find <i>approximately</i> top-<span class="tex" data-tex="k"></span>. Typical accuracy: 90–99% recall (good enough for IR!).</p>
+  </div>
+  <div class="callout xlink step"><span class="lab">Link · Data Mining</span>
+    <p>LSH — the classic sublinear ANN / near-duplicate technique — is covered in <a href="/assets/html/dm26-27/07_minhash_lsh/index.html">DM · MinHash &amp; LSH</a>.</p>
+  </div>
+</section>
+
+<!-- 26 · ANN: Accuracy-Speed Trade-off -->
+<section class="slide still" data-sec="2 · Dense indexing">
+  <div class="kicker">The trade-off</div>
+  <h1 class="t">ANN: accuracy–speed trade-off</h1><div class="rule"></div>
+  <img class="shot" style="max-height:40vh" src="../_assets/img/accuracy_speed_tradeoff.png" alt="ANN accuracy vs speed trade-off curve">
+  <div class="callout step"><span class="lab">Typical operating points</span>
+    <p><b>High quality:</b> 95–99% recall @ 100–500 QPS (production RAG) · <b>Balanced:</b> 90–95% recall @ 500–2000 QPS (most use cases) · <b>Fast:</b> 80–90% recall @ 2000–10,000 QPS (first-stage retrieval).</p>
+  </div>
+</section>
+
+<!-- 27 · From Text to Index: A Unified View -->
+<section class="slide still" data-sec="2 · Dense indexing">
+  <div class="kicker">Unified view</div>
+  <h1 class="t">From text to index: a unified view</h1><div class="rule"></div>
+  <img class="shot" style="max-height:46vh" src="../_assets/img/unified_view.png" alt="Unified view: sparse and dense indexing from text">
+  <div class="callout step"><span class="lab">Key distinction</span>
+    <p><b>Sparse:</b> matches exact characters (lexical). <b>Dense:</b> matches numerical meaning (semantic).</p>
+  </div>
+</section>
+
+<!-- 28 · The Standard ANN Approach: IVF + PQ -->
+<section class="slide" data-sec="2 · Dense indexing">
+  <div class="kicker">The recipe</div>
+  <h1 class="t">The standard ANN approach: IVF + PQ</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>① Clustering-based (IVF):</b> cluster vectors with k-means, search only in nearest clusters. <b class="ck">✓</b> fast, scalable · <b class="cx">✗</b> lower accuracy without tuning.</li>
+    <li class="step"><b>② Product Quantization (PQ):</b> compress vectors aggressively (32×), approximate distances in compressed space. <b class="ck">✓</b> very memory-efficient · <b class="cx">✗</b> moderate accuracy loss.</li>
+    <li class="step"><b>③ Combined (IVF + PQ):</b> clustering narrows the search area; compression fits the index in RAM and speeds up distance calculation. <b class="ck">✓ The industry standard for large-scale RAG.</b></li>
+  </ul>
+</section>
+
+<!-- 29 · IVF: Inverted File Index (for Vectors!) -->
+<section class="slide still" data-sec="2 · Dense indexing">
+  <div class="kicker">IVF</div>
+  <h1 class="t">IVF: inverted file index (for vectors!)</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Core idea</span>
+    Cluster vectors, then search only in the nearest clusters.</div>
+  <img class="shot step" style="max-height:40vh" src="../_assets/img/vector_projection.png" alt="Vector projection into clusters for IVF">
+</section>
+
+<!-- 30 · IVF: Construction and Search -->
+<section class="slide" data-sec="2 · Dense indexing">
+  <div class="kicker">IVF · algorithm</div>
+  <h1 class="t">IVF: construction and search</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Construction</span>
+    <ol class="pts" style="margin:0">
+      <li>Run k-means on all vectors → get <span class="tex" data-tex="k"></span> cluster centers (e.g. <span class="tex" data-tex="k=1000"></span>)</li>
+      <li>Assign each vector to its nearest cluster center</li>
+      <li>Build inverted lists: cluster <span class="tex" data-tex="i"></span> → [vector IDs in cluster <span class="tex" data-tex="i"></span>]</li>
+    </ol>
+  </div>
+  <div class="defbox step"><span class="lab">Search</span>
+    <ol class="pts" style="margin:0">
+      <li>Input: query <span class="tex" data-tex="\vec{q}"></span>, <span class="tex" data-tex="n_{\text{probe}}"></span> (clusters to search), <span class="tex" data-tex="k"></span></li>
+      <li>Compute distance from <span class="tex" data-tex="\vec{q}"></span> to all cluster centers; select the <span class="tex" data-tex="n_{\text{probe}}"></span> nearest</li>
+      <li>For each selected cluster: fetch all its vectors, compute exact distances to <span class="tex" data-tex="\vec{q}"></span>, add to candidates</li>
+      <li>Sort candidates by distance, return top-<span class="tex" data-tex="k"></span></li>
+    </ol>
+  </div>
+  <div class="callout step"><span class="lab">Key parameter</span>
+    <p><span class="tex" data-tex="n_{\text{probe}}"></span> — 1 = fast / low recall, 100 = slow / high recall.</p>
+  </div>
+</section>
+
+<!-- 31 · Product Quantization: Compression -->
+<section class="slide" data-sec="2 · Dense indexing">
+  <div class="kicker">PQ · compression</div>
+  <h1 class="t">Product quantization: compression</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Goal</span>
+    Compress a 768-dim vector (3072 bytes) to 96 bytes — <b>32× compression!</b></div>
+  <div class="blab step" style="color:var(--ink)">Method</div>
+  <ul class="pts step">
+    <li><b>Split</b> each vector into <span class="tex" data-tex="m"></span> subvectors (e.g. <span class="tex" data-tex="m=96"></span> subvectors of 8 dims)</li>
+    <li><b>Quantize</b> each subvector: assign to the nearest centroid (256 centroids)</li>
+    <li><b>Store</b> the centroid ID (1 byte) instead of the full subvector</li>
+  </ul>
+  <div class="callout step"><span class="lab">Example</span>
+    <p><b>Original:</b> [0.23, −0.41, 0.87, 0.12, −0.34, 0.56, 0.78, −0.23, …] (768 floats). Split into 96 subvectors: subvec 1 → centroid 42, subvec 2 → centroid 123, … (96 total). <b>Compressed:</b> [42, 123, 7, 89, …] (96 bytes).</p>
+  </div>
+</section>
+
+<!-- 32 · Product Quantization: Distance Approximation -->
+<section class="slide" data-sec="2 · Dense indexing">
+  <div class="kicker">PQ · distances</div>
+  <h1 class="t">Product quantization: distance approximation</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Key insight</span>
+    Approximate distances using only centroid IDs — no need to decompress!</div>
+  <ul class="pts step">
+    <li><b>Precompute</b> a distance table: query subvector → all centroids. For each of 96 subspaces × 256 centroids = <b>24,576 distances</b> (computed once per query).</li>
+    <li><b>For each document:</b> approximate distance <span class="tex" data-tex="= \sum_{i=1}^{96} \text{distTable}_i[\text{code}_i]"></span> — just 96 lookups + additions (very fast!).</li>
+  </ul>
+  <div class="callout step"><span class="lab">Performance</span>
+    <p><b>Memory:</b> 32× compression (3 GB → 96 MB for 1M vectors) · <b>Speed:</b> 10–100× faster than exact distance · <b>Accuracy:</b> 80–95% recall typical.</p>
+  </div>
+</section>
+
+<!-- 33 · IVF + PQ: The Production Standard -->
+<section class="slide" data-sec="2 · Dense indexing">
+  <div class="kicker">IVF + PQ</div>
+  <h1 class="t">IVF + PQ: the production standard</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Best of both worlds</span>
+    Combine IVF (clustering) with PQ (compression).</div>
+  <ul class="pts step">
+    <li><b>Offline:</b> cluster vectors into <span class="tex" data-tex="k"></span> clusters (IVF)</li>
+    <li><b>Offline:</b> compress vectors with PQ</li>
+    <li><b>Online:</b> find the <span class="tex" data-tex="n_{\text{probe}}"></span> nearest clusters</li>
+    <li><b>Online:</b> search within those clusters using PQ distances</li>
+  </ul>
+  <div class="callout step"><span class="lab">Real-world impact — FAISS (Meta AI)</span>
+    <p>1 billion vectors × 768 dims × 4 bytes = <b>3 TB</b>. With IVFPQ: 1 billion × 64 bytes = <b>64 GB</b> → <b>50× memory reduction!</b> Still achieves 90–95% recall with proper tuning. Used by Meta, OpenAI, many large-scale systems.</p>
+  </div>
+</section>
+
+<!-- 34 · FAISS Demo: Dense Indexing (IVF+PQ) -->
+<section class="slide" data-sec="2 · Dense indexing">
+  <div class="kicker">Demo · code</div>
+  <h1 class="t">FAISS demo: dense indexing (IVF+PQ)</h1><div class="rule"></div>
+<pre class="code"><span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">import</span> faiss
+
+<span class="c"># Simulate document embeddings (100k docs, 768 dims)</span>
+dimension = 768; n_docs = 100000
+doc_embeddings = np.random.randn(n_docs, dimension).astype('float32')
+faiss.normalize_L2(doc_embeddings)   <span class="c"># for cosine similarity</span>
+
+<span class="c"># === 1. Training & building IVF+PQ index ===</span>
+n_clusters = 100    <span class="c"># number of clusters (centroids)</span>
+m_subvectors = 96   <span class="c"># PQ subvectors (768/96 = 8 dims each)</span>
+bits = 8            <span class="c"># bits per subvector (256 centroids per subspace)</span>
+
+quantizer = faiss.IndexFlatL2(dimension)
+index = faiss.IndexIVFPQ(quantizer, dimension, n_clusters, m_subvectors, bits)
+
+print("Training index...")
+index.train(doc_embeddings)   <span class="c"># PQ needs training to find centroids</span>
+index.add(doc_embeddings)
+print(f"Total docs indexed: {index.ntotal}")
+
+<span class="c"># === 2. Search ===</span>
+query = np.random.randn(1, dimension).astype('float32')
+faiss.normalize_L2(query)
+index.nprobe = 10   <span class="c"># search 10 nearest clusters</span>
+distances, indices = index.search(query, k=10)
+
+<span class="c"># Uncompressed: 100,000 * 768 * 4 = 307.2 MB</span>
+<span class="c"># IVFPQ:        100,000 * 96 bytes = 9.6 MB  (~32x smaller!)</span></pre>
+</section>
+
+<!-- 35 · The Decision Matrix: Scale vs. Precision -->
+<section class="slide" data-sec="3 · Design decisions">
+  <div class="kicker">Section 3 · Design decisions</div>
+  <h1 class="t">The decision matrix: scale vs. precision</h1><div class="rule"></div>
+  <table>
+    <thead><tr><th>Aspect</th><th>Sparse (inverted index)</th><th>Dense (IVF+PQ)</th></tr></thead>
+    <tbody>
+      <tr><td>Best for</td><td>Exact match, rare keywords</td><td>Semantic similarity</td></tr>
+      <tr><td>Recall</td><td>Medium (high for entities)</td><td>High (semantic)</td></tr>
+      <tr><td>Precision</td><td>Very high</td><td>High</td></tr>
+      <tr><td>Latency</td><td>5–20 ms</td><td>10–50 ms</td></tr>
+      <tr><td>Memory</td><td>Low</td><td>Low–medium (due to compression)</td></tr>
+      <tr><td>Scalability</td><td>Excellent</td><td>Excellent (with IVF)</td></tr>
+      <tr><td>Explainability</td><td>High</td><td>Low (black box)</td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab">Production wisdom</span>
+    <p>Use <b>sparse</b> for exact names, model numbers, or unique terms. Use <b>dense</b> when users ask questions in natural language or use synonyms.</p>
+  </div>
+</section>
+
+<!-- 36 · Case Study: Academic Paper Search (100M+) -->
+<section class="slide" data-sec="3 · Design decisions">
+  <div class="kicker">Case study</div>
+  <h1 class="t">Case study: academic paper search (100M+)</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">Scenario</span>
+    <p>A research search engine with 100M papers (arXiv, PubMed, etc.).</p>
+  </div>
+  <div class="blab step" style="color:var(--ink)">The challenge</div>
+  <ul class="pts step">
+    <li>Cannot hold 100M raw vectors in RAM (300 GB+)</li>
+    <li>Users need both exact titles (sparse) and broad conceptual search (dense)</li>
+  </ul>
+  <div class="defbox step"><span class="lab">The strategy: IVF + PQ</span>
+    <b>Sparse (BM25):</b> index titles, authors, abstracts for keyword matching. <b>Dense (IVF+PQ):</b> cluster into 10k centroids (high speed), compress vectors 32× (fits on a single server!).</div>
+  <div class="punch step">Result: billion-scale search with low latency and low cost.</div>
+</section>
+
+<!-- 37 · Common Pitfalls and Solutions -->
+<section class="slide" data-sec="3 · Design decisions">
+  <div class="kicker">Pitfalls</div>
+  <h1 class="t">Common pitfalls and solutions</h1><div class="rule"></div>
+  <div class="callout"><span class="lab" style="color:var(--wrong)">1 · Only dense for entity-heavy domains</span>
+    <p>Query "Python 3.11 release date" → matches "snake release from zoo". <b>Solution:</b> use hybrid! BM25 catches "Python 3.11" exactly.</p></div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">2 · Not tuning ANN parameters</span>
+    <p>Default <span class="mono">ef_search=16</span> → only 80% recall. <b>Solution:</b> tune on a dev set — start <span class="mono">ef_search=64</span>, increase until recall plateaus.</p></div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">3 · Inconsistent preprocessing</span>
+    <p>Index with stemming, query without → no matches! <b>Solution:</b> same preprocessing for both. For embeddings: no stemming!</p></div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">4 · Forgetting to normalize vectors</span>
+    <p>Unnormalized embeddings → Euclidean distance ≠ cosine similarity. <b>Solution:</b> always <span class="mono">faiss.normalize_L2(embeddings)</span>.</p></div>
+</section>
+
+<!-- 38 · Production Checklist -->
+<section class="slide" data-sec="3 · Design decisions">
+  <div class="kicker">Checklist</div>
+  <h1 class="t">Production checklist</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Sparse index</h4>
+      <p class="mono" style="color:var(--ink);line-height:1.8">☐ Compression enabled<br>☐ Stop words handled<br>☐ Stemming appropriate<br>☐ Field boosting configured<br>☐ Metadata filterable</p>
+      <h4 style="margin-top:.4em">Dense index (IVF+PQ)</h4>
+      <p class="mono" style="color:var(--ink);line-height:1.8">☐ Vectors normalized<br>☐ n_probe tuned<br>☐ Memory budget met<br>☐ PQ training data representative</p></div>
+    <div class="col"><h4>Monitoring</h4>
+      <p class="mono" style="color:var(--ink);line-height:1.8">☐ Track recall@k (vs exact search)<br>☐ Monitor p95/p99 latency<br>☐ Alert on index growth<br>☐ Log query/document drift</p></div>
+  </div>
+</section>
+
+<!-- 39 · Modern IR Infrastructure Examples -->
+<section class="slide" data-sec="3 · Design decisions">
+  <div class="kicker">Infrastructure</div>
+  <h1 class="t">Modern IR infrastructure examples</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Production RAG (cloud / managed)</span>
+    <b>Embedding:</b> OpenAI <span class="mono">text-embedding-3-small</span> · <b>Vector DB:</b> Pinecone, Qdrant, or Milvus Managed · <b>Candidate generation:</b> dense-first (IVF or HNSW hidden by provider) · <b>LLM:</b> GPT-4o / Claude 3.5 Sonnet.</div>
+  <div class="defbox step"><span class="lab">Large-scale open source</span>
+    <b>Sparse:</b> Elasticsearch / OpenSearch (self-hosted) · <b>Dense:</b> FAISS (IVF+PQ) for billion-scale efficiency · <b>Language:</b> Python / C++ for performance · <b>Next step:</b> re-ranking with cross-encoders (Lecture 4).</div>
+</section>
+
+<!-- 40 · What We Covered Today -->
+<section class="slide" data-sec="Summary">
+  <div class="kicker">Section 4 · Summary</div>
+  <h1 class="t">What we covered today</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>1 · Sparse indexing (classical)</h4>
+      <p>Inverted index structure · text preprocessing pipeline · compression (gap encoding + VB) · PyTerrier demo.</p></div>
+    <div class="col"><h4>2 · Dense indexing (neural)</h4>
+      <p>Why ANN search is needed · IVF+PQ: the standard for scale (clustering + compression) · FAISS demo.</p></div>
+    <div class="col"><h4>3 · Design decisions</h4>
+      <p>Modern IR pipeline (candidate generation) · traditional IR vs. RAG · scaling to billions of documents.</p></div>
+  </div>
+</section>
+
+<!-- 41 · Key Takeaways -->
+<section class="slide" data-sec="Summary">
+  <div class="kicker">Takeaways</div>
+  <h1 class="t">Key takeaways</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">1 · Inverted indexes are the backbone</span>
+    Keyword matching is essential for exact queries and entities. Don't throw away BM25!</div>
+  <div class="defbox step"><span class="lab">2 · Dense retrieval enables semantic search</span>
+    Embeddings capture meaning, but require ANN techniques like IVF+PQ to work at scale.</div>
+  <div class="defbox step"><span class="lab">3 · Candidate generation is the bottleneck</span>
+    Fast indexing determines how many documents your re-rankers or LLMs can "see".</div>
+  <div class="defbox step"><span class="lab">4 · Scalability requires compression</span>
+    Techniques like product quantization (PQ) are vital for fitting large indexes in RAM.</div>
+</section>
+
+<!-- 42 · Connection to Next Lectures -->
+<section class="slide" data-sec="Summary">
+  <div class="kicker">What's next</div>
+  <h1 class="t">Connection to next lectures</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4><a href="../03_ranking/index.html">Lecture 3 · Ranking models</a></h4>
+      <p>BM25 scoring uses the inverted indexes we built today · query expansion (RM3) on sparse retrieval · language models for better ranking.</p>
+      <h4 style="margin-top:.5em">Lecture 4 · Transformer re-rankers</h4>
+      <p>Re-rank candidates from hybrid retrieval · cross-encoders (BERT) for precision · two-stage: retrieve (today) → re-rank.</p></div>
+    <div class="col"><h4>Lecture 5 · Dense retrieval (deep dive)</h4>
+      <p>Bi-encoders in detail · training dense retrievers · we already know ANN indexing!</p>
+      <h4 style="margin-top:.5em">Lecture 6 · Learning to rank</h4>
+      <p>Combine sparse + dense scores optimally · learn fusion weights from data · put it all together.</p></div>
+  </div>
+</section>
+
+<!-- 43 · Assignment 2 -->
+<section class="slide" data-sec="Summary">
+  <div class="kicker">Assignment 2 · due in 2 weeks</div>
+  <h1 class="t">From sparse to dense retrieval</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>1 · Sparse indexing (40 pts)</b> — build an inverted index with PyTerrier; measure the effect of compression (VB) on index size.</li>
+    <li><b>2 · Dense indexing (40 pts)</b> — build an IVF+PQ index with FAISS on 100k vectors; measure recall vs. exact search as you change <span class="mono">n_probe</span>.</li>
+    <li><b>3 · Analysis (20 pts)</b> — compare latency and memory of sparse vs. dense; identify query types where each method fails.</li>
+  </ul>
+</section>
+
+<!-- 44 · Resources -->
+<section class="slide" data-sec="Summary">
+  <div class="kicker">Resources</div>
+  <h1 class="t">Resources</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Documentation</span>
+    PyTerrier: <a href="https://pyterrier.readthedocs.io">pyterrier.readthedocs.io</a> · FAISS: <a href="https://github.com/facebookresearch/faiss/wiki">faiss wiki</a> · Sentence Transformers: <a href="https://www.sbert.net">sbert.net</a></div>
+  <div class="defbox step"><span class="lab">Papers (optional reading)</span>
+    <b>HNSW:</b> Malkov &amp; Yashunin (2018), "Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs" · <b>Product Quantization:</b> Jégou et al. (2011), "Product quantization for nearest neighbor search" · <b>Hybrid search:</b> Lin et al. (2021), "A Few Brief Notes on DeepImpact, COIL, and a Conceptual Framework for Information Retrieval Techniques".</div>
+  <div class="defbox step"><span class="lab">Tools</span>
+    Vector databases: Pinecone, Weaviate, Qdrant, Milvus · Elasticsearch 8.0+ (native kNN + BM25) · Vespa (Yahoo's open-source search engine).</div>
+</section>
+
+<!-- 45 · Questions? -->
+<section class="slide question" data-sec="Questions">
+  <div class="qlab">Discussion</div>
+  <div class="q">Questions?</div>
+  <div class="qsub">We'll use the indexes we built today to implement BM25, language models, and query expansion.</div>
+  <div class="think"><b>Next class — <a href="../03_ranking/index.html">Lecture 3: Ranking Models</a>.</b> Start the assignment early — building a hybrid system takes time!</div>
+</section>
+
+<div id="bar"><div id="barfill"></div></div>
+<div class="secmark" id="sec"></div>
+<script src="../_assets/katex/katex.min.js"></script>
+<script src="../_assets/deck.js"></script>
+<script>window.addEventListener('load',function(){
+  document.querySelectorAll('.tex').forEach(function(e){
+    try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,displayMode:e.classList.contains('disp')});}catch(x){}
+  });
+});</script>
+</body></html>

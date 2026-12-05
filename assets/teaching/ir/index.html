@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Information Retrieval · TU Delft</title>
+<style>
+  :root{--bg:#f6f7f9;--panel:#fff;--ink:#1a1d21;--muted:#5b6672;--line:#e3e7ec;--accent:#2f6df6;--soft:#eaf1ff;
+    --avi:#2f6df6;--jul:#7a52d6;--ner:#0e9b9b;--gue:#cf4d8f;--tbd:#c7881a;
+    --shadow:0 1px 2px rgba(20,30,50,.06),0 4px 16px rgba(20,30,50,.05)}
+  @media(prefers-color-scheme:dark){:root{--bg:#0f1216;--panel:#171b21;--ink:#e7ebf0;--muted:#9aa6b2;--line:#262c35;
+    --accent:#5b8dff;--soft:#1a2436;--avi:#5b8dff;--jul:#a98cf0;--ner:#2bb3b3;--gue:#e06aa6;--tbd:#e0a84a;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.35)}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 20px 64px}
+  header.top{background:var(--panel);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+  .top-in{max-width:1000px;margin:0 auto;padding:13px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .brand{font-weight:700} .brand small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+  .ql{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+  .chip{padding:6px 11px;border-radius:999px;background:var(--soft);color:var(--accent);font-size:13px;font-weight:600}
+  .hero{padding:26px 0 6px} .hero h1{margin:0 0 4px;font-size:25px;letter-spacing:-.3px} .hero p{margin:0 0 6px;color:var(--muted)}
+  section{margin-top:30px} .sh{display:flex;align-items:baseline;gap:12px;margin:0 0 12px}
+  .sh h2{margin:0;font-size:18px} .sh .note{color:var(--muted);font-size:13px}
+  .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:var(--shadow)}
+  table{border-collapse:collapse;width:100%;min-width:720px;font-size:14px}
+  th,td{text-align:left;padding:6px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  thead th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg)}
+  tbody tr:last-child td{border-bottom:none}
+  .date{font-weight:700;white-space:nowrap}
+  .slot{display:block;padding:4px 9px;border-radius:6px;border-left:3px solid var(--line)}
+  .slot a{color:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:2px}
+  .by-avi{background:rgba(47,109,246,.10);border-left-color:var(--avi)}
+  .by-jul{background:rgba(122,82,214,.11);border-left-color:var(--jul)}
+  .by-ner{background:rgba(14,155,155,.12);border-left-color:var(--ner)}
+  .by-gue{background:rgba(207,77,143,.11);border-left-color:var(--gue)}
+  .by-tbd{background:rgba(199,136,26,.13);border-left-color:var(--tbd)}
+  .who{font-size:11px;color:var(--muted);margin-left:5px}
+  .room{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
+  .room::before{content:"📍 "}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--soft);color:var(--accent)}
+  .pill.tent{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+  .pill.lab{background:rgba(31,157,87,.14);color:#1f9d57}
+  @media(prefers-color-scheme:dark){.pill.lab{color:#4cc585}}
+  tr.breakrow td{background:var(--bg);color:var(--muted);font-style:italic;font-size:13px}
+  tr.examrow td{background:var(--soft);color:var(--accent);font-size:13px;font-weight:600}
+  .dash{color:var(--muted)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:10px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:13px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:7px}
+  .card h3{margin:0;font-size:14.5px;line-height:1.35} .card p{margin:0;color:var(--muted);font-size:12.5px}
+  .card .f{margin-top:auto;padding-top:6px;display:flex;align-items:center;gap:10px;font-size:12px}
+  .tag{font-size:12px;font-weight:700;color:var(--accent)}
+  footer{margin-top:38px;color:var(--muted);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand">Information Retrieval <small>MSc · TU Delft · 2026–2027</small></div>
+  <nav class="ql">
+    <a class="chip" href="https://brightspace.tudelft.nl/d2l/home/774748" target="_blank" rel="noopener">Brightspace</a>
+    <a class="chip" href="https://studiegids.tudelft.nl/courses/study-guide/educations/14768" target="_blank" rel="noopener">Study guide</a>
+    <a class="chip" href="#decks">Study decks</a>
+    <a class="chip" href="#related">Related courses</a>
+    <a class="chip" href="https://avishekanand.com/teaching/">← Teaching</a>
+  </nav>
+</div></header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>Course materials</h1>
+    <p>A master's course on how search engines find and rank information — from the <b>inverted index</b> and <b>BM25</b> through <b>neural re-ranking</b>, <b>dense retrieval</b> and <b>learning to rank</b>, to <b>retrieval-augmented generation</b>.</p>
+    <p>Teaching team: A. Anand, S. Pera, J. Yang. Schedule, rooms and announcements are on Brightspace.</p>
+  </div>
+
+  <section id="decks">
+    <div class="sh"><h2>Interactive study decks</h2><span class="note">Self-contained browser decks — open a deck, then use ← → to advance; or download the PDF handout</span></div>
+    <div class="grid">
+      <div class="card"><div class="tag">1</div><h3>Introduction &amp; Vector Space</h3><p>What IR is · IR vs databases vs NLP · Boolean retrieval · TF-IDF &amp; cosine similarity.</p><div class="f"><a href="01_intro_vector_space/index.html">Open deck</a><a href="01_intro_vector_space/01_intro_vector_space.pdf">PDF ↓</a><span class="tag" style="color:var(--muted);font-weight:500">34 slides</span></div></div>
+      <div class="card"><div class="tag">2</div><h3>Indexing — Sparse &amp; Dense</h3><p>Preprocessing · the inverted index · postings compression · dense vector indexing.</p><div class="f"><a href="02_indexing/index.html">Open deck</a><a href="02_indexing/02_indexing.pdf">PDF ↓</a><span class="tag" style="color:var(--muted);font-weight:500">45 slides</span></div></div>
+      <div class="card"><div class="tag">3</div><h3>Ranking</h3><p>Probability Ranking Principle · BM25 · query-likelihood language models · query expansion.</p><div class="f"><a href="03_ranking/index.html">Open deck</a><a href="03_ranking/03_ranking.pdf">PDF ↓</a><span class="tag" style="color:var(--muted);font-weight:500">56 slides</span></div></div>
+      <div class="card"><div class="tag">4</div><h3>Embeddings &amp; Neural Reranking</h3><p>Static → contextual embeddings · transformers &amp; BERT · retrieve-then-rerank with cross-encoders.</p><div class="f"><a href="04_embeddings_reranking/index.html">Open deck</a><a href="04_embeddings_reranking/04_embeddings_reranking.pdf">PDF ↓</a><span class="tag" style="color:var(--muted);font-weight:500">53 slides</span></div></div>
+      <div class="card"><div class="tag">5</div><h3>Dense Retrieval</h3><p>Bi-encoders · ANN search · ColBERT late interaction · hard negatives · BEIR / MS MARCO.</p><div class="f"><a href="05_dense_retrieval/index.html">Open deck</a><a href="05_dense_retrieval/05_dense_retrieval.pdf">PDF ↓</a><span class="tag" style="color:var(--muted);font-weight:500">50 slides</span></div></div>
+      <div class="card"><div class="tag">6</div><h3>Learning to Rank</h3><p>Pointwise, pairwise &amp; listwise losses · features · gradient-boosted trees.</p><div class="f"><a href="06_ltr/index.html">Open deck</a><a href="06_ltr/06_ltr.pdf">PDF ↓</a><span class="tag" style="color:var(--muted);font-weight:500">45 slides</span></div></div>
+      <div class="card"><div class="tag">7</div><h3>Retrieval-Augmented Generation</h3><p>Retrieve-read · chunking · HyDE · self-RAG · failure modes · reasoning + retrieval.</p><div class="f"><a href="07_rag/index.html">Open deck</a><a href="07_rag/07_rag.pdf">PDF ↓</a><span class="tag" style="color:var(--muted);font-weight:500">74 slides</span></div></div>
+    </div>
+  </section>
+
+  <section id="related">
+    <div class="sh"><h2>Related courses</h2><span class="note">The decks link to these where topics overlap</span></div>
+    <div class="grid">
+      <div class="card"><div class="tag">DSAIT4090</div><h3>Natural Language Processing</h3><p>Language models, tokenization, embeddings, attention, contrastive learning, QA &amp; RAG.</p><div class="f"><a href="/assets/teaching/nlp/">Course page</a></div></div>
+      <div class="card"><div class="tag">CSE2525</div><h3>Data Mining</h3><p>Distances, embeddings, indexing text, graphs, MinHash &amp; LSH.</p><div class="f"><a href="/assets/html/dm26-27/">Course page</a></div></div>
+    </div>
+  </section>
+
+  <footer>Information Retrieval · TU Delft · <a href="https://avishekanand.com">avishekanand.com</a></footer>
+</div>
+</body>
+</html>

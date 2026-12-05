@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1 · Introduction to IR — Vector Space &amp; Boolean Retrieval</title>
+<link rel="stylesheet" href="../_assets/katex/katex.min.css">
+<link rel="stylesheet" href="../_assets/deck.css">
+<style>
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line)}
+  a:hover{border-color:var(--accent)}
+  /* cross-link callout: teal left border so it reads as "see the other course" */
+  .callout.xlink{border-left-color:var(--cool)}
+  .callout.xlink .lab{color:var(--cool)}
+  .callout.xlink a{color:var(--cool);border-bottom-color:var(--cool)}
+  /* mid-deck section divider */
+  .divider{justify-content:center;align-items:center;text-align:center}
+  .divider .dnum{color:var(--accent);letter-spacing:.14em;text-transform:uppercase;font-size:clamp(.9rem,1.5vw,1.1rem)}
+  .divider h1{font-size:clamp(2rem,5vw,4rem);font-weight:400;margin:.3em 0 0;color:var(--head,#fff)}
+  .ck{color:var(--true)} .cx{color:var(--wrong)}
+</style>
+</head><body>
+<div id="hint">← →/space · click bg to advance · F fullscreen · T theme</div><div id="num"></div>
+
+<!-- 1 · titlepage -->
+<section class="slide title" data-sec="Introduction to IR">
+  <div class="kicker">Information Retrieval · Lecture 1</div>
+  <h1>Introduction to Information Retrieval</h1>
+  <div class="sub">Vector Space Model &amp; Boolean Retrieval — finding relevant material from large collections.</div>
+  <div class="rule"></div>
+  <div class="by">Avishek Anand</div>
+</section>
+
+<!-- 2 · Course Overview -->
+<section class="slide" data-sec="Course overview">
+  <div class="kicker">Roadmap</div>
+  <h1 class="t">Course overview</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>The eleven threads</h4>
+      <p style="line-height:1.7">
+      <b style="color:var(--gold)">1 · Introduction: VSM &amp; Boolean retrieval</b> ← today<br>
+      2 · Indexing: sparse and dense<br>
+      3 · Query understanding &amp; expansion<br>
+      4 · Evaluation of IR systems<br>
+      5 · Ranking: BM25, language models, and beyond<br>
+      6 · Embeddings &amp; neural ranking</p></div>
+    <div class="col"><h4>&nbsp;</h4>
+      <p style="line-height:1.7">
+      7 · Dense retrieval<br>
+      8 · Learning to rank<br>
+      9 · Recommender systems<br>
+      10 · Retrieval-augmented generation (RAG)<br>
+      11 · LLMs as a judge</p></div>
+  </div>
+  <div class="callout step"><span class="lab">Today's goals</span>
+    <p>Understand <b>what IR is</b> and why it matters · learn the <b>fundamental IR process</b> · master <b>Boolean retrieval</b> and the <b>vector space model</b>.</p>
+  </div>
+</section>
+
+<!-- 3 · Outline -->
+<section class="slide" data-sec="Outline">
+  <div class="kicker">Outline</div>
+  <h1 class="t">Where we're going today</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>What is information retrieval?</b> — the task, and how it differs from databases and NLP</li>
+    <li><b>Challenges in IR</b> — intent, scale, and the retrieval problem</li>
+    <li><b>Boolean retrieval</b> — sets, operators, and the feast-or-famine problem</li>
+    <li><b>The vector space model</b> — term weights, TF-IDF, and cosine similarity</li>
+  </ul>
+</section>
+
+<!-- 4 · Section divider -->
+<section class="slide divider" data-sec="1 · What is IR">
+  <div class="dnum">Section 1</div>
+  <h1>What is Information Retrieval?</h1>
+</section>
+
+<!-- 5 · What is IR -->
+<section class="slide" data-sec="1 · What is IR">
+  <div class="kicker">The task</div>
+  <h1 class="t">What is information retrieval?</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Definition</span>
+    <b style="color:var(--ink);border-bottom:1px solid var(--accent)">Information retrieval</b> is finding material — usually documents — of an <b>unstructured</b> nature (usually text) that satisfies an <b>information need</b> from within <b>large collections</b>.</div>
+  <div class="callout step"><span class="lab">The essence — given an information need</span>
+    <p><b>Find relevant results</b> that satisfy the need · <b>by searching a large collection</b> (billions of documents) · <b>in reasonable time</b> (web search &lt; 1 s; conversational systems allow more for generation) · and <b>present</b> them so a human can consume them easily.</p>
+  </div>
+</section>
+
+<!-- 6 · IR vs Databases -->
+<section class="slide" data-sec="1 · IR vs databases">
+  <div class="kicker">Framing</div>
+  <h1 class="t">IR vs. database systems</h1><div class="rule"></div>
+  <table>
+    <thead><tr><th>Aspect</th><th>Database systems</th><th>IR systems</th></tr></thead>
+    <tbody>
+      <tr><td>Data</td><td>Structured (tables, schemas)</td><td>Unstructured (text, documents)</td></tr>
+      <tr><td>Queries</td><td>Precise (SQL)</td><td>Vague (natural language)</td></tr>
+      <tr><td>Matching</td><td>Exact</td><td>Approximate / ranked</td></tr>
+      <tr><td>Result</td><td>All matching records</td><td>Top-<i>k</i> relevant documents</td></tr>
+      <tr><td>Failure</td><td>No results or all results</td><td>Ranked list (best effort)</td></tr>
+      <tr><td>Example</td><td><span class="mono">SELECT * WHERE age&gt;30</span></td><td>“climate change effects”</td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab">Key difference</span>
+    <p>Databases: <i>“give me all records matching X.”</i> &nbsp; IR: <i>“give me the <b>most relevant</b> documents about X.”</i></p>
+  </div>
+</section>
+
+<!-- 7 · IR vs NLP (CROSS-LINK) -->
+<section class="slide" data-sec="1 · IR vs NLP">
+  <div class="kicker">Framing</div>
+  <h1 class="t">IR vs. natural language processing</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>NLP — language-centric</h4>
+      <p>Focus on language <b>understanding</b>, representation, and <b>generation</b>. Deep analysis of syntax, semantics, pragmatics. Models like BERT, Llama, GPT.</p></div>
+    <div class="col"><h4>IR — scale &amp; need-centric</h4>
+      <p>Focus on <b>information seeking</b> at massive scale. Uses NLP as a toolkit to model <b>relevance</b>. Priority: speed, ranking, satisfying user needs.</p></div>
+  </div>
+  <div class="callout step"><span class="lab">Typical tasks</span>
+    <p><b>NLP:</b> named-entity recognition, dependency parsing, translation, summarization. &nbsp; <b>IR:</b> web search, recommendation, ad-hoc retrieval, question answering.</p>
+  </div>
+  <div class="callout xlink step"><span class="lab">Link · NLP course</span>
+    <p>The “model how language works” half of this picture is the whole of the NLP course — start with <a href="/assets/teaching/nlp/slides/01_language_models/index.html">what a language model is</a>, and the Transformer models (BERT/GPT) in <a href="/assets/teaching/nlp/">Attention &amp; the Transformer</a>.</p>
+  </div>
+</section>
+
+<!-- 8 · Examples of search systems -->
+<section class="slide still" data-sec="1 · Example systems">
+  <div class="kicker">In the wild</div>
+  <h1 class="t" style="font-size:clamp(1.5rem,3vw,2.4rem)">Examples of search systems</h1>
+  <div class="dcols" style="align-items:flex-start">
+    <div style="text-align:center">
+      <div class="blab" style="color:var(--ink)">Conversational AI search</div>
+      <img class="shot" style="max-height:46vh" src="../_assets/img/search_chatgpt.png" alt="ChatGPT conversational search">
+      <div class="cap" style="margin-top:.4em">ChatGPT — AI-powered conversational search</div>
+    </div>
+    <div style="text-align:center">
+      <div class="blab" style="color:var(--ink)">E-commerce search</div>
+      <img class="shot" style="max-height:46vh" src="../_assets/img/search_amazon.png" alt="Amazon product search">
+      <div class="cap" style="margin-top:.4em">Amazon — product search and recommendations</div>
+    </div>
+  </div>
+  <div class="callout step"><span class="lab">Common thread</span>
+    <p>Every search system shares one core challenge: finding <b>relevant items</b> from <b>massive collections</b> in <b>real time</b>.</p>
+  </div>
+</section>
+
+<!-- 9 · Real-world applications -->
+<section class="slide" data-sec="1 · Applications">
+  <div class="kicker">Reach</div>
+  <h1 class="t">Real-world IR applications</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Web search</h4><p>Google, Bing, DuckDuckGo · billions of pages · sub-second response.</p></div>
+    <div class="col step"><h4>Enterprise search</h4><p>Company documents · email · knowledge management.</p></div>
+    <div class="col step"><h4>E-commerce</h4><p>Amazon, eBay, Etsy · product search · recommendation.</p></div>
+    <div class="col step"><h4>Specialized domains</h4><p>Legal (LexisNexis) · academic (Scholar) · medical (PubMed) · news archives.</p></div>
+  </div>
+  <div class="punch step">IR is everywhere you search for information.</div>
+</section>
+
+<!-- 10 · Section divider -->
+<section class="slide divider" data-sec="2 · Challenges">
+  <div class="dnum">Section 2</div>
+  <h1>Challenges in IR</h1>
+</section>
+
+<!-- 11 · Retrieval challenge: intent -->
+<section class="slide still" data-sec="2 · Intent &amp; the semantic gap">
+  <div class="kicker">The challenge</div>
+  <h1 class="t" style="font-size:clamp(1.5rem,3vw,2.3rem)">Understanding intent</h1>
+  <div class="figwrap">
+    <div class="qprompt"><span class="mono" style="border:1.5px solid var(--line);border-radius:7px;padding:.2em .6em">mouse trap no poison</span></div>
+    <div class="fnote">a user with “I want to catch the mouse — but I have a cat, so no chemicals / poison!”, translated into three keywords</div>
+  </div>
+  <div class="callout step"><span class="lab">The semantic gap</span>
+    <p><b>Syntactic match:</b> docs containing “mouse”, “trap”, “poison”. &nbsp; <b>User intent:</b> docs about <i>humane</i> or <i>mechanical</i> traps. &nbsp; <b class="cx">Danger:</b> returning “how poison traps work” — it contains every keyword, yet it is wrong.</p>
+  </div>
+</section>
+
+<!-- 12 · Scale -->
+<section class="slide" data-sec="2 · Scale">
+  <div class="kicker">The challenge</div>
+  <h1 class="t">The scale of modern IR</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Web search statistics (2024)</span>
+    <b>Google</b> processes 8.5+ billion searches per day · <b>100+ trillion</b> web pages indexed · new pages indexed within <b>hours</b> · results in <b>&lt; 0.5 s</b> on average.</div>
+  <div class="callout step"><span class="lab">Challenges at scale</span>
+    <p><b>Storage</b> — how to store 100 trillion documents? · <b>Speed</b> — how to search in milliseconds? · <b>Relevance</b> — how to rank billions of results? · <b>Freshness</b> — how to keep the index up to date? · <b>Quality</b> — how to fight spam and misinformation?</p>
+  </div>
+</section>
+
+<!-- 13 · The IR problem -->
+<section class="slide" data-sec="2 · The IR problem">
+  <div class="kicker">The loop</div>
+  <h1 class="t">The information retrieval problem</h1><div class="rule"></div>
+  <div class="pipe" style="margin:.4em 0 .2em">
+    <span class="st in">User with<br>information need</span><span class="ar">→</span>
+    <span class="st">Query<br><small>“climate change”</small></span><span class="ar">→</span>
+    <span class="st out">IR system</span><span class="ar">→</span>
+    <span class="st">Document collection<br><small>millions of docs</small></span><span class="ar">→</span>
+    <span class="st out">Ranked results<br><small>top-<i>k</i> docs</small></span>
+  </div>
+  <div class="fnote" style="color:var(--muted);font-style:italic">formulate → submit → search → rank → satisfy (and back to the user)</div>
+  <div class="callout step"><span class="lab">Core questions</span>
+    <p>① How do we <b>represent</b> documents and queries? &nbsp; ② How do we <b>match</b> queries to documents efficiently? &nbsp; ③ How do we <b>rank</b> documents by relevance?</p>
+  </div>
+</section>
+
+<!-- 14 · IR process forward-reference -->
+<section class="slide" data-sec="The IR process">
+  <div class="kicker">Housekeeping</div>
+  <h1 class="t">The information retrieval process</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">Forward reference · Lecture 2</span>
+    <p>The <b>fundamental IR process</b> — pipeline architectures and preprocessing — is covered in detail in <a href="../02_indexing/index.html">Lecture 2: Indexing</a>.</p>
+  </div>
+  <div class="callout step"><span class="lab">Why the change?</span>
+    <p>Better logical flow: preprocessing is tightly coupled with building indexes. Focus for today: understanding the <b>models</b> — Boolean and vector space.</p>
+  </div>
+  <div class="punch step">Proceeding to Boolean retrieval…</div>
+</section>
+
+<!-- 15 · Section divider -->
+<section class="slide divider" data-sec="3 · Boolean retrieval">
+  <div class="dnum">Section 3</div>
+  <h1>Boolean Retrieval</h1>
+</section>
+
+<!-- 16 · Boolean retrieval model -->
+<section class="slide" data-sec="3 · Boolean model">
+  <div class="kicker">The model</div>
+  <h1 class="t">Boolean retrieval model</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Definition</span>
+    Documents are retrieved if they satisfy a <b>Boolean expression</b> of query terms.</div>
+  <ul class="pts">
+    <li class="step"><b>AND</b> — both terms must appear (intersection)</li>
+    <li class="step"><b>OR</b> — either term must appear (union)</li>
+    <li class="step"><b>NOT</b> — term must not appear (negation)</li>
+  </ul>
+  <div class="callout step"><span class="lab">Example queries</span>
+    <p><span class="mono">climate AND change</span> → docs with both · <span class="mono">cat OR dog</span> → docs with either · <span class="mono">java NOT coffee</span> → docs with “java” but not “coffee” · <span class="mono">(climate AND change) OR (global AND warming)</span></p>
+  </div>
+</section>
+
+<!-- 17 · Boolean with sets -->
+<section class="slide" data-sec="3 · Boolean with sets">
+  <div class="kicker">Mechanics</div>
+  <h1 class="t">Boolean retrieval with sets</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Document collection</h4>
+      <p class="mono" style="color:var(--ink)">D1: {cat, sat, mat}<br>D2: {dog, sat, log}<br>D3: {cat, dog, run}<br>D4: {bird, fly, sky}</p></div>
+    <div class="col step"><h4>Inverted index</h4>
+      <p class="mono" style="color:var(--ink)">cat: {D1, D3}<br>dog: {D2, D3}<br>sat: {D1, D2}<br>run: {D3}</p></div>
+  </div>
+  <div class="callout step"><span class="lab">Query processing</span>
+    <p><span class="mono">cat AND dog</span>: {D1,D3} ∩ {D2,D3} = <b>{D3}</b> · <span class="mono">cat OR dog</span>: = <b>{D1,D2,D3}</b> · <span class="mono">cat NOT dog</span>: {D1,D3} − {D2,D3} = <b>{D1}</b></p>
+  </div>
+  <div class="callout xlink step"><span class="lab">Link · Data Mining</span>
+    <p>The inverted index is built and stored in detail in <a href="/assets/html/dm26-27/04_indexing/index.html">DM · Indexing Text</a> — and we return to it in <a href="../02_indexing/index.html">Lecture 2</a>.</p>
+  </div>
+</section>
+
+<!-- 18 · Boolean example (native tree) -->
+<section class="slide" data-sec="3 · Boolean example">
+  <div class="kicker">Worked example</div>
+  <h1 class="t">Boolean retrieval example</h1><div class="rule"></div>
+  <div class="dcols" style="align-items:center;gap:3em">
+    <div class="tree" style="width:min(380px,44vw)">
+      <svg viewBox="0 0 380 280" role="img" aria-label="query tree for (cat AND mat) OR dog">
+        <path class="edge" d="M190,52 L110,120"/><path class="edge" d="M190,52 L285,120"/>
+        <path class="edge" d="M110,152 L60,220"/><path class="edge" d="M110,152 L170,220"/>
+        <g class="nd win"><rect x="150" y="20" width="80" height="40" rx="9"/><text class="tok" x="190" y="45" text-anchor="middle">OR</text></g>
+        <g class="nd on"><rect x="70" y="120" width="80" height="40" rx="9"/><text class="tok" x="110" y="145" text-anchor="middle">AND</text></g>
+        <g class="nd"><rect x="245" y="120" width="80" height="40" rx="9"/><text class="tok" x="285" y="145" text-anchor="middle">dog</text></g>
+        <g class="nd"><rect x="20" y="220" width="80" height="40" rx="9"/><text class="tok" x="60" y="245" text-anchor="middle">cat</text></g>
+        <g class="nd"><rect x="130" y="220" width="80" height="40" rx="9"/><text class="tok" x="170" y="245" text-anchor="middle">mat</text></g>
+      </svg>
+    </div>
+    <div>
+      <div class="blab" style="color:var(--ink);font-size:1.1rem">Query: <span class="mono">(cat AND mat) OR dog</span></div>
+      <ol class="mono" style="color:var(--ink);line-height:2;margin-top:.4em">
+        <li>cat: {D1, D3}</li>
+        <li>mat: {D1}</li>
+        <li>cat AND mat: {D1,D3} ∩ {D1} = {D1}</li>
+        <li>dog: {D2, D3}</li>
+        <li class="step" style="color:var(--gold)">(cat AND mat) OR dog: {D1} ∪ {D2,D3} = {D1,D2,D3}</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 19 · Advantages of Boolean -->
+<section class="slide" data-sec="3 · Boolean advantages">
+  <div class="kicker">Strengths</div>
+  <h1 class="t">Advantages of Boolean retrieval</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b class="ck">✓ Precise control</b> — users specify exactly what they want</li>
+    <li><b class="ck">✓ Transparent</b> — clear why documents matched</li>
+    <li><b class="ck">✓ Efficient</b> — fast set operations on posting lists</li>
+    <li><b class="ck">✓ Predictable</b> — same query always returns the same results</li>
+    <li><b class="ck">✓ Expressive</b> — can construct complex queries</li>
+  </ul>
+  <div class="callout step"><span class="lab">Use cases</span>
+    <p>Legal document search (very precise requirements) · patent search (exact specifications) · database-like queries on text · expert users who know what they want.</p>
+  </div>
+</section>
+
+<!-- 20 · Limitations of Boolean -->
+<section class="slide" data-sec="3 · Boolean limitations">
+  <div class="kicker">Weaknesses</div>
+  <h1 class="t">Limitations of Boolean retrieval</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b class="cx">✗ No ranking</b> — all matches equally relevant; can't tell “very” from “barely”</li>
+    <li class="step"><b class="cx">✗ All or nothing</b> — <span class="mono">climate AND change AND effects</span> returns nothing if one term is missing</li>
+    <li class="step"><b class="cx">✗ Hard to formulate</b> — most users don't know Boolean operators, or how to express a fuzzy need</li>
+    <li class="step"><b class="cx">✗ Unpredictable result size</b> — could return 0 or 10 million; users want “top 10”, not “all matching”</li>
+  </ul>
+</section>
+
+<!-- 21 · Feast or famine -->
+<section class="slide" data-sec="3 · Feast or famine">
+  <div class="kicker">The core failure</div>
+  <h1 class="t">The feast-or-famine problem</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Too restrictive (famine)</h4>
+      <p><span class="mono">machine AND learning AND neural AND networks</span> → <b class="cx">0 documents</b>. One missing term kills the whole result.</p>
+      <p class="step"><i>Fix?</i> the user falls back to <span class="mono">machine AND learning</span>…</p></div>
+    <div class="col step"><h4>Too permissive (feast)</h4>
+      <p><span class="mono">machine AND learning</span> → <b class="cx">1,000,000 documents</b>. Which 10 should I read?</p>
+      <p>Need: ranking by relevance · graceful degradation · better matching.</p></div>
+  </div>
+  <div class="punch step">This motivates the vector space model.</div>
+</section>
+
+<!-- 22 · Section divider -->
+<section class="slide divider" data-sec="4 · Vector space model">
+  <div class="dnum">Section 4</div>
+  <h1>The Vector Space Model</h1>
+</section>
+
+<!-- 23 · From Boolean to VSM -->
+<section class="slide" data-sec="4 · Boolean → vectors">
+  <div class="kicker">Key insight</div>
+  <h1 class="t">From Boolean to vector space</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Key insight</span>
+    Instead of documents being <b>sets</b> of terms (in / out), represent them as <b>vectors</b> with a weight for each term.</div>
+  <div class="cols">
+    <div class="col step"><h4>Boolean model</h4>
+      <p class="mono" style="color:var(--ink)">D1: {cat, dog}<br>D2: {cat, mat}</p>
+      <p>Binary: present or not. Query <span class="mono">cat AND dog</span> → {D1}; D2 excluded (no “dog”).</p></div>
+    <div class="col step"><h4>Vector space model</h4>
+      <p class="mono" style="color:var(--ink)">D1: [cat .5, dog .5, mat 0]<br>D2: [cat .7, dog 0, mat .3]</p>
+      <p>Weighted. Query [cat .5, dog .5] → sim(D1)=0.5, sim(D2)=0.35 → <b>ranked D1, then D2</b>.</p></div>
+  </div>
+  <div class="callout step"><span class="lab">Advantage</span><p>D2 is still returned (it has “cat”) — just ranked lower than D1.</p></div>
+</section>
+
+<!-- 24 · Geometric view (native plot) -->
+<section class="slide" data-sec="4 · Geometric view">
+  <div class="kicker">Intuition</div>
+  <h1 class="t">Vector space model: the geometric view</h1><div class="rule"></div>
+  <div class="plot" style="width:min(560px,80vw)">
+    <svg viewBox="0 0 520 420" role="img" aria-label="documents and query as vectors in cat-dog term space">
+      <!-- axes -->
+      <path class="axis" d="M60,360 L480,360"/><path class="axis" d="M60,360 L60,40"/>
+      <text class="axt" x="470" y="385">cat</text><text class="axt" x="30" y="52">dog</text>
+      <!-- vectors from origin -->
+      <line x1="60" y1="360" x2="200" y2="104" class="curve" style="stroke-width:3"/>
+      <line x1="60" y1="360" x2="340" y2="296" class="curve" style="stroke-width:3"/>
+      <line x1="60" y1="360" x2="270" y2="168" class="curve" style="stroke-width:3"/>
+      <line x1="60" y1="360" x2="235" y2="200" class="curve gold" style="stroke-width:3.5"/>
+      <!-- closest: Q–D3 -->
+      <line x1="235" y1="200" x2="270" y2="168" class="thresh" style="stroke:var(--true);opacity:1"/>
+      <!-- doc dots -->
+      <circle class="dot" cx="200" cy="104" r="6"/><text class="dl" x="210" y="100">D1</text>
+      <circle class="dot" cx="340" cy="296" r="6"/><text class="dl" x="350" y="292">D2</text>
+      <circle class="dot" cx="270" cy="168" r="6"/><text class="dl" x="280" y="164">D3</text>
+      <circle class="dot gold" cx="235" cy="200" r="7"/><text class="dl" x="188" y="222" style="fill:var(--gold)">Query</text>
+      <text class="dl" x="300" y="150" style="fill:var(--true);font-size:12px">closest</text>
+    </svg>
+  </div>
+  <div class="fnote" style="text-align:center"><b style="color:var(--ink)">Similarity = angle between vectors</b> — a smaller angle means more similar.</div>
+</section>
+
+<!-- 25 · Term weighting -->
+<section class="slide" data-sec="4 · Term weighting">
+  <div class="kicker">Representation</div>
+  <h1 class="t">Term weighting in the vector space model</h1><div class="rule"></div>
+  <div class="lead">How should we assign weights to terms?</div>
+  <div class="cols">
+    <div class="col step"><h4>Option 1 · Binary</h4>
+      <p><span class="tex" data-tex="w_{t,d}=1\text{ if }t\in d,\ 0\text{ otherwise}"></span></p>
+      <p>Simple, but ignores frequency.</p></div>
+    <div class="col step"><h4>Option 2 · Term frequency</h4>
+      <p><span class="tex" data-tex="w_{t,d}=\mathrm{count}(t,d)"></span></p>
+      <p>Reflects importance — but common words get high weight.</p></div>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Problem with raw TF</span>
+    <p>A document mentioning “the” 100 times isn't about “the”.</p>
+  </div>
+</section>
+
+<!-- 26 · TF-IDF -->
+<section class="slide" data-sec="4 · TF-IDF">
+  <div class="kicker">The classic weight</div>
+  <h1 class="t">TF-IDF weighting</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">TF-IDF — balance frequency with rarity</span>
+    <span class="tex disp" data-tex="w_{t,d}=\mathrm{tf}(t,d)\times\mathrm{idf}(t),\qquad \mathrm{idf}(t)=\log\frac{N}{\mathrm{df}(t)}"></span>
+    <span style="font-size:.9em">N = total documents · df(t) = documents containing term t</span></div>
+  <ul class="pts">
+    <li class="step"><b>High TF</b> — term appears often in this document → important for this doc</li>
+    <li class="step"><b>High IDF</b> — term is rare across the collection → discriminative</li>
+    <li class="step"><b>High TF-IDF</b> — important <i>and</i> discriminative</li>
+  </ul>
+</section>
+
+<!-- 27 · TF-IDF example -->
+<section class="slide" data-sec="4 · TF-IDF example">
+  <div class="kicker">Worked example</div>
+  <h1 class="t">TF-IDF example</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)">Collection: 10,000 documents</div>
+  <table>
+    <thead><tr><th>Term</th><th>tf(t,d)</th><th>df(t)</th><th>idf(t)</th><th>tf-idf</th></tr></thead>
+    <tbody>
+      <tr><td>neural</td><td class="num">5</td><td class="num">100</td><td>log(10000/100) = 2.0</td><td class="num">10.0</td></tr>
+      <tr><td>network</td><td class="num">3</td><td class="num">500</td><td>log(10000/500) = 1.3</td><td class="num">3.9</td></tr>
+      <tr><td>the</td><td class="num">50</td><td class="num">9000</td><td>log(10000/9000) = 0.05</td><td class="num">2.5</td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab">Observation</span>
+    <p>“neural” appears far less than “the” (5 vs 50) yet gets a <b>higher</b> weight (10.0 vs 2.5): rare, discriminative terms are weighted up; common words are automatically down-weighted.</p>
+  </div>
+  <div class="callout step"><span class="lab">Note</span><p>Simplified — refined TF-IDF and BM25 come in <a href="../03_ranking/index.html">Lecture 3: Ranking</a>.</p></div>
+</section>
+
+<!-- 28 · Document vectors with TF-IDF -->
+<section class="slide" data-sec="4 · Document vectors">
+  <div class="kicker">Representation</div>
+  <h1 class="t">Document vectors with TF-IDF</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)">D1: “cat cat dog” · D2: “cat mat” · D3: “dog bird bird” &nbsp;—&nbsp; vocabulary {cat, dog, mat, bird}</div>
+  <table>
+    <thead><tr><th>Doc</th><th>cat</th><th>dog</th><th>mat</th><th>bird</th></tr></thead>
+    <tbody>
+      <tr><td>D1</td><td>2·log(3/2)=0.35</td><td>1·log(3/2)=0.18</td><td class="num">0</td><td class="num">0</td></tr>
+      <tr><td>D2</td><td>1·log(3/2)=0.18</td><td class="num">0</td><td>1·log(3/1)=0.48</td><td class="num">0</td></tr>
+      <tr><td>D3</td><td class="num">0</td><td>1·log(3/2)=0.18</td><td class="num">0</td><td>2·log(3/1)=0.95</td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab">Vector representation</span>
+    <p class="mono" style="color:var(--ink)">D1 = [0.35, 0.18, 0, 0] · D2 = [0.18, 0, 0.48, 0] · D3 = [0, 0.18, 0, 0.95]</p>
+  </div>
+</section>
+
+<!-- 29 · Cosine similarity -->
+<section class="slide" data-sec="4 · Cosine similarity">
+  <div class="kicker">Matching</div>
+  <h1 class="t">Cosine similarity</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">How similar are two vectors?</span>
+    <span class="tex disp" data-tex="\mathrm{sim}(\vec q,\vec d)=\frac{\vec q\cdot\vec d}{\lVert\vec q\rVert\,\lVert\vec d\rVert}=\frac{\sum_t q_t\,d_t}{\sqrt{\sum_t q_t^2}\,\sqrt{\sum_t d_t^2}}"></span></div>
+  <div class="cols">
+    <div class="col step"><h4>Properties</h4><p>Range [−1, 1] (or [0, 1] for positive weights). 1 = same direction · 0 = orthogonal (no common terms) · −1 = opposite.</p></div>
+    <div class="col step"><h4>Why cosine, not dot product?</h4><p>Cosine <b>normalizes for length</b> — long documents don't automatically score higher.</p></div>
+  </div>
+  <div class="callout xlink step"><span class="lab">Link · NLP course</span>
+    <p>The same cosine geometry drives learned <a href="/assets/teaching/nlp/slides/04_word_embeddings/index.html">word embeddings</a> — TF-IDF is the sparse, counting-based ancestor of those dense vectors.</p>
+  </div>
+</section>
+
+<!-- 30 · Cosine example -->
+<section class="slide" data-sec="4 · Cosine example">
+  <div class="kicker">Worked example</div>
+  <h1 class="t">Cosine similarity: example calculation</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)">Query “cat dog” → <span class="tex" data-tex="\vec q=[0.5,0.5,0,0]"></span> &nbsp; against D1 [0.35,0.18,0,0], D2 [0.18,0,0.48,0], D3 [0,0.18,0,0.95]</div>
+  <div class="mathrows" style="align-items:flex-start;margin-top:.5em">
+    <div class="r"><span class="tex" data-tex="\mathrm{sim}(q,D1)=\dfrac{0.5\cdot0.35+0.5\cdot0.18}{\sqrt{0.5^2+0.5^2}\,\sqrt{0.35^2+0.18^2}}=\dfrac{0.265}{0.707\cdot0.394}=0.95"></span></div>
+    <div class="r step"><span class="tex" data-tex="\mathrm{sim}(q,D2)=\dfrac{0.5\cdot0.18}{0.707\cdot0.511}=0.25"></span></div>
+    <div class="r step"><span class="tex" data-tex="\mathrm{sim}(q,D3)=\dfrac{0.5\cdot0.18}{0.707\cdot0.967}=0.13"></span></div>
+  </div>
+  <div class="callout step"><span class="lab">Ranking</span><p><b style="color:var(--gold)">D1 (0.95)</b> &gt; D2 (0.25) &gt; D3 (0.13)</p></div>
+</section>
+
+<!-- 31 · VSM vs Boolean -->
+<section class="slide" data-sec="4 · VSM vs Boolean">
+  <div class="kicker">Summary</div>
+  <h1 class="t">VSM vs. Boolean retrieval</h1><div class="rule"></div>
+  <table>
+    <thead><tr><th>Aspect</th><th>Boolean</th><th>Vector space</th></tr></thead>
+    <tbody>
+      <tr><td>Matching</td><td>Exact (in/out)</td><td>Partial (weighted)</td></tr>
+      <tr><td>Ranking</td><td class="cx">No</td><td class="ck">Yes (by similarity)</td></tr>
+      <tr><td>Result size</td><td>Unpredictable</td><td>Top-<i>k</i></td></tr>
+      <tr><td>Term weighting</td><td>Binary</td><td>TF-IDF</td></tr>
+      <tr><td>Query</td><td>Boolean operators</td><td>Term list</td></tr>
+      <tr><td>Robustness</td><td>Brittle</td><td>Graceful degradation</td></tr>
+      <tr><td>Users</td><td>Expert</td><td>General</td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab">Modern usage</span>
+    <p><b>Boolean</b> still rules legal/patent search (precision critical) · <b>vector space</b> is the foundation of web search and most IR · many systems are <b>hybrid</b>.</p>
+  </div>
+</section>
+
+<!-- 32 · Advantages of VSM -->
+<section class="slide" data-sec="4 · VSM advantages">
+  <div class="kicker">Strengths</div>
+  <h1 class="t">Advantages of the vector space model</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b class="ck">✓ Ranking by relevance</b> — documents ordered by similarity; best results first</li>
+    <li class="step"><b class="ck">✓ Partial matching</b> — docs matching some terms still retrieved; no feast/famine</li>
+    <li class="step"><b class="ck">✓ Term weighting</b> — TF-IDF weights important terms up, common words down</li>
+    <li class="step"><b class="ck">✓ Simple queries</b> — just type terms; natural for web search</li>
+    <li class="step"><b class="ck">✓ Tunable</b> — adjustable weighting; the foundation for BM25 (Lecture 3)</li>
+  </ul>
+</section>
+
+<!-- 33 · Limitations of VSM -->
+<section class="slide" data-sec="4 · VSM limitations">
+  <div class="kicker">Weaknesses</div>
+  <h1 class="t">Limitations of the vector space model</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b class="cx">✗ Bag of words</b> — word order ignored: “dog bites man” = “man bites dog”; no phrase matching</li>
+    <li class="step"><b class="cx">✗ Term independence</b> — “New York” treated as “New” and “York”</li>
+    <li class="step"><b class="cx">✗ Synonymy</b> — “car” and “automobile” are different dimensions; misses relevant docs</li>
+    <li class="step"><b class="cx">✗ Polysemy</b> — “bank” (financial) vs “bank” (river) are collapsed; retrieves irrelevant docs</li>
+  </ul>
+  <div class="callout xlink step"><span class="lab">Link · NLP course</span>
+    <p>Every one of these is exactly what dense embeddings fix — synonymy and polysemy dissolve once words become <a href="/assets/teaching/nlp/slides/04_word_embeddings/index.html">learned vectors</a> and then <a href="/assets/teaching/nlp/">contextual (Transformer) representations</a>. We pick this up in Lecture 6.</p>
+  </div>
+</section>
+
+<!-- 34 · Looking ahead -->
+<section class="slide divider" data-sec="Looking ahead">
+  <div class="dnum">Wrap-up</div>
+  <h1 style="font-size:clamp(1.6rem,4vw,3rem)">Looking ahead</h1>
+  <ul class="pts" style="margin-top:1em;text-align:left;max-width:60ch">
+    <li><b>Next — <a href="../02_indexing/index.html">Indexing</a>:</b> how the inverted index is actually built and stored at scale</li>
+    <li><b><a href="../03_ranking/index.html">Ranking</a>:</b> from TF-IDF to BM25 and query-likelihood language models</li>
+    <li><b>The bag-of-words limits</b> lead straight to embeddings and neural ranking (Lectures 6–7)</li>
+  </ul>
+</section>
+
+<div id="bar"><div id="barfill"></div></div>
+<div class="secmark" id="sec"></div>
+<script src="../_assets/katex/katex.min.js"></script>
+<script src="../_assets/deck.js"></script>
+<script>window.addEventListener('load',function(){
+  document.querySelectorAll('.tex').forEach(function(e){
+    try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,displayMode:e.classList.contains('disp')});}catch(x){}
+  });
+});</script>
+</body></html>

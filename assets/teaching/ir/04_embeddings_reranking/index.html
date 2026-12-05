@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>4 · Representation Learning for Rankings — Embeddings &amp; Re-ranking</title>
+<link rel="stylesheet" href="../_assets/katex/katex.min.css">
+<link rel="stylesheet" href="../_assets/deck.css">
+<style>
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line)}
+  a:hover{border-color:var(--accent)}
+  /* cross-link callout: teal left border so it reads as "see the other course" */
+  .callout.xlink{border-left-color:var(--cool)}
+  .callout.xlink .lab{color:var(--cool)}
+  .callout.xlink a{color:var(--cool);border-bottom-color:var(--cool)}
+  /* mid-deck section divider */
+  .divider{justify-content:center;align-items:center;text-align:center}
+  .divider .dnum{color:var(--accent);letter-spacing:.14em;text-transform:uppercase;font-size:clamp(.9rem,1.5vw,1.1rem)}
+  .divider h1{font-size:clamp(2rem,5vw,4rem);font-weight:400;margin:.3em 0 0;color:var(--head,#fff)}
+  .ck{color:var(--true)} .cx{color:var(--wrong)}
+</style>
+</head><body>
+<div id="hint">← →/space · click bg to advance · F fullscreen · T theme</div><div id="num"></div>
+
+<!-- 1 · titlepage -->
+<section class="slide title" data-sec="Representation Learning for Rankings">
+  <div class="kicker">Information Retrieval · Lecture 4</div>
+  <h1>Representation Learning for Rankings</h1>
+  <div class="sub">From Bag-of-Words to Contextualized Representations — embeddings, BERT, and neural re-ranking.</div>
+  <div class="rule"></div>
+  <div class="by">Avishek Anand</div>
+</section>
+
+<!-- 2 · Outline -->
+<section class="slide" data-sec="Outline">
+  <div class="kicker">Outline</div>
+  <h1 class="t">Where we're going today</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>From sparse to dense</b> — why we need embeddings</li>
+    <li><b>The Transformer architecture</b> — self-attention and encoder blocks</li>
+    <li><b>BERT for information retrieval</b> — contextualized representations</li>
+    <li><b>The two-stage retrieve-then-rerank pipeline</b></li>
+    <li><b>Training cross-encoders in practice</b></li>
+    <li><b>Connections and summary</b></li>
+  </ul>
+</section>
+
+<!-- 3 · Section divider: From Sparse to Dense -->
+<section class="slide divider" data-sec="1 · Sparse → Dense">
+  <div class="dnum">Section 1</div>
+  <h1>From Sparse to Dense — Why We Need Embeddings</h1>
+</section>
+
+<!-- 4 · Recap: Where We Are -->
+<section class="slide" data-sec="1 · Recap">
+  <div class="kicker">Background</div>
+  <h1 class="t">Recap: where we are</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1.05rem,2vw,1.5rem)">The bag-of-words legacy enables web-scale retrieval but lacks semantic depth.</div>
+  <ul class="pts">
+    <li><b>Efficiency</b> — inverted indexes enable sub-second search</li>
+    <li><b>Scoring</b> — BM25 provides a robust lexical baseline</li>
+    <li><b>Expansion</b> — RM3 bridges some lexical gaps via feedback</li>
+  </ul>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">The persistent problem</span>
+    <p>Methods rely on <b>exact term matches</b>: no semantics — <i>car problems</i> ≠ <i>automobile issues</i>; polysemy — <i>bank</i> (financial) = <i>bank</i> (river).</p>
+  </div>
+  <div class="callout xlink"><span class="lab">Back · Lecture 3</span>
+    <p>BM25, query-likelihood, and RM3 feedback are developed in <a href="../03_ranking/index.html">Lecture 3: Ranking</a> — today we move beyond exact-match lexical scoring.</p>
+  </div>
+</section>
+
+<!-- 5 · The Representation Gap -->
+<section class="slide still" data-sec="1 · Representation gap">
+  <div class="kicker">Background</div>
+  <h1 class="t">The representation gap</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1.05rem,2vw,1.5rem)">Lexical matching requires exact term overlap to estimate relevance.</div>
+  <ul class="pts">
+    <li><b>Sparse</b> — each dimension corresponds to a vocabulary word</li>
+    <li><b>Dense</b> — dimensions represent latent semantic features</li>
+    <li><b>Goal</b> — learn embeddings where closeness ≈ same meaning</li>
+  </ul>
+  <div class="figwrap step" style="text-align:center">
+    <img class="shot" style="max-height:34vh" src="../_assets/img/sparse_vs_dense_representation.png" alt="sparse vs dense representation">
+    <div class="cap">Sparse one-hot/BoW dimensions vs. a compact dense semantic space.</div>
+  </div>
+  <div class="callout xlink step"><span class="lab">Link · NLP course</span>
+    <p>The sparse → dense story is the heart of <a href="/assets/teaching/nlp/slides/04_word_embeddings/index.html">NLP · Word Embeddings</a> — TF-IDF counts become learned vectors.</p>
+  </div>
+</section>
+
+<!-- 6 · The Distributional Hypothesis -->
+<section class="slide" data-sec="1 · Distributional hypothesis">
+  <div class="kicker">Background</div>
+  <h1 class="t">The distributional hypothesis</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Core principle (Firth, 1957)</span>
+    “You shall know a word by the company it keeps.”</div>
+  <div class="step">
+    <div class="blab" style="color:var(--ink)">Example: what is a “<i>tezguino</i>”?</div>
+    <ul class="pts">
+      <li>“A bottle of <i>tezguino</i> is on the table.”</li>
+      <li>“Everybody enjoys <i>tezguino</i>.”</li>
+      <li>“We brew <i>tezguino</i> from corn.”</li>
+    </ul>
+  </div>
+  <div class="punch step">Inference: it's an alcoholic drink. Context reveals meaning!</div>
+</section>
+
+<!-- 7 · Word2Vec: Words as Vectors -->
+<section class="slide still" data-sec="1 · Word2Vec">
+  <div class="kicker">Background</div>
+  <h1 class="t">Word2Vec: words as vectors</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1.05rem,2vw,1.5rem)">The Skip-gram model learns word meaning from local context windows.</div>
+  <ul class="pts">
+    <li><b>Hypothesis</b> — words in similar contexts have similar meanings</li>
+    <li><b>Task</b> — predict surrounding context tokens from a target word</li>
+    <li><b>Objective</b> — weights in the hidden layer become the embeddings</li>
+  </ul>
+  <div class="figwrap step" style="text-align:center">
+    <img class="shot" style="max-height:32vh" src="../_assets/img/word2vec_skipgram.png" alt="word2vec skip-gram">
+    <div class="cap">Skip-gram: predict context words given the center word.</div>
+  </div>
+  <div class="callout xlink step"><span class="lab">Link · NLP course</span>
+    <p>word2vec, Skip-gram vs. CBOW, and static embeddings are covered in full in <a href="/assets/teaching/nlp/slides/04_word_embeddings/index.html">NLP · Word Embeddings</a>.</p>
+  </div>
+</section>
+
+<!-- 8 · Word2Vec: Semantic Properties -->
+<section class="slide" data-sec="1 · Semantic properties">
+  <div class="kicker">Background</div>
+  <h1 class="t">Word2Vec: semantic properties</h1><div class="rule"></div>
+  <div class="callout"><span class="lab" style="color:var(--wrong)">Semantic properties</span>
+    <p style="text-align:center;font-size:1.2rem"><span class="tex" data-tex="\vec{\text{king}} - \vec{\text{man}} + \vec{\text{woman}} \approx \vec{\text{queen}}"></span></p>
+  </div>
+  <div class="step">
+    <div class="blab" style="color:var(--ink)">Why this matters for IR</div>
+    <ul class="pts">
+      <li>Vectors capture <b>relational structure</b></li>
+      <li>Semantic similarity ≈ vector proximity (cosine similarity)</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 9 · Word2Vec: Relevance to IR -->
+<section class="slide" data-sec="1 · Relevance to IR">
+  <div class="kicker">Background</div>
+  <h1 class="t">Word2Vec: relevance to IR</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1.05rem,2vw,1.4rem)">Vector proximity enables matching beyond exact keywords.</div>
+  <ul class="pts">
+    <li><b>High sim</b> — <span class="tex" data-tex="\cos(\vec{\text{car}}, \vec{\text{automobile}}) \approx 0.7"></span></li>
+    <li><b>Low sim</b> — <span class="tex" data-tex="\cos(\vec{\text{car}}, \vec{\text{banana}}) \approx 0.1"></span></li>
+    <li><b>Recall</b> — finds relevant docs with zero term overlap</li>
+  </ul>
+  <div class="defbox step"><span class="lab">The naive approach</span>
+    <span class="tex disp" data-tex="\vec{d} = \frac{1}{|d|}\sum_{w \in d} \vec{w}"></span></div>
+  <ul class="pts step">
+    <li><b>Mechanism</b> — “the cat sat on the mat” → Avg(<span class="tex" data-tex="\vec{\text{the}}, \vec{\text{cat}}, \ldots"></span>)</li>
+    <li><b>Pros</b> — simple, fast, far better than BoW for vocabulary mismatch</li>
+  </ul>
+</section>
+
+<!-- 10 · Query Processing with Word Embeddings -->
+<section class="slide" data-sec="1 · Query processing">
+  <div class="kicker">Background</div>
+  <h1 class="t">Query processing with word embeddings</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1.05rem,2vw,1.4rem)">How can we build an IR system using word embeddings?</div>
+  <ul class="pts step">
+    <li><b>Approach</b> — represent query <span class="tex" data-tex="q"></span> and document <span class="tex" data-tex="d"></span> as vectors in the same <span class="tex" data-tex="d"></span>-dimensional space</li>
+    <li><b>Mechanism</b> — use a pre-trained <b>embedding table</b> to look up vectors for each word</li>
+  </ul>
+  <div class="figwrap step" style="text-align:center">
+    <img class="shot" style="max-height:28vh" src="../_assets/img/embedding_matrix.png" alt="embedding matrix lookup">
+  </div>
+  <div class="callout step"><span class="lab">Usage in IR</span>
+    <p><b>Represent</b> — <span class="tex" data-tex="\vec{q}"></span> and <span class="tex" data-tex="\vec{d}"></span> derived from word vectors (e.g., via averaging). &nbsp; <b>Rank</b> — by vector similarity: <span class="tex" data-tex="\text{score}(q,d)=\cos(\vec{q},\vec{d})"></span>.</p>
+  </div>
+</section>
+
+<!-- 11 · So what is the problem? -->
+<section class="slide" data-sec="1 · The problem">
+  <div class="kicker">Background</div>
+  <h1 class="t">So what is the problem?</h1><div class="rule"></div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">The static vector bottleneck</span>
+    <p>Each word has <b>exactly one</b> vector regardless of its context: <i>bank</i> (river) = <i>bank</i> (financial).</p>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Critical failures</span>
+    <p>Loses word order (“dog bites man” = “man bites dog”) · polysemy unresolved.</p>
+  </div>
+</section>
+
+<!-- 12 · Static vs. Contextualized Embeddings -->
+<section class="slide still" data-sec="1 · Static vs contextual">
+  <div class="kicker">Background</div>
+  <h1 class="t">Static vs. contextualized embeddings</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1.02rem,1.9vw,1.35rem)">The 2018 evolution moved IR from fixed word vectors to dynamic, context-aware representations.</div>
+  <ul class="pts">
+    <li><b>Static</b> — Word2Vec/GloVe assignment is fixed (ignores neighbors)</li>
+    <li><b>Contextualized</b> — BERT embeddings adapt to local word usage</li>
+    <li><b>Polysemy</b> — distinguishes “<b>bank</b>” (finance) from “<b>bank</b>” (river)</li>
+  </ul>
+  <div class="figwrap" style="text-align:center">
+    <img class="shot" style="max-height:30vh" src="../_assets/img/static_vs_contextualized.png" alt="static vs contextualized embeddings">
+  </div>
+  <div class="callout xlink"><span class="lab">Link · NLP course</span>
+    <p>Contextual representations come from the Transformer encoder — see <a href="/assets/teaching/nlp/">NLP · Attention &amp; the Transformer</a>.</p>
+  </div>
+</section>
+
+<!-- 13 · Section divider: The Transformer Architecture -->
+<section class="slide divider" data-sec="2 · Transformers">
+  <div class="dnum">Section 2</div>
+  <h1>The Transformer Architecture</h1>
+</section>
+
+<!-- 14 · Why Transformers? -->
+<section class="slide" data-sec="2 · Why Transformers">
+  <div class="kicker">Transformers</div>
+  <h1 class="t">Why Transformers?</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1.05rem,2vw,1.4rem)">Attention lets models process entire sequences in parallel with global context.</div>
+  <p style="color:var(--muted)">They came after Recurrent Neural Networks (RNNs) and LSTMs that solved the sequence problem but were limited.</p>
+  <ul class="pts">
+    <li><b>Parallelism</b> — processes all tokens simultaneously (unlike sequential RNNs)</li>
+    <li><b>Recency</b> — overcomes “forgetting” in long documents</li>
+    <li><b>Scale</b> — efficiently trained on massive web-scale corpora</li>
+  </ul>
+  <div class="callout step"><span class="lab">The SOTA shift</span>
+    <p>Transformers provide the foundation for every modern high-accuracy retrieval and re-ranking system today.</p>
+  </div>
+</section>
+
+<!-- 15 · Transformer Architecture -->
+<section class="slide still" data-sec="2 · Transformer architecture">
+  <div class="kicker">Transformers</div>
+  <h1 class="t">Transformer architecture</h1><div class="rule"></div>
+  <div class="figwrap" style="text-align:center">
+    <img class="shot" style="max-height:62vh" src="../_assets/img/transformer.png" alt="the Transformer architecture">
+    <div class="cap">The original encoder–decoder Transformer (Vaswani et al., 2017).</div>
+  </div>
+</section>
+
+<!-- 16 · Self-Attention: The Core Idea -->
+<section class="slide still" data-sec="2 · Self-attention idea">
+  <div class="kicker">Transformers</div>
+  <h1 class="t">Self-attention: the core idea</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1.02rem,1.9vw,1.35rem)">Token representations are updated by “attending” to the most relevant neighbors.</div>
+  <div class="dcols" style="gap:2em;align-items:center;justify-content:center">
+    <img class="shot" style="max-height:30vh" src="../_assets/img/self_attention_logic.png" alt="self-attention logic">
+    <img class="shot" style="max-height:30vh" src="../_assets/img/self_attention_example.png" alt="self-attention example">
+  </div>
+  <div class="callout xlink"><span class="lab">Link · NLP course</span>
+    <p>Self-attention, queries/keys/values, and multi-head attention are built up from scratch in <a href="/assets/teaching/nlp/">NLP · Attention &amp; the Transformer</a>.</p>
+  </div>
+</section>
+
+<!-- 17 · Self-Attention: The Mechanism -->
+<section class="slide" data-sec="2 · Self-attention mechanism">
+  <div class="kicker">Transformers</div>
+  <h1 class="t">Self-attention: the mechanism</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1.02rem,1.9vw,1.35rem)">Interaction is computed via dot-products in Query, Key, and Value spaces.</div>
+  <ul class="pts">
+    <li><b>Query</b> (<span class="tex" data-tex="\vec{q}"></span>) — “What am I looking for in other tokens?”</li>
+    <li><b>Key</b> (<span class="tex" data-tex="\vec{k}"></span>) — “What information do I offer to others?”</li>
+    <li><b>Value</b> (<span class="tex" data-tex="\vec{v}"></span>) — the actual information content to be aggregated</li>
+  </ul>
+  <div class="defbox step"><span class="lab">The attention formula</span>
+    <span class="tex disp" data-tex="\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^T}{\sqrt{d_k}}\right) V"></span></div>
+</section>
+
+<!-- 18 · Breaking Down the Formula -->
+<section class="slide" data-sec="2 · Breaking down the formula">
+  <div class="kicker">Transformers</div>
+  <h1 class="t">Breaking down the formula</h1><div class="rule"></div>
+  <div style="text-align:center;margin:.4em 0">
+    <span class="tex disp" data-tex="\text{Attention} = \text{softmax}\!\left(\frac{QK^T}{\sqrt{d_k}}\right) V"></span></div>
+  <ul class="pts">
+    <li><b>Dot product</b> (<span class="tex" data-tex="QK^T"></span>) — measures raw similarity between tokens</li>
+    <li><b>Scaling</b> (<span class="tex" data-tex="\sqrt{d_k}"></span>) — stabilizes gradients for deep training</li>
+    <li><b>Processing</b> — softmax converts scores to weighting factors (sum to 1)</li>
+  </ul>
+</section>
+
+<!-- 19 · Worked Example: Information Flow -->
+<section class="slide" data-sec="2 · Worked example: flow">
+  <div class="kicker">Transformers</div>
+  <h1 class="t">Worked example: information flow</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)">Sentence: “<span class="mono">retrieval models</span>” &nbsp;(<span class="tex" data-tex="d_k = 2"></span>)</div>
+  <ol class="pts" style="list-style:decimal;padding-left:1.4em">
+    <li><b>Similarity</b> — <span class="tex" data-tex="\vec{q}_{\text{retr}} \cdot \vec{k}_{\text{retr}} = 0.9"></span> (self), <span class="tex" data-tex="\vec{q}_{\text{retr}} \cdot \vec{k}_{\text{mod}} = 0.6"></span> (neighbor)</li>
+    <li class="step"><b>Weights</b> — <span class="tex" data-tex="\text{softmax}([0.9, 0.6]) \approx [\,0.57,\; 0.43\,]"></span></li>
+    <li class="step"><b>Output</b> — <span class="tex" data-tex="\vec{h}_{\text{retr}} = 0.57\,\vec{v}_{\text{retr}} + 0.43\,\vec{v}_{\text{mod}}"></span></li>
+  </ol>
+  <div class="callout step"><span class="lab">Interpretation</span>
+    <p>The representation of “retrieval” is now updated with 43% of the information from “models”. Context is integrated!</p>
+  </div>
+</section>
+
+<!-- 20 · Multi-Head Attention -->
+<section class="slide" data-sec="2 · Multi-head attention">
+  <div class="kicker">Transformers</div>
+  <h1 class="t">Multi-head attention</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1.02rem,1.9vw,1.35rem)">Parallel attention heads learn different linguistic and semantic relationships.</div>
+  <ul class="pts">
+    <li><b>Heads</b> — BERT uses 8 heads per layer in parallel</li>
+    <li><b>Variety</b> — heads learn distinct features (syntax, entities, etc.)</li>
+    <li><b>Robustness</b> — aggregating heads provides a richer representation</li>
+  </ul>
+  <div class="callout step"><span class="lab">Feature extraction</span>
+    <p>Calculates 8 different embeddings per token, then concatenates them.</p>
+  </div>
+</section>
+
+<!-- 21 · Positional Encoding -->
+<section class="slide" data-sec="2 · Positional encoding">
+  <div class="kicker">Transformers</div>
+  <h1 class="t">Positional encoding</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1.02rem,1.9vw,1.35rem)">Since attention is permutation-invariant, we must inject word order manually.</div>
+  <ul class="pts">
+    <li><b>Problem</b> — without positions, <i>dog bites man</i> = <i>man bites dog</i></li>
+    <li><b>Solution</b> — add a unique position vector <span class="tex" data-tex="\vec{p}_i"></span> to each token <span class="tex" data-tex="\vec{e}_i"></span></li>
+    <li><b>Result</b> — model learns both identity and relative location</li>
+  </ul>
+  <div class="defbox step"><span class="lab">Combined input representation</span>
+    <span class="tex disp" data-tex="\vec{x}_i = \vec{e}_{\text{word}_i} + \vec{p}_i"></span></div>
+</section>
+
+<!-- 22 · The Transformer Encoder Block -->
+<section class="slide" data-sec="2 · Encoder block">
+  <div class="kicker">Transformers</div>
+  <h1 class="t">The Transformer encoder block</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1.02rem,1.9vw,1.3rem)">Each encoder block combines parallel attention with per-token feed-forward processing.</div>
+  <div class="dcols" style="gap:2em;align-items:center;justify-content:center">
+    <div style="max-width:420px">
+      <ul class="pts">
+        <li><b>Attention</b> — token interaction via Q, K, V</li>
+        <li><b>Residuals</b> — prevents gradient signal decay</li>
+        <li><b>Norm</b> — stabilizes flow through deep layers</li>
+      </ul>
+    </div>
+    <img class="shot" style="max-height:44vh" src="../_assets/img/transformer_encoder_block.png" alt="transformer encoder block">
+  </div>
+</section>
+
+<!-- 23 · Section divider: BERT for IR -->
+<section class="slide divider" data-sec="3 · BERT for IR">
+  <div class="dnum">Section 3</div>
+  <h1>BERT for Information Retrieval</h1>
+</section>
+
+<!-- 24 · What is BERT? -->
+<section class="slide" data-sec="3 · What is BERT">
+  <div class="kicker">BERT</div>
+  <h1 class="t">What is BERT?</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">BERT (Bidirectional Encoder Representations from Transformers) is an encoder-only model.</div>
+  <div class="dcols" style="gap:2em;align-items:center;justify-content:center">
+    <div style="max-width:480px">
+      <ul class="pts">
+        <li><b>Encoder vs. generative</b> — generative (GPT) is causal, predicts the next token; encoder (BERT) is bidirectional, sees the entire sequence at once</li>
+        <li><b>Context aware</b> — embeddings computed from <b>all</b> surrounding tokens</li>
+        <li><b>Instance</b> — BERT is a specific implementation of a Transformer encoder</li>
+      </ul>
+    </div>
+    <div style="text-align:center">
+      <img class="shot" style="max-height:38vh" src="../_assets/img/bert.png" alt="BERT encoder">
+      <div class="cap">Encoder representation</div>
+    </div>
+  </div>
+  <div class="callout xlink"><span class="lab">Link · NLP course</span>
+    <p>The encoder stack, bidirectional masking, and the [CLS] pooling idea come from <a href="/assets/teaching/nlp/">NLP · Attention &amp; the Transformer</a>.</p>
+  </div>
+</section>
+
+<!-- 25 · BERT Architecture: Core Components -->
+<section class="slide" data-sec="3 · BERT components">
+  <div class="kicker">BERT</div>
+  <h1 class="t">BERT architecture: core components</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">The BERT architecture consists of three fundamental layers of processing.</div>
+  <ol class="pts" style="list-style:decimal;padding-left:1.4em">
+    <li><b>Embeddings layer</b> — BPE / WordPiece splits tokens into sub-words (<i>embedding</i> → <i>embed</i>, <i>##ding</i>); positional encoding injects sequence order</li>
+    <li class="step"><b>Multi-head attention (MHA)</b> — computes token interactions via Q, K, V dot-products; every token “attends” to every other token</li>
+    <li class="step"><b>Stacking &amp; residuals</b> — stacks many identical encoder blocks (12 for Base, 24 for Large); skip-connections let signal flow across layers</li>
+  </ol>
+</section>
+
+<!-- 26 · Step 1: Subword Tokenization -->
+<section class="slide" data-sec="3 · Subword tokenization">
+  <div class="kicker">BERT · Step 1</div>
+  <h1 class="t">Step 1: subword tokenization</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">BERT processes text by breaking words into frequent sub-words (WordPiece).</div>
+  <ul class="pts">
+    <li><b>Query</b> — “how to rank” → <span class="mono">[how, to, rank]</span></li>
+    <li><b>Doc</b> — “ranking models” → <span class="mono">[rank, ##ing, models]</span></li>
+    <li><b>Sequence</b> — <span class="mono">[CLS] Q [SEP] D [SEP]</span></li>
+  </ul>
+  <div class="defbox step"><span class="lab">The input sequence</span>
+    <div style="text-align:center" class="mono"><span class="tok hi sm">CLS</span> how to rank <span class="tok hi sm">SEP</span> rank ##ing models <span class="tok hi sm">SEP</span></div>
+  </div>
+  <div class="callout xlink"><span class="lab">Link · NLP course</span>
+    <p>WordPiece/BPE sub-word tokenization is covered in <a href="/assets/teaching/nlp/">NLP · Tokenization</a>.</p>
+  </div>
+</section>
+
+<!-- 27 · Step 2: Combining Embeddings -->
+<section class="slide still" data-sec="3 · Combining embeddings">
+  <div class="kicker">BERT · Step 2</div>
+  <h1 class="t">Step 2: combining embeddings</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">The model must know where tokens are and which sequence they belong to.</div>
+  <div class="figwrap" style="text-align:center">
+    <img class="shot" style="max-height:34vh" src="../_assets/img/bert_input_process.png" alt="BERT input embedding process">
+  </div>
+  <ul class="pts step">
+    <li><b>Token</b> — the sub-word ID from the vocabulary</li>
+    <li><b>Position</b> — a unique vector for index 0, 1, 2, …</li>
+    <li><b>Segment</b> — <span class="tex" data-tex="S_A"></span> for Query, <span class="tex" data-tex="S_B"></span> for Document</li>
+  </ul>
+</section>
+
+<!-- 28 · Step 3: Transformer Stacking to [CLS] -->
+<section class="slide" data-sec="3 · Stacking to [CLS]">
+  <div class="kicker">BERT · Step 3</div>
+  <h1 class="t">Step 3: Transformer stacking to [CLS]</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">The [CLS] token aggregates context from the entire (q, d) pair.</div>
+  <div class="dcols" style="gap:2em;align-items:center;justify-content:center">
+    <div style="max-width:440px">
+      <ul class="pts">
+        <li><b>Transformation</b> — each layer updates all token representations</li>
+        <li><b>Context</b> — through MHA, the <span class="mono">[CLS]</span> vector “sees” the query–doc relationship</li>
+        <li><b>Pooling</b> — the final vector at index 0 becomes our representation</li>
+      </ul>
+    </div>
+    <img class="shot" style="max-height:42vh" src="../_assets/img/bert_cls_aggregation.png" alt="BERT CLS aggregation">
+  </div>
+</section>
+
+<!-- 29 · Alternative: Token-wise Representations -->
+<section class="slide" data-sec="3 · Token-wise reps">
+  <div class="kicker">BERT</div>
+  <h1 class="t">Alternative: token-wise representations</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">BERT also provides a contextualized vector for every single input token.</div>
+  <div class="dcols" style="gap:2em;align-items:center;justify-content:center">
+    <div style="max-width:440px">
+      <ul class="pts">
+        <li><b>Rich context</b> — each <span class="tex" data-tex="\vec{h}_i"></span> holds the meaning of token <span class="tex" data-tex="i"></span> <i>in that specific sequence</i></li>
+        <li><b>Applications</b> — NER/POS (classify each token); question answering (predict start/end spans); late interaction (ColBERT)</li>
+      </ul>
+    </div>
+    <img class="shot" style="max-height:42vh" src="../_assets/img/bert_token_representations.png" alt="BERT token representations">
+  </div>
+</section>
+
+<!-- 30 · Pre-training at Scale -->
+<section class="slide" data-sec="3 · Pre-training">
+  <div class="kicker">BERT</div>
+  <h1 class="t">Pre-training at scale</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">BERT was the first model to leverage massive unlabeled data for general language understanding.</div>
+  <ul class="pts">
+    <li><b>The scale shift</b> — trained on Google Books (800M words) + Wikipedia (2.5B words)</li>
+    <li><b>Masked LM (MLM)</b> — hides 15% of tokens to predict from context</li>
+    <li><b>Next sentence prediction (NSP)</b> — learns sequence coherence</li>
+  </ul>
+  <div class="defbox step"><span class="lab">The result</span>
+    A “foundation model” that already knows how language works and stores significant <b style="color:var(--ink)">world knowledge</b>.</div>
+</section>
+
+<!-- 31 · Transfer Learning: Fine-tuning as "Orienting" -->
+<section class="slide" data-sec="3 · Transfer learning">
+  <div class="kicker">BERT</div>
+  <h1 class="t">Transfer learning: fine-tuning as “orienting”</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">Transfer learning adapts a foundation model to specific IR tasks.</div>
+  <ul class="pts">
+    <li><b>Pre-training</b> — learns general semantics (expensive, done once)</li>
+    <li><b>Fine-tuning</b> — <b>“orienting”</b> pre-trained knowledge to a specific task (e.g., ranking)</li>
+    <li><b>Efficiency</b> — requires far less data and compute than training from scratch</li>
+  </ul>
+  <div class="callout step"><span class="lab">Analogy</span>
+    <p>A student graduating from university (pre-training) is “fine-tuned” when they start a specific job.</p>
+  </div>
+</section>
+
+<!-- 32 · What BERT Knows: Layer by Layer -->
+<section class="slide" data-sec="3 · Layer by layer">
+  <div class="kicker">BERT</div>
+  <h1 class="t">What BERT knows: layer by layer</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">Experiments show that BERT encodes linguistic features hierarchically.</div>
+  <ul class="pts">
+    <li><b>Lower layers</b> — surface-level NLP (POS tagging, morphology, syntax)</li>
+    <li><b>Middle layers</b> — complex semantics and coreference resolution</li>
+    <li><b>Upper layers</b> — abstract world knowledge and task-specific logic</li>
+  </ul>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">For IR ranking</span>
+    <p>Upper layers provide the “deep” semantic matching required to bridge the lexical gap.</p>
+  </div>
+</section>
+
+<!-- 33 · Cross-Encoder or MonoBERT -->
+<section class="slide still" data-sec="3 · Cross-encoder (monoBERT)">
+  <div class="kicker">Re-ranking</div>
+  <h1 class="t">Cross-encoder / monoBERT: BERT for re-ranking</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">Cross-encoders enable deep token-level interaction between query and document.</div>
+  <ul class="pts">
+    <li><b>Input</b> — feed query <span class="tex" data-tex="q"></span> and document <span class="tex" data-tex="d"></span> together as one sequence</li>
+    <li><b>Interaction</b> — every query token attends to every document token</li>
+    <li><b>Scoring</b> — the final [CLS] token output serves as the relevance score</li>
+  </ul>
+  <div class="figwrap step" style="text-align:center">
+    <img class="shot" style="max-height:30vh" src="../_assets/img/embeddings-encoder-model.png" alt="cross-encoder / monoBERT model">
+  </div>
+</section>
+
+<!-- 34 · Worked Example: Cross-Encoder (1/2) -->
+<section class="slide" data-sec="3 · Cross-encoder example 1">
+  <div class="kicker">Re-ranking</div>
+  <h1 class="t">Worked example: cross-encoder (1/2)</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">The model processes query and candidate documents as a single concatenated input sequence.</div>
+  <ul class="pts">
+    <li><b>Query</b> — “side effects of aspirin”</li>
+    <li><b>Doc A</b> — mentions “stomach bleeding” and “adverse reactions”</li>
+    <li><b>Doc B</b> — mentions “stock price” and “sales report”</li>
+  </ul>
+  <div class="defbox step"><span class="lab">Sequence tokenization</span>
+    <div class="mono"><span class="tok hi sm">CLS</span> q <span class="tok hi sm">SEP</span> doc A <span class="tok hi sm">SEP</span></div>
+    <div class="mono" style="margin-top:.4em"><span class="tok hi sm">CLS</span> q <span class="tok hi sm">SEP</span> doc B <span class="tok hi sm">SEP</span></div>
+  </div>
+</section>
+
+<!-- 35 · Worked Example: Cross-Encoder (2/2) -->
+<section class="slide" data-sec="3 · Cross-encoder example 2">
+  <div class="kicker">Re-ranking</div>
+  <h1 class="t">Worked example: cross-encoder (2/2)</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">The Transformer models deep interactions to produce a final relevance probability.</div>
+  <ul class="pts">
+    <li><b>High sim</b> — Doc A matches the intent (medical effects) via soft-matching</li>
+    <li><b>Low sim</b> — Doc B repeats the keyword “aspirin” but intent (finance) is wrong</li>
+    <li><b>Output</b> — <span class="tex" data-tex="P(\text{rel})"></span> is computed from the [CLS] embedding</li>
+  </ul>
+  <div class="callout step"><span class="lab">Interpretation</span>
+    <p><b>Doc A</b>: <span class="tex" data-tex="P(\text{rel}) = \mathbf{0.94}"></span> &nbsp; vs. &nbsp; <b>Doc B</b>: <span class="tex" data-tex="P(\text{rel}) = \mathbf{0.12}"></span>. The cross-encoder correctly identifies the semantic match.</p>
+  </div>
+</section>
+
+<!-- 36 · Why Cross-Encoders are Accurate -->
+<section class="slide" data-sec="3 · Why accurate">
+  <div class="kicker">Re-ranking</div>
+  <h1 class="t">Why cross-encoders are accurate</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">Cross-encoders enable all-to-all interaction between query and document tokens.</div>
+  <ul class="pts">
+    <li><b>Full interaction</b> — every query token attends to every document token</li>
+    <li><b>Soft-matching</b> — learned at all 12 layers of the Transformer</li>
+    <li><b>Recall</b> — finds relevant docs that share zero terms with the query</li>
+  </ul>
+  <div class="callout step"><span class="lab">Efficiency trade-off</span>
+    <p>Maximum accuracy comes at the cost of high latency (~500 ms scale).</p>
+  </div>
+</section>
+
+<!-- 37 · The Latency Bottleneck -->
+<section class="slide" data-sec="3 · Latency bottleneck">
+  <div class="kicker">Re-ranking</div>
+  <h1 class="t">The latency bottleneck</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">Full token interaction makes cross-encoders slow for large-scale retrieval.</div>
+  <ul class="pts">
+    <li><b>Constraint</b> — we cannot pre-compute <span class="tex" data-tex="P(\text{rel}\mid q, d)"></span> offline</li>
+    <li><b>Inference</b> — requires running BERT for every query–doc pair at runtime</li>
+    <li><b>Scale</b> — feasible only for ~100–200 candidates per query</li>
+  </ul>
+  <table class="step">
+    <thead><tr><th>Candidates</th><th>Total time</th><th>Feasible?</th></tr></thead>
+    <tbody>
+      <tr class="cx"><td>1,000,000 (full corpus)</td><td class="num">~80 hours</td><td>✗ No</td></tr>
+      <tr class="ck"><td><b>100 (top-rank)</b></td><td class="num"><b>~500 ms scale</b></td><td><b>✓ Yes</b></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 38 · Section divider: Two-Stage Pipeline -->
+<section class="slide divider" data-sec="4 · Two-stage pipeline">
+  <div class="dnum">Section 4</div>
+  <h1>The Two-Stage Retrieve-then-Rerank Pipeline</h1>
+</section>
+
+<!-- 39 · The Two-Stage Pipeline -->
+<section class="slide" data-sec="4 · Two-stage pipeline">
+  <div class="kicker">System architecture</div>
+  <h1 class="t">The two-stage pipeline</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">Efficient neural search needs a multi-stage approach to balance cost and accuracy.</div>
+  <div class="dcols" style="gap:2em;align-items:center;justify-content:center">
+    <div style="max-width:420px">
+      <ul class="pts">
+        <li><b>Recall</b> — sparse methods (BM25) find ~1000 candidates quickly</li>
+        <li><b>Precision</b> — dense methods (cross-encoders) re-rank the top candidates</li>
+        <li><b>Scaling</b> — web-scale search at sub-second latencies</li>
+      </ul>
+    </div>
+    <div class="pipe" style="flex-direction:column;align-items:center;gap:.5em">
+      <span class="st in">Corpus<br><small>millions of docs</small></span><span class="ar">↓</span>
+      <span class="st">Stage 1 · BM25<br><small>sparse recall → ~1000</small></span><span class="ar">↓</span>
+      <span class="st out">Stage 2 · cross-encoder<br><small>neural precision → top-k</small></span>
+    </div>
+  </div>
+  <div class="callout xlink"><span class="lab">Forward · Lecture 5</span>
+    <p>Dense <i>retrieval</i> (bi-encoders + ANN) as a Stage-1 alternative to BM25 is the subject of <a href="../05_dense_retrieval/index.html">Lecture 5: Dense Retrieval</a>.</p>
+  </div>
+</section>
+
+<!-- 40 · Why Two Stages? -->
+<section class="slide" data-sec="4 · Why two stages">
+  <div class="kicker">System architecture</div>
+  <h1 class="t">Why two stages?</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">The pipeline separates the “wide net” retrieval from the “deep focus” ranking.</div>
+  <ul class="pts">
+    <li><b>Sparse (recall)</b> — microseconds per query. Metric: Recall@1000</li>
+    <li><b>Neural (precision)</b> — ~5 ms scale per doc. Metric: NDCG@10</li>
+    <li><b>Combined</b> — high-precision search over an infinite corpus</li>
+  </ul>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">The bounded recall problem</span>
+    <p>If the sparse stage misses a document, the BERT stage can <b>never</b> score it. The first stage determines your performance upper-bound.</p>
+  </div>
+</section>
+
+<!-- 41 · Comparing Pipeline Variants -->
+<section class="slide" data-sec="4 · Pipeline variants">
+  <div class="kicker">Evaluation</div>
+  <h1 class="t">Comparing pipeline variants</h1><div class="rule"></div>
+  <table>
+    <thead><tr><th>Pipeline</th><th>NDCG@10</th><th>Latency</th></tr></thead>
+    <tbody>
+      <tr><td>BM25 only</td><td class="num">0.45</td><td class="num">5 ms</td></tr>
+      <tr><td>BM25 + monoBERT</td><td class="num">0.55</td><td class="num">500 ms</td></tr>
+      <tr><td>BM25 + RM3 + monoBERT</td><td class="num"><b>0.57</b></td><td class="num">520 ms</td></tr>
+      <tr><td>BM25 + monoT5-3B</td><td class="num"><b>0.58</b></td><td class="num">2 s</td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab">Insight</span>
+    <p>Neural re-ranking provides the single largest gain in modern IR (~10 NDCG points).</p>
+  </div>
+</section>
+
+<!-- 42 · Section divider: Training Cross-Encoders -->
+<section class="slide divider" data-sec="5 · Training">
+  <div class="dnum">Section 5</div>
+  <h1>Training Cross-Encoders in Practice</h1>
+</section>
+
+<!-- 43 · The training data: MS MARCO -->
+<section class="slide" data-sec="5 · MS MARCO">
+  <div class="kicker">Training</div>
+  <h1 class="t">The training data: MS MARCO</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">Neural IR models are typically fine-tuned on the massive MS MARCO benchmark.</div>
+  <div class="dcols" style="gap:2em;align-items:center;justify-content:center">
+    <div style="max-width:480px">
+      <ul class="pts">
+        <li><b>Scale</b> — 8.8M web passages and ~530k search queries</li>
+        <li><b>Labels</b> — sparse; usually only one relevant passage per query</li>
+        <li><b>Dataset</b> — collected from real Bing search logs and human editors</li>
+      </ul>
+      <div class="callout"><span class="lab" style="color:var(--wrong)">The neural catalyst</span>
+        <p>This benchmark enabled the transition from lexical scoring to deep semantic ranking.</p>
+      </div>
+    </div>
+    <img class="shot" style="max-height:40vh;max-width:min(44vw,620px);min-width:0;margin:0" src="../_assets/img/msmarco.png" alt="MS MARCO dataset">
+  </div>
+</section>
+
+<!-- 44 · Training Pipeline: Step by Step -->
+<section class="slide still" data-sec="5 · Training pipeline">
+  <div class="kicker">Training</div>
+  <h1 class="t">Training pipeline: step by step</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">The training process iteratively refines the model's ability to rank relevant passages higher.</div>
+  <ul class="pts">
+    <li><b>Triples</b> — train on <span class="tex" data-tex="(q, d^+, d^-)"></span> tuples to learn relative relevance</li>
+    <li><b>Loss</b> — optimize contrastive or cross-entropy loss functions</li>
+    <li><b>Setup</b> — typical training takes ~12–24 hours on one consumer GPU</li>
+  </ul>
+  <div class="figwrap step" style="text-align:center">
+    <img class="shot" style="max-height:28vh" src="../_assets/img/training_pipeline.png" alt="training pipeline">
+  </div>
+  <div class="callout xlink"><span class="lab">Link · NLP course</span>
+    <p>Contrastive training with <span class="tex" data-tex="(q,d^+,d^-)"></span> triples and in-batch negatives is the subject of <a href="/assets/teaching/nlp/">NLP · Contrastive Learning</a>.</p>
+  </div>
+</section>
+
+<!-- 45 · Fine-Tuning BERT for Ranking -->
+<section class="slide" data-sec="5 · Fine-tuning for ranking">
+  <div class="kicker">Training</div>
+  <h1 class="t">Fine-tuning BERT for ranking</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">Supervised fine-tuning adapts the pre-trained model to specific ranking data.</div>
+  <ul class="pts">
+    <li><b>Pointwise</b> — classify each pair (query, doc) as relevant or not</li>
+    <li><b>Pairwise</b> — train so <span class="tex" data-tex="\text{score}(q, d^+) > \text{score}(q, d^-)"></span></li>
+    <li><b>Data</b> — usually requires large benchmarks like MS MARCO</li>
+  </ul>
+  <div class="defbox step"><span class="lab">Common benchmarks</span>
+    <ul class="pts" style="margin:.2em 0">
+      <li><b>MS MARCO</b> — 530k queries with sparse (1 passage) labels</li>
+      <li><b>TREC</b> — smaller collections with dense, multi-level labels</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 46 · MS MARCO: Sparse Labels Challenge -->
+<section class="slide" data-sec="5 · Sparse labels">
+  <div class="kicker">Training</div>
+  <h1 class="t">MS MARCO: sparse labels challenge</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">Since labels are sparse, models must navigate a sea of unlabeled documents.</div>
+  <ul class="pts">
+    <li><b>False negatives</b> — many relevant documents are not labeled</li>
+    <li><b>Bias</b> — we cannot treat all unlabeled docs as truly non-relevant</li>
+    <li><b>Sampling</b> — how we choose the non-relevant pairs defines model quality</li>
+  </ul>
+  <div class="callout step"><span class="lab">Implication</span>
+    <p>Training on random negatives is insufficient. Models need challenging, “hard” negatives.</p>
+  </div>
+</section>
+
+<!-- 47 · Practice: Training BERT-base -->
+<section class="slide" data-sec="5 · Practice: BERT-base">
+  <div class="kicker">Training</div>
+  <h1 class="t">Practice: training BERT-base</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">Fine-tuning requires careful initialization and small learning rates.</div>
+  <ul class="pts">
+    <li><b>Init</b> — start from pre-trained weights (e.g., <span class="mono">bert-base-uncased</span>)</li>
+    <li><b>Length</b> — must truncate query + doc to 512 sub-word tokens</li>
+    <li><b>Schedule</b> — learning rate <span class="tex" data-tex="\approx 2 \times 10^{-5}"></span> for ~24 hours on one GPU</li>
+  </ul>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Production tip</span>
+    <p>We are <b>refining</b> existing knowledge, not training from scratch!</p>
+  </div>
+</section>
+
+<!-- 48 · Standard Models: monoBERT & monoT5 -->
+<section class="slide" data-sec="5 · monoBERT &amp; monoT5">
+  <div class="kicker">Re-ranking</div>
+  <h1 class="t">Standard models: monoBERT &amp; monoT5</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">Two dominant architectures define the standard for neural re-ranking pipelines.</div>
+  <ul class="pts">
+    <li><b>monoBERT</b> — encoder-only; uses the [CLS] token for classification</li>
+    <li><b>monoT5</b> — encoder-decoder; uses generative prompts (“Is document relevant?”)</li>
+    <li><b>Choice</b> — monoT5 is often favored for its flexibility and accuracy</li>
+  </ul>
+  <div class="callout step"><span class="lab">The SOTA baseline</span>
+    <p>Both models consistently outperform lexical methods by a large margin on TREC and MS MARCO.</p>
+  </div>
+</section>
+
+<!-- 49 · Comparison: monoBERT vs. monoT5 -->
+<section class="slide" data-sec="5 · monoBERT vs monoT5">
+  <div class="kicker">Re-ranking</div>
+  <h1 class="t">Comparison: monoBERT vs. monoT5</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">While both are effective, they differ in architecture and training objectives.</div>
+  <ul class="pts">
+    <li><b>monoBERT</b> — faster inference; trained via classification</li>
+    <li><b>monoT5</b> — more flexible; trained via sequence-to-sequence generation</li>
+    <li><b>Trade-off</b> — T5's generative approach often yields slightly higher accuracy</li>
+  </ul>
+  <table class="step">
+    <thead><tr><th>Feature</th><th>monoBERT</th><th>monoT5</th></tr></thead>
+    <tbody>
+      <tr><td>Architecture</td><td>Encoder-only</td><td>Encoder-decoder</td></tr>
+      <tr><td>Objective</td><td>Classification</td><td>Text generation</td></tr>
+      <tr><td>Inference</td><td>Slightly faster</td><td>Slightly slower</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 50 · Common Training Pitfalls -->
+<section class="slide" data-sec="5 · Training pitfalls">
+  <div class="kicker">Training</div>
+  <h1 class="t">Common training pitfalls</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>Overfitting</b> — neural rankers overfit MS MARCO quickly. Stop at 2–3 epochs</li>
+    <li><b>Catastrophic forgetting</b> — use small learning rates (<span class="tex" data-tex="< 3 \times 10^{-5}"></span>) and warmup</li>
+    <li><b>Weak negatives</b> — random samples are too easy. Use BM25 hard negatives</li>
+  </ul>
+</section>
+
+<!-- 51 · Implementation (Hugging Face) -->
+<section class="slide" data-sec="5 · Implementation">
+  <div class="kicker">Training</div>
+  <h1 class="t">Implementation (Hugging Face)</h1><div class="rule"></div>
+  <pre class="mono" style="font-size:clamp(.72rem,1.3vw,1rem);line-height:1.5;overflow-x:auto">model = AutoModelForSequenceClassification.from_pretrained("bert-base-uncased")
+tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
+
+# Training args
+args = TrainingArguments(
+    per_device_train_batch_size=16,
+    learning_rate=2e-5,
+    num_train_epochs=3,
+    fp16=True
+)
+# Trainer handles batching, eval, and optimization
+trainer = Trainer(model=model, args=args, train_dataset=ds)
+trainer.train()</pre>
+</section>
+
+<!-- 52 · Section divider: Connections and Summary -->
+<section class="slide divider" data-sec="6 · Connections">
+  <div class="dnum">Section 6</div>
+  <h1>Connections and Summary</h1>
+</section>
+
+<!-- 53 · The Representation Spectrum -->
+<section class="slide still" data-sec="6 · Representation spectrum">
+  <div class="kicker">Summary</div>
+  <h1 class="t">The representation spectrum</h1><div class="rule"></div>
+  <div class="punch" style="font-size:clamp(1rem,1.85vw,1.3rem)">Text representations evolved from sparse matching to deep semantic interaction.</div>
+  <ul class="pts">
+    <li><b>Sparse</b> — high scalability, zero semantics (exact-match bottleneck)</li>
+    <li><b>Dense</b> — good semantics, high scalability via ANN (retrieval)</li>
+    <li><b>Neural</b> — deepest interaction, lowest scalability (re-ranking)</li>
+  </ul>
+  <div class="figwrap step" style="text-align:center">
+    <img class="shot" style="max-height:26vh" src="../_assets/img/representation_spectrum.png" alt="representation spectrum: sparse → dense → neural">
+  </div>
+  <div class="callout xlink"><span class="lab">Next · Lecture 5</span>
+    <p>The <b>dense</b> middle of this spectrum — bi-/dual-encoders, ANN search, and <a href="/assets/teaching/nlp/">contrastive training</a> — is <a href="../05_dense_retrieval/index.html">Lecture 5: Dense Retrieval</a>.</p>
+  </div>
+</section>
+
+<div id="bar"><div id="barfill"></div></div>
+<div class="secmark" id="sec"></div>
+<script src="../_assets/katex/katex.min.js"></script>
+<script src="../_assets/deck.js"></script>
+<script>window.addEventListener('load',function(){
+  document.querySelectorAll('.tex').forEach(function(e){
+    try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,displayMode:e.classList.contains('disp')});}catch(x){}
+  });
+});</script>
+</body></html>

@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>7 · Question Answering &amp; Retrieval-Augmented Generation</title>
+<link rel="stylesheet" href="../_assets/katex/katex.min.css">
+<link rel="stylesheet" href="../_assets/deck.css">
+<style>
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line)}
+  a:hover{border-color:var(--accent)}
+  /* cross-link callout: teal left border so it reads as "see the other course" */
+  .callout.xlink{border-left-color:var(--cool)}
+  .callout.xlink .lab{color:var(--cool)}
+  .callout.xlink a{color:var(--cool);border-bottom-color:var(--cool)}
+  /* mid-deck section divider */
+  .divider{justify-content:center;align-items:center;text-align:center}
+  .divider .dnum{color:var(--accent);letter-spacing:.14em;text-transform:uppercase;font-size:clamp(.9rem,1.5vw,1.1rem)}
+  .divider h1{font-size:clamp(2rem,5vw,4rem);font-weight:400;margin:.3em 0 0;color:var(--head,#fff)}
+  .ck{color:var(--true)} .cx{color:var(--wrong)}
+</style>
+</head><body>
+<div id="hint">← →/space · click bg to advance · F fullscreen · T theme</div><div id="num"></div>
+
+<!-- 1 · Title page -->
+<section class="slide title" data-sec="QA and RAG">
+  <div class="kicker">Information Retrieval · Lecture 7</div>
+  <h1>Question Answering &amp; Retrieval-Augmented Generation</h1>
+  <div class="sub">From extractive QA to grounded generation — retrieve, read, and generate answers, not just document lists.</div>
+  <div class="rule"></div>
+  <div class="by">Avishek Anand</div>
+</section>
+
+<!-- 2 · Outline -->
+<section class="slide" data-sec="Outline">
+  <div class="kicker">Outline</div>
+  <h1 class="t">Where we're going today</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>Part 1 — From rankings to direct answers</b> — QA taxonomy, closed-book QA, hallucination, evaluation</li>
+    <li><b>Part 2 — RAG 101</b> — retriever–reader, parametric vs. non-parametric memory, the original RAG model</li>
+    <li><b>Part 3 — Retrieval deep dive</b> — retriever choice, bounded recall, chunking, RAG-specific metrics</li>
+    <li><b>Part 4 — Complex QA &amp; advanced RAG</b> — multi-hop, reformulation, adaptive RAG, Self-RAG</li>
+    <li><b>Part 5 — Engineering reality</b> — the LLM stack, RAG frameworks, production systems</li>
+    <li><b>Part 6 — Evaluation (again) &amp; summary</b> — the RAG triad, failure taxonomy</li>
+  </ul>
+  <div class="callout xlink"><span class="lab">Link · NLP course</span>
+    <p>This deck is the IR counterpart to the NLP course's <a href="/assets/teaching/nlp/">QA &amp; RAG</a> lecture. Builds on <a href="../06_ltr/index.html">Lecture 6: Learning to Rank</a>.</p>
+  </div>
+</section>
+
+<!-- 3 · Roadmap — Part 1 -->
+<section class="slide" data-sec="Roadmap">
+  <div class="kicker">Roadmap</div>
+  <h1 class="t">Part 1 — From Rankings to Direct Answer</h1><div class="rule"></div>
+  <ul class="pts">
+    <li style="color:var(--gold)"><b>Part 1 · From rankings to direct answer</b> ← we are here</li>
+    <li style="opacity:.55">Part 2 · RAG 101</li>
+    <li style="opacity:.55">Part 3 · Retrieval deep dive</li>
+    <li style="opacity:.55">Part 4 · Complex QA and advanced RAG</li>
+    <li style="opacity:.55">Part 5 · Engineering reality: the LLM stack</li>
+    <li style="opacity:.55">Part 6 · Evaluation (again) and summary</li>
+  </ul>
+</section>
+
+<!-- 4 · Section divider — Part 1 -->
+<section class="slide divider" data-sec="1 · Rankings to answers">
+  <div class="dnum">Part 1</div>
+  <h1>From Rankings to Direct Answer</h1>
+</section>
+
+<!-- 5 · The Information Need -->
+<section class="slide" data-sec="1 · The information need">
+  <div class="kicker">Motivation</div>
+  <h1 class="t">The information need</h1><div class="rule"></div>
+  <div class="lead">We have always needed <b>answers</b>, not just documents.</div>
+  <ul class="pts">
+    <li><b>1990s Web Search</b> — returns <i>documents</i> ranked by relevance</li>
+    <li><b>2011 IBM Watson</b> — returns a <i>direct answer</i> (Jeopardy!)</li>
+    <li><b>2018 BERT</b> — reads a passage and <i>extracts</i> an answer span</li>
+    <li><b>2020 GPT-3</b> — <i>generates</i> answers from parametric memory</li>
+    <li><b>2020 RAG</b> — <i>retrieves then generates</i> — evidence-grounded</li>
+  </ul>
+  <div class="defbox"><span class="lab">The core tension</span>
+    Retrieval gives us <b>evidence</b> but cannot reason. Generation gives us <b>fluency</b> but can fabricate. <b>QA</b> needs both.</div>
+</section>
+
+<!-- 6 · What Does a QA System Do? -->
+<section class="slide" data-sec="1 · What a QA system does">
+  <div class="kicker">The task</div>
+  <h1 class="t">What does a QA system do?</h1><div class="rule"></div>
+  <div class="lead">Input: natural-language question <span class="tex" data-tex="q"></span>. &nbsp; Output: direct answer <span class="tex" data-tex="a"></span>.</div>
+  <div class="dcols" style="align-items:flex-start;gap:2em">
+    <div style="flex:1;min-width:300px">
+      <div class="defbox"><span class="lab">Contrast with document retrieval</span>
+        <ul class="pts" style="margin:.1em 0">
+          <li>Document IR: returns a <i>ranked list</i> of passages</li>
+          <li>QA: returns a <i>single concise answer</i></li>
+          <li>Same retrieval stack — different answer contract</li>
+        </ul></div>
+      <div class="defbox step"><span class="lab">Why harder?</span>
+        <ul class="pts" style="margin:.1em 0">
+          <li>Questions are short, ambiguous, or multi-part</li>
+          <li>Evidence may be split across multiple passages</li>
+          <li>Answer must be correct — not just relevant</li>
+        </ul></div>
+    </div>
+    <div class="still" style="flex:1;min-width:280px;border:none;padding:0;background:none">
+      <img class="shot" style="max-height:44vh" src="../_assets/img/rag_search.png" alt="question to answer flow">
+    </div>
+  </div>
+</section>
+
+<!-- 7 · What is Closed-Book QA? -->
+<section class="slide still" data-sec="1 · Closed-book QA">
+  <div class="kicker">Architecture</div>
+  <h1 class="t">What is closed-book QA?</h1>
+  <div class="lead" style="text-align:center">Answer everything from the model's <b>parametric memory</b>.</div>
+  <img class="shot" style="max-height:60vh" src="../_assets/img/closedbook-qa.png" alt="closed-book QA pipeline">
+  <div class="callout xlink"><span class="lab">Link · NLP course</span>
+    <p>The parametric reader here is a large language model — how it learns to answer and follow instructions is in <a href="/assets/teaching/nlp/">NLP · GPT to ChatGPT</a>.</p>
+  </div>
+</section>
+
+<!-- 8 · Why Closed-Book QA Falls Short -->
+<section class="slide" data-sec="1 · Why closed-book fails">
+  <div class="kicker">Limitations</div>
+  <h1 class="t">Why closed-book QA falls short</h1><div class="rule"></div>
+  <div class="lead">LLMs can answer many questions without retrieval — but fail in <b>predictable</b> ways.</div>
+  <ul class="pts">
+    <li><b>Knowledge cutoff</b> — no access to post-training facts</li>
+    <li><b>Long-tail failure</b> — rare entities poorly represented in weights</li>
+    <li><b>No evidence</b> — cannot cite sources; auditing is impossible</li>
+    <li><b>Hallucination</b> — confident generation of plausible but false content</li>
+  </ul>
+</section>
+
+<!-- 9 · What Is Hallucination? -->
+<section class="slide" data-sec="1 · Hallucination">
+  <div class="kicker">Failure mode</div>
+  <h1 class="t">What is hallucination?</h1><div class="rule"></div>
+  <div class="lead"><b>Hallucination:</b> factually incorrect content presented with confidence.</div>
+  <div class="cols">
+    <div class="col"><h4>Two types</h4>
+      <p><b>Intrinsic</b> — contradicts the given context or source.<br><b>Extrinsic</b> — asserts facts absent from any source (pure fabrication).</p></div>
+    <div class="col step"><h4>Why it's not a bug</h4>
+      <p>LLMs maximize token likelihood, not truth. No external factuality check at inference. Fluent generation <span class="tex" data-tex="\neq"></span> faithful generation.</p></div>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Danger</span>
+    <p>Hallucinations look identical to correct answers in output format. Users cannot distinguish them without external verification.</p>
+  </div>
+</section>
+
+<!-- 10 · Hallucinations in the Wild -->
+<section class="slide still" data-sec="1 · Hallucinations in the wild">
+  <div class="kicker">Examples</div>
+  <h1 class="t">Hallucinations in the wild</h1>
+  <img class="shot" style="max-height:66vh" src="../_assets/img/hallucination-many.png" alt="examples of model hallucinations">
+</section>
+
+<!-- 11 · High-Stakes Hallucination -->
+<section class="slide still" data-sec="1 · High-stakes hallucination">
+  <div class="kicker">Case study</div>
+  <h1 class="t">High-stakes hallucination</h1>
+  <img class="shot" style="max-height:66vh" src="../_assets/img/hallucination-noonan.png" alt="high-stakes hallucination case study">
+  <div class="cap">A fabricated citation with real-world legal consequences.</div>
+</section>
+
+<!-- 12 · Why Do LLMs Hallucinate? -->
+<section class="slide" data-sec="1 · Why LLMs hallucinate">
+  <div class="kicker">Root cause</div>
+  <h1 class="t">Why do LLMs hallucinate?</h1><div class="rule"></div>
+  <div class="lead">Multiple independent failure modes <b>compound</b> at inference time.</div>
+  <ul class="pts">
+    <li><b>① Training-data noise</b> — web text contains errors, contradictions</li>
+    <li><b>② Distributional gaps</b> — rare or unseen entity combinations</li>
+    <li><b>③ Autoregressive bias</b> — each token conditions on previous tokens only; no global fact check</li>
+    <li><b>④ RLHF side-effects</b> — helpfulness reward may override accuracy</li>
+  </ul>
+  <div class="defbox step"><span class="lab">The core problem</span>
+    There is no "ground truth" signal during autoregressive generation. The model generates the <i>most likely</i> continuation, not the <i>most true</i> one.</div>
+</section>
+
+<!-- 13 · RAG as the Answer to Hallucination -->
+<section class="slide" data-sec="1 · RAG as the answer">
+  <div class="kicker">Solution</div>
+  <h1 class="t">RAG as the answer to hallucination</h1><div class="rule"></div>
+  <div class="lead">Grounding generation in retrieved evidence <b>constrains</b> what the model can say.</div>
+  <ul class="pts">
+    <li>Retrieved evidence is <b>explicit</b> and <b>checkable</b></li>
+    <li>Model is prompted to cite evidence: <i>"use only what is in the passages"</i></li>
+    <li>Claims without evidence support can be automatically flagged</li>
+    <li>Index can be updated without retraining the LLM</li>
+  </ul>
+  <div class="defbox step"><span class="lab">Retrieval defines the reasoning substrate</span>
+    If evidence is not retrieved, it cannot be used. But if it <i>is</i> retrieved, attribution is possible.</div>
+</section>
+
+<!-- 14 · QA as a Task Family (animated) -->
+<section class="slide" data-sec="1 · QA task family">
+  <div class="kicker">Taxonomy</div>
+  <h1 class="t">QA as a task family</h1><div class="rule"></div>
+  <div class="lead">"QA" is an umbrella for many different tasks with different assumptions.</div>
+  <table>
+    <thead><tr><th>Type</th><th>Input</th><th>Output</th><th>Benchmark</th></tr></thead>
+    <tbody>
+      <tr><td>Extractive</td><td>Question + passage</td><td>Span in passage</td><td>SQuAD, NewsQA</td></tr>
+      <tr class="step"><td>Abstractive</td><td>Question + passage</td><td>Generated string</td><td>NarrativeQA, CoQA</td></tr>
+      <tr class="step"><td>Open-Domain</td><td>Question only</td><td>Answer (from corpus)</td><td>Natural Questions, TriviaQA</td></tr>
+      <tr class="step"><td>Knowledge-Base</td><td>Question + KG</td><td>Entity / relation</td><td>WebQuestions, LC-QuAD</td></tr>
+      <tr class="step"><td>Conversational</td><td>Multi-turn history</td><td>Answer in context</td><td>QuAC, DoQA</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 15 · QA as a Task Family (focus) -->
+<section class="slide" data-sec="1 · QA task family">
+  <div class="kicker">Taxonomy</div>
+  <h1 class="t">QA as a task family</h1><div class="rule"></div>
+  <table>
+    <thead><tr><th>Type</th><th>Input</th><th>Output</th><th>Benchmark</th></tr></thead>
+    <tbody>
+      <tr><td>Extractive</td><td>Question + passage</td><td>Span in passage</td><td>SQuAD, NewsQA</td></tr>
+      <tr><td>Abstractive</td><td>Question + passage</td><td>Generated string</td><td>NarrativeQA, CoQA</td></tr>
+      <tr><td>Open-Domain</td><td>Question only</td><td>Answer (from corpus)</td><td>Natural Questions, TriviaQA</td></tr>
+      <tr><td>Knowledge-Base</td><td>Question + KG</td><td>Entity / relation</td><td>WebQuestions, LC-QuAD</td></tr>
+      <tr><td>Conversational</td><td>Multi-turn history</td><td>Answer in context</td><td>QuAC, DoQA</td></tr>
+    </tbody>
+  </table>
+  <div class="defbox"><span class="lab">This lecture's focus</span>
+    <b>Open-domain QA</b>: no passage given — the system must retrieve it. RAG is the dominant approach for open-domain QA at scale.</div>
+</section>
+
+<!-- 16 · Open-Domain QA: The Setup -->
+<section class="slide" data-sec="1 · Open-domain QA setup">
+  <div class="kicker">Formalization</div>
+  <h1 class="t">Open-domain QA: the setup</h1><div class="rule"></div>
+  <div class="lead">Find an answer in a large corpus <b>without knowing where to look</b>.</div>
+  <ul class="pts">
+    <li>Given: question <span class="tex" data-tex="q"></span> and corpus <span class="tex" data-tex="\mathcal{C} = \{d_1, d_2, \ldots, d_N\}"></span></li>
+    <li>Goal: produce answer <span class="tex" data-tex="a"></span></li>
+    <li><b>Step 1 (Retrieve):</b> <span class="tex" data-tex="\mathcal{R}_k(q) \subset \mathcal{C}"></span>, top-<span class="tex" data-tex="k"></span> passages</li>
+    <li><b>Step 2 (Read / Generate):</b> <span class="tex" data-tex="a = f(q,\, \mathcal{R}_k(q))"></span></li>
+  </ul>
+  <div class="defbox"><span class="lab">Key insight</span>
+    The retrieval step is the bottleneck. If <span class="tex" data-tex="e^\star \notin \mathcal{R}_k(q)"></span>, then <span class="tex" data-tex="P(\text{correct}) \approx 0"></span>. <b>All QA quality is bounded by retrieval quality.</b></div>
+</section>
+
+<!-- 17 · How do we evaluate the Answers? (EM / F1) -->
+<section class="slide" data-sec="1 · Evaluation: EM & F1">
+  <div class="kicker">Evaluation</div>
+  <h1 class="t">How do we evaluate the answers?</h1><div class="rule"></div>
+  <div class="lead">The two standard metrics for extractive and short-answer QA.</div>
+  <div class="defbox"><span class="lab">Exact Match (EM)</span>
+    Binary: normalized prediction = normalized gold?<br>
+    <span style="font-size:.9em;color:var(--muted)">Normalization: lowercase, strip articles &amp; punctuation, collapse whitespace.</span></div>
+  <div class="defbox"><span class="lab">Token F1</span>
+    Token-level overlap between prediction and gold:
+    <span class="tex disp" data-tex="F_1 = \frac{2 \cdot P \cdot R}{P + R}"></span>
+    <span style="font-size:.9em;color:var(--muted)"><span class="tex" data-tex="P"></span>: matched / #predicted, &nbsp; <span class="tex" data-tex="R"></span>: matched / #gold</span></div>
+</section>
+
+<!-- 18 · Evaluation: When EM and F1 Make Sense -->
+<section class="slide" data-sec="1 · When EM & F1 work">
+  <div class="kicker">Evaluation</div>
+  <h1 class="t">When EM and F1 make sense</h1><div class="rule"></div>
+  <div class="lead">They are best suited for <b>span-based</b> answers.</div>
+  <div class="cols">
+    <div class="col"><h4>When EM makes sense</h4>
+      <p>Extractive QA · short factoid answers · benchmarking exact span prediction.</p>
+      <p class="mono" style="color:var(--ink)">Gold: Paris · Pred: Paris</p>
+      <p><span class="tex" data-tex="\mathrm{EM}=1,\quad F_1=1"></span></p></div>
+    <div class="col"><h4>When F1 makes sense</h4>
+      <p>Extractive QA with near misses · boundary errors in span extraction · partially correct short answers.</p>
+      <p class="mono" style="color:var(--ink)">Gold: Denver Broncos<br>Pred: The Denver Broncos</p>
+      <p><span class="tex" data-tex="\mathrm{EM}=0,\quad F_1=0.80"></span></p></div>
+  </div>
+  <div class="defbox"><span class="lab">Takeaway</span>
+    EM is useful when you care about <b>exact answer strings</b>. F1 is useful when you care about <b>partial lexical overlap</b>.</div>
+</section>
+
+<!-- 19 · Evaluation: Limitations of EM and F1 -->
+<section class="slide" data-sec="1 · EM/F1 limitations">
+  <div class="kicker">Evaluation</div>
+  <h1 class="t">Limitations of EM and F1</h1><div class="rule"></div>
+  <div class="lead">String overlap is <b>not</b> the same as semantic equivalence.</div>
+  <div class="defbox"><span class="lab" style="color:var(--wrong)">Failure case</span>
+    Question: <i>What is the most common form of transport on roads in Germany?</i><br>
+    Gold answer: <span class="mono">car</span> &nbsp; · &nbsp; Prediction: <span class="mono">automobile</span>
+    <span class="tex disp" data-tex="\mathrm{EM}=0,\qquad F_1=0"></span>
+    <b>But the prediction is semantically correct.</b></div>
+  <div class="callout step"><span class="lab">Why this matters</span>
+    <p>Valid paraphrases are penalized · generated answers may use different wording · EM/F1 work well for extractive QA, but break for abstractive QA.</p>
+  </div>
+</section>
+
+<!-- 20 · Evaluation: BERTScore Intuition -->
+<section class="slide" data-sec="1 · BERTScore">
+  <div class="kicker">Evaluation</div>
+  <h1 class="t">BERTScore intuition</h1><div class="rule"></div>
+  <div class="lead"><b>Contextual token alignment</b> for semantic similarity.</div>
+  <div class="dcols" style="justify-content:center;gap:2.5em">
+    <div class="toks" style="flex-direction:column;align-items:flex-start">
+      <div class="blab" style="color:var(--muted)">reference <span class="tex" data-tex="x"></span></div>
+      <div class="toks"><span class="tok">the</span><span class="tok hi">weather</span><span class="tok hi">cold</span><span class="tok">today</span></div>
+      <div class="blab" style="color:var(--muted);margin-top:.6em">candidate <span class="tex" data-tex="\hat{x}"></span></div>
+      <div class="toks"><span class="tok">it</span><span class="tok hi">freezing</span><span class="tok">today</span></div>
+      <div class="fnote" style="margin-top:.4em">greedy max-similarity match per token (cold ↔ freezing)</div>
+    </div>
+  </div>
+  <div class="defbox"><span class="lab">Core formulae</span>
+    <span class="tex disp" data-tex="R_{\text{BERT}} = \frac{1}{|x|} \sum_{x_i \in x} \max_{\hat{x}_j \in \hat{x}} \mathbf{x}_i^\top \mathbf{\hat{x}}_j \qquad P_{\text{BERT}} = \frac{1}{|\hat{x}|} \sum_{\hat{x}_j \in \hat{x}} \max_{x_i \in x} \mathbf{x}_i^\top \mathbf{\hat{x}}_j"></span>
+    <span class="tex disp" data-tex="F_{\text{BERT}} = 2 \frac{P_{\text{BERT}} \cdot R_{\text{BERT}}}{P_{\text{BERT}} + R_{\text{BERT}}}"></span></div>
+</section>
+
+<!-- 21 · Evaluation: When BERTScore Makes Sense -->
+<section class="slide" data-sec="1 · When BERTScore works">
+  <div class="kicker">Evaluation</div>
+  <h1 class="t">When BERTScore makes sense</h1><div class="rule"></div>
+  <div class="lead">Useful when <b>wording differs but meaning is preserved</b>.</div>
+  <div class="defbox"><span class="lab">Running example</span>
+    Question: <i>How is the weather today?</i><br>
+    Reference: <span class="mono">the weather is cold today</span> · Candidate: <span class="mono">it is freezing today</span>
+    <ul class="pts" style="margin:.3em 0">
+      <li>EM = 0</li>
+      <li>Token F1 is low or 0, depending on tokenization / overlap</li>
+      <li>BERTScore is high because <span class="mono">cold</span> and <span class="mono">freezing</span> are semantically similar</li>
+    </ul></div>
+  <div class="defbox step"><span class="lab">When to use what</span>
+    <table style="margin:0"><tbody>
+      <tr><td>Extractive span QA</td><td>EM + F1</td></tr>
+      <tr><td>Near-miss span prediction</td><td>F1</td></tr>
+      <tr><td>Abstractive / paraphrastic QA</td><td>BERTScore</td></tr>
+      <tr><td>RAG systems</td><td>+ Faithfulness / Attribution</td></tr>
+    </tbody></table></div>
+</section>
+
+<!-- 22 · Task-Level vs. System-Level Evaluation -->
+<section class="slide" data-sec="1 · Task vs system eval">
+  <div class="kicker">Evaluation</div>
+  <h1 class="t">Task-level vs. system-level evaluation</h1><div class="rule"></div>
+  <div class="lead">Answer quality is necessary, but <b>not sufficient</b> for QA systems.</div>
+  <div class="cols">
+    <div class="col"><h4>Task-level</h4>
+      <p>EM, F1, ROUGE, BERTScore.</p>
+      <p style="color:var(--muted);font-style:italic">Is the answer text correct or similar to gold?</p></div>
+    <div class="col"><h4>System-level</h4>
+      <p>Faithfulness, Attribution, Hallucination rate.</p>
+      <p style="color:var(--muted);font-style:italic">Is the answer actually grounded in retrieved evidence?</p></div>
+  </div>
+  <div class="defbox step"><span class="lab">Key insight</span>
+    A system can produce a plausible answer and score well on overlap-based metrics, while still hallucinating unsupported claims.</div>
+</section>
+
+<!-- 23 · Roadmap — Part 2 -->
+<section class="slide" data-sec="Roadmap">
+  <div class="kicker">Roadmap</div>
+  <h1 class="t">Part 2 — RAG 101</h1><div class="rule"></div>
+  <ul class="pts">
+    <li style="opacity:.55">Part 1 · From rankings to direct answer</li>
+    <li style="color:var(--gold)"><b>Part 2 · RAG 101</b> ← we are here</li>
+    <li style="opacity:.55">Part 3 · Retrieval deep dive</li>
+    <li style="opacity:.55">Part 4 · Complex QA and advanced RAG</li>
+    <li style="opacity:.55">Part 5 · Engineering reality: the LLM stack</li>
+    <li style="opacity:.55">Part 6 · Evaluation (again) and summary</li>
+  </ul>
+</section>
+
+<!-- 24 · Section divider — Part 2 -->
+<section class="slide divider" data-sec="2 · RAG 101">
+  <div class="dnum">Part 2</div>
+  <h1>RAG 101</h1>
+</section>
+
+<!-- 25 · The Retriever–Reader Paradigm -->
+<section class="slide" data-sec="2 · Retriever–reader">
+  <div class="kicker">History</div>
+  <h1 class="t">The retriever–reader paradigm</h1><div class="rule"></div>
+  <div class="lead"><b>DrQA</b> (Chen et al., 2017): the first large-scale open-domain neural QA system.</div>
+  <ul class="pts">
+    <li><b>Stage 1 — Document Retriever</b>: TF-IDF over Wikipedia bigrams</li>
+    <li><b>Stage 2 — Document Reader</b>: BiLSTM (later BERT) extracts answer span</li>
+    <li>Corpus: Wikipedia dump (<span class="tex" data-tex="\approx"></span>5M articles)</li>
+    <li>Key insight: Wikipedia is a sufficiently comprehensive open-domain corpus</li>
+  </ul>
+  <div class="defbox"><span class="lab">Two-stage contract</span>
+    Retriever maximizes passage <b>recall</b>. Reader maximizes span <b>precision</b> given top-<span class="tex" data-tex="k"></span> passages.</div>
+  <div class="callout xlink"><span class="lab">Link · NLP course</span>
+    <p>The full QA &amp; RAG treatment — DPR, FiD, and open-domain readers — is the NLP course's <a href="/assets/teaching/nlp/">QA &amp; RAG</a> lecture.</p>
+  </div>
+</section>
+
+<!-- 26 · Retriever–Reader Architecture -->
+<section class="slide still" data-sec="2 · Retriever–reader arch">
+  <div class="kicker">Architecture</div>
+  <h1 class="t">Retriever–reader architecture</h1>
+  <img class="shot" style="max-height:66vh" src="../_assets/img/retriever-reader-qa.png" alt="retriever reader QA architecture">
+</section>
+
+<!-- 27 · Parametric vs. non-parametric knowledge -->
+<section class="slide" data-sec="2 · Parametric vs non-param">
+  <div class="kicker">Motivation</div>
+  <h1 class="t">Parametric vs. non-parametric knowledge</h1><div class="rule"></div>
+  <div class="lead">Both are <b>incomplete alone</b>.</div>
+  <div class="cols">
+    <div class="col"><h4>Parametric (LLMs)</h4>
+      <p>Knowledge baked into weights during training · fast at inference, no index · <b class="cx">fails</b>: stale data, rare facts, confident errors.</p></div>
+    <div class="col"><h4>Non-parametric (Retrieval)</h4>
+      <p>Knowledge in an external, updatable index · evidence is explicit, citable, fresh · <b class="cx">fails</b>: retrieval errors propagate; cannot reason alone.</p></div>
+  </div>
+  <div class="defbox step"><span class="lab">RAG = parametric + non-parametric</span>
+    Use retrieval to supply grounded evidence; use the LLM to reason over it.</div>
+</section>
+
+<!-- 28 · A General RAG Architecture -->
+<section class="slide still" data-sec="2 · General RAG arch">
+  <div class="kicker">Architecture</div>
+  <h1 class="t">A general RAG architecture</h1>
+  <img class="shot" style="max-height:66vh" src="../_assets/img/retrieve-reader-gen.png" alt="retrieve read generate architecture">
+</section>
+
+<!-- 29 · Original RAG Architecture (Lewis et al. 2020) -->
+<section class="slide still" data-sec="2 · Original RAG model">
+  <div class="kicker">Architecture · Lewis et al. 2020</div>
+  <h1 class="t">Original RAG architecture</h1>
+  <img class="shot" style="max-height:48vh" src="../_assets/img/rag-original.png" alt="original RAG architecture Lewis 2020">
+  <div class="defbox" style="text-align:left"><span class="lab">Main idea</span>
+    <b>RAG-Sequence</b>: retrieve once for the full answer &nbsp;
+    <span class="tex" data-tex="p(y \mid x) \approx \sum_{z} p(z \mid x)\, p(y \mid x, z)"></span><br>
+    <b>RAG-Token</b>: retrieve per generated token (more flexible, costlier).</div>
+</section>
+
+<!-- 30 · Sequential Training in RAG -->
+<section class="slide" data-sec="2 · Sequential training">
+  <div class="kicker">Training</div>
+  <h1 class="t">Sequential training in RAG</h1><div class="rule"></div>
+  <div class="lead">Retriever and generator can be trained <b>jointly or sequentially</b>.</div>
+  <ul class="pts">
+    <li><b>Stage 1</b> — Pre-train / fine-tune the dense retriever (DPR, Contriever) using in-batch or hard negatives</li>
+    <li><b>Stage 2</b> — Joint fine-tuning: marginalise over retrieved passages
+      <span class="tex disp" data-tex="p(a \mid q) = \sum_{z \in \mathcal{R}_k(q)} p(a \mid q, z)\, p(z \mid q)"></span></li>
+    <li><b>Stage 3</b> — RLHF or DPO for grounding preferences</li>
+  </ul>
+  <div class="callout xlink"><span class="lab">Link · NLP course</span>
+    <p>Dual-encoder retriever training with in-batch negatives is the <a href="/assets/teaching/nlp/">contrastive learning</a> lecture.</p>
+  </div>
+</section>
+
+<!-- 31 · Sequential Training in RAG: Practical Default -->
+<section class="slide" data-sec="2 · Practical default">
+  <div class="kicker">Training</div>
+  <h1 class="t">Sequential training: practical default</h1><div class="rule"></div>
+  <div class="lead">Joint training is expensive and often <b>unnecessary</b>.</div>
+  <div class="defbox"><span class="lab">Practical default (2025)</span>
+    Freeze the retriever (Contriever or e5-large).<br>LoRA-fine-tune the generator on grounded QA pairs.</div>
+  <div class="pipe step" style="margin-top:.8em">
+    <span class="st in">Query</span><span class="ar">→</span>
+    <span class="st">Retriever<br><small>frozen · Contriever</small></span><span class="ar">→</span>
+    <span class="st">Top-<i>k</i> passages</span><span class="ar">→</span>
+    <span class="st out">Generator<br><small>LoRA-tuned LLM</small></span><span class="ar">→</span>
+    <span class="st out">Answer</span>
+  </div>
+</section>
+
+<!-- 32 · A System View: RAG as a Pipeline of Decisions -->
+<section class="slide" data-sec="2 · RAG pipeline of decisions">
+  <div class="kicker">System architecture</div>
+  <h1 class="t">A system view: RAG as a pipeline of decisions</h1><div class="rule"></div>
+  <div class="lead">Basic pipeline: <b>Retrieval</b>, <b>Conditioning</b>, and <b>Generation</b>.</div>
+  <div class="pipe" style="margin:.8em 0">
+    <span class="st in">Query</span><span class="ar">→</span>
+    <span class="st">Retrieval<br><small>which chunks?</small></span><span class="ar">→</span>
+    <span class="st">Conditioning<br><small>context assembly</small></span><span class="ar">→</span>
+    <span class="st out">Generation<br><small>grounded answer</small></span>
+  </div>
+  <div class="cols">
+    <div class="col"><h4>Retrieval</h4><p>Retriever, index, chunking, query reformulation.</p></div>
+    <div class="col"><h4>Conditioning</h4><p>Token budget, ordering, dedup, prompt policy.</p></div>
+    <div class="col"><h4>Generation</h4><p>Reader / generator, citation contract, grounding.</p></div>
+  </div>
+</section>
+
+<!-- 33 · Roadmap — Part 3 -->
+<section class="slide" data-sec="Roadmap">
+  <div class="kicker">Roadmap</div>
+  <h1 class="t">Part 3 — Retrieval Deep Dive</h1><div class="rule"></div>
+  <ul class="pts">
+    <li style="opacity:.55">Part 1 · From rankings to direct answer</li>
+    <li style="opacity:.55">Part 2 · RAG 101</li>
+    <li style="color:var(--gold)"><b>Part 3 · Retrieval deep dive</b> ← we are here</li>
+    <li style="opacity:.55">Part 4 · Complex QA and advanced RAG</li>
+    <li style="opacity:.55">Part 5 · Engineering reality: the LLM stack</li>
+    <li style="opacity:.55">Part 6 · Evaluation (again) and summary</li>
+  </ul>
+</section>
+
+<!-- 34 · Section divider — Part 3 -->
+<section class="slide divider" data-sec="3 · Retrieval deep dive">
+  <div class="dnum">Part 3</div>
+  <h1>Retrieval Deep Dive</h1>
+</section>
+
+<!-- 35 · What are the retrieval decisions? -->
+<section class="slide" data-sec="3 · Retrieval decisions">
+  <div class="kicker">System architecture</div>
+  <h1 class="t">What retrieval decisions need to be made?</h1><div class="rule"></div>
+  <div class="pipe" style="margin:.6em 0">
+    <span class="st in">Query</span><span class="ar">→</span>
+    <span class="st out" style="border-color:var(--gold)">Retrieval<br><small>decisions below</small></span><span class="ar">→</span>
+    <span class="st">Conditioning</span><span class="ar">→</span>
+    <span class="st">Generation</span>
+  </div>
+  <div class="cols">
+    <div class="col"><h4>Which retriever?</h4><p>BM25, dense, hybrid, ColBERT.</p></div>
+    <div class="col"><h4>Which unit?</h4><p>Chunk size, chunking strategy, late chunking.</p></div>
+    <div class="col"><h4>How much?</h4><p>Top-<i>k</i>, reranking depth, filters.</p></div>
+  </div>
+  <div class="defbox"><span class="lab">The guiding question</span>
+    Every retrieval decision is in service of one goal: get the right evidence into the context window.</div>
+</section>
+
+<!-- 36 · Which retriever to use? -->
+<section class="slide" data-sec="3 · Which retriever">
+  <div class="kicker">Retrieval</div>
+  <h1 class="t">Which retriever to use?</h1><div class="rule"></div>
+  <div class="lead">Choosing a retriever is a trade-off of <b>precision / recall</b> and <b>OOD robustness</b>.</div>
+  <table>
+    <thead><tr><th>Method</th><th>Strengths</th><th>Typical failure</th><th>RAG default?</th></tr></thead>
+    <tbody>
+      <tr><td>BM25</td><td>Entity precision, OOD robust, no GPU</td><td>Vocabulary mismatch</td><td>Yes (baseline)</td></tr>
+      <tr><td>Dense (DPR)</td><td>Semantic matching, recall</td><td>Entity drift, OOD fragility</td><td>With fine-tuning</td></tr>
+      <tr><td>Hybrid</td><td>Best practical default</td><td>Normalization complexity</td><td><b>Yes</b></td></tr>
+      <tr><td>ColBERT</td><td>High quality at scale (late interaction)</td><td>Storage, infra cost</td><td>High-value domains</td></tr>
+    </tbody>
+  </table>
+  <div class="defbox step"><span class="lab">Bounded recall</span>
+    <b>Retrieval defines the reasoning substrate.</b> Most "hallucinations" in RAG are <i>selection failures</i>: the evidence existed but was not retrieved.</div>
+</section>
+
+<!-- 37 · The Evidence Ceiling — Bounded Recall -->
+<section class="slide" data-sec="3 · Evidence ceiling">
+  <div class="kicker">Theory</div>
+  <h1 class="t">The evidence ceiling — bounded recall</h1><div class="rule"></div>
+  <div class="lead">A grounded answer is a function of the query and the retrieved evidence.</div>
+  <div class="mathrows"><div class="r"><span class="tex" data-tex="\text{Answer}(q) = f\!\left(q,\, \mathcal{R}_k(q)\right)"></span></div></div>
+  <ul class="pts step">
+    <li>If <span class="tex" data-tex="e^\star \notin \mathcal{R}_k(q)"></span>, then <span class="tex" data-tex="P(\text{correct} \mid q) \approx 0"></span></li>
+    <li><b>Retrieve</b> — find the right chunk</li>
+    <li><b>Select</b> — include it in the context window</li>
+    <li><b>Use</b> — force grounding via prompt constraints</li>
+  </ul>
+</section>
+
+<!-- 38 · The Evidence Ceiling: Implications and Debugging -->
+<section class="slide" data-sec="3 · Evidence ceiling: debugging">
+  <div class="kicker">Theory</div>
+  <h1 class="t">The evidence ceiling: implications &amp; debugging</h1><div class="rule"></div>
+  <div class="lead">Always measure <b>Recall@k</b> before tuning the generator.</div>
+  <div class="defbox"><span class="lab">Implication</span>
+    Improving the generator beyond a certain point yields zero gain if retrieval recall is the bottleneck.</div>
+  <div class="defbox step"><span class="lab">Debugging mantra</span>
+    Before blaming the LLM, verify that the correct evidence was actually in the prompt.</div>
+</section>
+
+<!-- 39 · How do you Chunk documents? -->
+<section class="slide" data-sec="3 · Chunking">
+  <div class="kicker">Data</div>
+  <h1 class="t">How do you chunk documents?</h1><div class="rule"></div>
+  <div class="lead">The retrieval unit <span class="tex" data-tex="u"></span> determines recall, precision, and context efficiency.</div>
+  <div class="dcols" style="align-items:flex-start;gap:2em">
+    <ul class="pts" style="flex:1;min-width:300px">
+      <li><b>Fixed-size</b> — simple; may split sentences or paragraphs mid-thought</li>
+      <li><b>Semantic</b> — boundary at paragraph / section; variable length</li>
+      <li><b>Recursive</b> — hierarchical split; balances size and coherence</li>
+      <li><b>Extraction</b> — tables (linearised), PDFs (layout-aware)</li>
+    </ul>
+    <div class="still" style="flex:1;min-width:280px;border:none;padding:0;background:none">
+      <img class="shot" style="max-height:40vh" src="../_assets/img/chunking_tradeoff.png" alt="chunking size tradeoff">
+    </div>
+  </div>
+  <div class="defbox step"><span class="lab">Rule of thumb</span>
+    Optimise for <b>retrievability</b> and <b>citeability</b>. A chunk without provenance metadata (doc-id, section, date) breaks the attribution chain.</div>
+</section>
+
+<!-- 40 · Late Chunking: Context-Aware Embeddings -->
+<section class="slide still" data-sec="3 · Late chunking">
+  <div class="kicker">Embedding</div>
+  <h1 class="t">Late chunking: context-aware embeddings</h1>
+  <div class="lead" style="text-align:center">Encode first, pool later — each chunk embedding sees the <b>full document context</b>.</div>
+  <img class="shot" style="max-height:44vh" src="../_assets/img/rag_late_chunking.png" alt="late chunking pipeline">
+  <div class="defbox" style="text-align:left"><span class="lab">Late Chunking (Günther et al., 2024)</span>
+    Encode the full document, then mean-pool the token representations belonging to each chunk. Same storage footprint as standard chunking; significantly better embedding coherence for long documents.</div>
+</section>
+
+<!-- 41 · Retrieval Evaluation in RAG: Do We Need nDCG? -->
+<section class="slide" data-sec="3 · Do we need nDCG?">
+  <div class="kicker">Evaluation</div>
+  <h1 class="t">Retrieval evaluation in RAG: do we need nDCG?</h1><div class="rule"></div>
+  <div class="lead">Classical IR assumes users read ranked lists top-to-bottom.</div>
+  <div class="cols">
+    <div class="col"><h4>Traditional assumption (search)</h4>
+      <p>User scans results sequentially · higher ranks matter more · metrics like <b>nDCG</b> model user attention.</p></div>
+    <div class="col step"><h4>But RAG is different</h4>
+      <p>The <b>LLM reads all retrieved passages</b> · no notion of "user scanning rank 1, 2, 3".</p></div>
+  </div>
+  <div class="punch step">Was the right evidence retrieved or not?</div>
+</section>
+
+<!-- 42 · Retrieval Metrics for RAG: What Actually Matters -->
+<section class="slide" data-sec="3 · RAG retrieval metrics">
+  <div class="kicker">Evaluation</div>
+  <h1 class="t">Retrieval metrics for RAG: what actually matters</h1><div class="rule"></div>
+  <div class="lead">Focus on whether the generator gets the <b>evidence it needs</b>.</div>
+  <div class="defbox"><span class="lab">Core metrics</span>
+    <ul class="pts" style="margin:.1em 0">
+      <li><b>Recall@k</b> (most important) — does at least one relevant passage appear in top-<span class="tex" data-tex="k"></span>?</li>
+      <li><b>MRR</b> (secondary) — how early does the first relevant passage appear?</li>
+    </ul></div>
+  <div class="defbox step"><span class="lab">Why not nDCG?</span>
+    Designed for <b>human browsing</b>, not LLM consumption. In RAG, once evidence is present, rank often matters less.</div>
+  <div class="mathrows step"><div class="r"><span class="tex" data-tex="\text{Recall@k} \gg \text{MRR} \gg \text{nDCG}"></span></div></div>
+</section>
+
+<!-- 43 · RAG-Specific Metric: Context Sufficiency -->
+<section class="slide" data-sec="3 · Context sufficiency">
+  <div class="kicker">Evaluation</div>
+  <h1 class="t">RAG-specific metric: context sufficiency</h1><div class="rule"></div>
+  <div class="lead">Retrieval must <b>enable correct generation</b>.</div>
+  <div class="defbox"><span class="lab">Context Hit Rate</span>
+    Fraction of queries where retrieved context contains <b>sufficient evidence</b> to answer correctly.
+    <span class="tex disp" data-tex="\text{CHR} = \frac{\#\,\text{queries with answerable context}}{\#\,\text{total queries}}"></span></div>
+  <div class="defbox step"><span class="lab">Important distinction</span>
+    <b>Recall@k</b>: is relevant passage present? &nbsp; <b>Context Hit Rate</b>: is it <i>sufficient to answer</i>?</div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Example failure</span>
+    <p>Passage retrieved mentions the entity, but lacks the key fact <span class="tex" data-tex="\Rightarrow"></span> generator hallucinates.</p>
+  </div>
+</section>
+
+<!-- 44 · Measurement Order: The RAG Debugging Playbook -->
+<section class="slide" data-sec="3 · RAG debugging playbook">
+  <div class="kicker">Playbook</div>
+  <h1 class="t">Measurement order: the RAG debugging playbook</h1><div class="rule"></div>
+  <div class="lead">Always diagnose <b>retrieval before generation</b>.</div>
+  <ul class="pts">
+    <li><b>Step 1 · Check Recall@k</b> — if Recall@k <span class="tex" data-tex="< 0.7"></span>: improve the retriever (index, embeddings, query reformulation). Do <b>not</b> touch the generator yet.</li>
+    <li class="step"><b>Step 2 · Check Context Hit Rate</b> — if recall is high but answers are wrong: context is insufficient or noisy. Fix chunking, filtering, or reranking.</li>
+    <li class="step"><b>Step 3 · Tune generator</b> — prompting, grounding, attribution.</li>
+  </ul>
+  <div class="punch step">Most common mistake: tuning the LLM when retrieval is broken.</div>
+</section>
+
+<!-- 45 · Roadmap — Part 4 -->
+<section class="slide" data-sec="Roadmap">
+  <div class="kicker">Roadmap</div>
+  <h1 class="t">Part 4 — Complex QA and Advanced RAG</h1><div class="rule"></div>
+  <ul class="pts">
+    <li style="opacity:.55">Part 1 · From rankings to direct answer</li>
+    <li style="opacity:.55">Part 2 · RAG 101</li>
+    <li style="opacity:.55">Part 3 · Retrieval deep dive</li>
+    <li style="color:var(--gold)"><b>Part 4 · Complex QA and advanced RAG</b> ← we are here</li>
+    <li style="opacity:.55">Part 5 · Engineering reality: the LLM stack</li>
+    <li style="opacity:.55">Part 6 · Evaluation (again) and summary</li>
+  </ul>
+</section>
+
+<!-- 46 · Section divider — Part 4 -->
+<section class="slide divider" data-sec="4 · Complex QA & advanced RAG">
+  <div class="dnum">Part 4</div>
+  <h1>Complex QA and Advanced RAG</h1>
+</section>
+
+<!-- 47 · What Makes a QA Query Complex? -->
+<section class="slide" data-sec="4 · What makes QA complex">
+  <div class="kicker">Complexity</div>
+  <h1 class="t">What makes a QA query complex?</h1><div class="rule"></div>
+  <div class="lead">Not all difficult questions are difficult for the same reason.</div>
+  <div class="defbox"><span class="lab">Four common dimensions of complexity</span>
+    <ul class="pts" style="margin:.1em 0">
+      <li><b>① Multi-hop reasoning</b> — answer requires multiple inference steps</li>
+      <li><b>② Ambiguity</b> — query is underspecified or has multiple interpretations</li>
+      <li><b>③ Evidence scattered across documents</b> — no single passage is sufficient</li>
+      <li><b>④ Evidence across modalities</b> — need to combine text, tables, figures</li>
+    </ul></div>
+  <div class="punch step">Complex QA is hard because retrieval itself becomes structured.</div>
+</section>
+
+<!-- 48 · Dimension 1: Multi-Hop Queries -->
+<section class="slide" data-sec="4 · Multi-hop queries">
+  <div class="kicker">Dimension 1</div>
+  <h1 class="t">Multi-hop queries</h1><div class="rule"></div>
+  <div class="lead">The answer is <b>not in one isolated fact</b>.</div>
+  <div class="defbox"><span class="lab">Definition</span>
+    A multi-hop question requires <b>multiple linked retrieval or reasoning steps</b>. The answer to one step becomes input to the next.</div>
+  <div class="defbox step"><span class="lab">Examples</span>
+    "Who is the CEO of the company that acquired DeepMind?" · "Which university did the author of <i>The Hobbit</i> attend?"</div>
+  <div class="defbox step"><span class="lab">Why single-shot retrieval fails</span>
+    The original query often does not lexically match the final evidence passage. You may need to retrieve an <i>intermediate entity</i> first.</div>
+</section>
+
+<!-- 49 · Dimension 2: Ambiguous Queries -->
+<section class="slide" data-sec="4 · Ambiguous queries">
+  <div class="kicker">Dimension 2</div>
+  <h1 class="t">Ambiguous queries</h1><div class="rule"></div>
+  <div class="lead">The system must resolve <b>what the user actually means</b>.</div>
+  <div class="defbox"><span class="lab">Definition</span>
+    An ambiguous query has <b>multiple plausible interpretations</b>: entity, referential, or intent ambiguity.</div>
+  <div class="defbox step"><span class="lab">Examples</span>
+    "Jaguar top speed" (car or animal?) · "When was Jordan champion?" (Michael Jordan? Jordan the country?) · "capital of Georgia" (country or US state?)</div>
+  <div class="defbox step"><span class="lab">Why this is hard</span>
+    Good retrieval depends on choosing the right interpretation first. Ambiguity resolution often has to happen <b>before or jointly with retrieval</b>.</div>
+</section>
+
+<!-- 50 · Dimension 3: Evidence Across Multiple Documents -->
+<section class="slide" data-sec="4 · Evidence across docs">
+  <div class="kicker">Dimension 3</div>
+  <h1 class="t">Evidence across multiple documents</h1><div class="rule"></div>
+  <div class="lead">No single document contains the full answer.</div>
+  <div class="defbox"><span class="lab">Definition</span>
+    The system must retrieve and combine evidence from <b>multiple passages or documents</b>.</div>
+  <div class="defbox step"><span class="lab">Examples</span>
+    "Which actor in <i>Oppenheimer</i> also starred in <i>Peaky Blinders</i>?" · "What is the difference in population between the capitals of France and Spain?" · "Which team does the 2015 Diamond Head Classic MVP play for?"</div>
+  <div class="defbox step"><span class="lab">Retrieval implication</span>
+    Recall of one relevant passage is not enough. You need <b>set recall</b>: retrieve <i>all critical pieces</i> of evidence.</div>
+</section>
+
+<!-- 51 · Dimension 4: Multimodal Evidence -->
+<section class="slide" data-sec="4 · Multimodal evidence">
+  <div class="kicker">Dimension 4</div>
+  <h1 class="t">Multimodal evidence</h1><div class="rule"></div>
+  <div class="lead">Information is <b>not always in text</b>.</div>
+  <div class="defbox"><span class="lab">Definition</span>
+    Evidence may be distributed across <b>text, tables, images, code snippets, or other modalities</b>.</div>
+  <div class="defbox step"><span class="lab">Examples</span>
+    "What was the revenue of Apple in 2023?" (table / figure) · "When did this city host the Olympics given this image?" (text + image) · "What is the chemical formula for this compound?" (image input)</div>
+  <div class="defbox step"><span class="lab">Retrieval implication</span>
+    Standard text-only retrieval fails. You need <b>multimodal retrieval</b>: encode and retrieve across modalities.</div>
+</section>
+
+<!-- 52 · Dimension 4: Evidence Across Modalities -->
+<section class="slide" data-sec="4 · Evidence across modalities">
+  <div class="kicker">Dimension 4 (continued)</div>
+  <h1 class="t">Evidence across modalities</h1><div class="rule"></div>
+  <div class="lead">The answer requires combining text with <b>structured or visual</b> evidence.</div>
+  <div class="defbox"><span class="lab">Definition</span>
+    Evidence may be split across <b>text, tables, charts, figures, or images</b>.</div>
+  <div class="defbox step"><span class="lab">Examples</span>
+    "How much of the 2018 revenue did not come from devices?" <span style="color:var(--muted)">— read a table and subtract</span> · "Which year has the lowest revenue?" <span style="color:var(--muted)">— table lookup</span> · "What trend in the figure supports the claim in the text?" <span style="color:var(--muted)">— text + chart</span></div>
+  <div class="defbox step"><span class="lab">Retrieval implication</span>
+    The system must retrieve the <b>right modality</b> and align evidence across representations.</div>
+</section>
+
+<!-- 53 · Why Single-Shot RAG Breaks on Complex Queries -->
+<section class="slide" data-sec="4 · Single-shot RAG breaks">
+  <div class="kicker">Limitation</div>
+  <h1 class="t">Why single-shot RAG breaks on complex queries</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Single-shot assumption</span>
+    <span class="tex disp" data-tex="q \rightarrow \mathcal{R}_k(q) \rightarrow a"></span>
+    This assumes one query retrieves all evidence needed for answering.</div>
+  <div class="defbox step"><span class="lab">Why this fails</span>
+    <ul class="pts" style="margin:.1em 0">
+      <li><b>Multi-hop</b> — intermediate entities missing from the original query</li>
+      <li><b>Ambiguity</b> — wrong interpretation leads to wrong retrieval</li>
+      <li><b>Multi-document</b> — one passage is insufficient</li>
+      <li><b>Multi-modal</b> — answer spans text, tables, or figures</li>
+    </ul></div>
+  <div class="punch step">Complex QA needs planning, iterative retrieval, or adaptive control.</div>
+</section>
+
+<!-- 54 · What are the query modelling decisions? -->
+<section class="slide" data-sec="4 · Query modelling decisions">
+  <div class="kicker">System architecture</div>
+  <h1 class="t">What query-modelling decisions need to be made?</h1><div class="rule"></div>
+  <div class="pipe" style="margin:.6em 0">
+    <span class="st in">Raw query</span><span class="ar">→</span>
+    <span class="st out" style="border-color:var(--gold)">Query modelling<br><small>decisions below</small></span><span class="ar">→</span>
+    <span class="st">Retrieval</span><span class="ar">→</span>
+    <span class="st">Generation</span>
+  </div>
+  <div class="cols">
+    <div class="col"><h4>Reformulate?</h4><p>HyDE, multi-query, step-back.</p></div>
+    <div class="col"><h4>Decompose?</h4><p>Split into atomic sub-queries.</p></div>
+    <div class="col"><h4>Route?</h4><p>Pick strategy by complexity.</p></div>
+  </div>
+  <div class="defbox"><span class="lab">The query is not fixed</span>
+    Before retrieval runs, the system can rewrite, expand, decompose, or route the query to improve what comes back.</div>
+</section>
+
+<!-- 55 · Query Reformulation: Aligning Intent -->
+<section class="slide" data-sec="4 · Query reformulation">
+  <div class="kicker">Retrieval</div>
+  <h1 class="t">Query reformulation: aligning intent</h1><div class="rule"></div>
+  <div class="lead">Bridging the <b>lexical gap</b> between user questions and document structure.</div>
+  <div class="defbox"><span class="lab">Reformulation strategies</span>
+    <ul class="pts" style="margin:.1em 0">
+      <li><b>HyDE</b> (Gao et al., 2023) — generate a hypothetical document, use its embedding as the query vector</li>
+      <li><b>Multi-query</b> — generate diverse paraphrases; retrieve for each; fuse with RRF</li>
+      <li><b>Step-back</b> — abstract the question to a broader concept before retrieval</li>
+      <li><b>Decomposition</b> — break multi-part questions into sub-queries</li>
+    </ul></div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Intent drift</span>
+    <p>Reformulation can shift user intent. Monitor retrieval overlap between original and rewritten queries to detect drift away from the user's actual need.</p>
+  </div>
+</section>
+
+<!-- 56 · Query Decomposition for Complex QA -->
+<section class="slide" data-sec="4 · Query decomposition">
+  <div class="kicker">Advanced</div>
+  <h1 class="t">Query decomposition for complex QA</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Core idea</span>
+    Break a complex query into <b>atomic sub-queries</b>, retrieve evidence for each, then combine results. Improves recall and reduces lexical mismatch.</div>
+  <div class="dcols" style="justify-content:center;margin-top:.8em">
+    <div class="pipe" style="flex-direction:column;gap:.5em">
+      <div class="pipe">
+        <span class="st in">Complex query</span><span class="ar">→</span>
+        <span class="st out" style="border-color:var(--accent)">Planner / LLM</span>
+      </div>
+      <div class="pipe">
+        <span class="ar">↳</span><span class="st">Sub-query 1</span>
+        <span class="st">Sub-query 2</span>
+        <span class="st">Sub-query 3</span>
+        <span class="ar">→</span>
+        <span class="st out" style="border-color:var(--true)">Evidence merge</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 57 · Adaptive RAG: Retrieval as a Control Decision -->
+<section class="slide" data-sec="4 · Adaptive RAG control">
+  <div class="kicker">Advanced</div>
+  <h1 class="t">Adaptive RAG: retrieval as a control decision</h1><div class="rule"></div>
+  <div class="lead">Not every query needs the same retrieval policy.</div>
+  <div class="dcols" style="justify-content:center;margin:.4em 0">
+    <div class="pipe" style="flex-direction:column;gap:.5em;align-items:flex-start">
+      <div class="pipe"><span class="st in">Query</span><span class="ar">→</span><span class="st out" style="border-color:var(--gold)">Router / classifier</span></div>
+      <div class="pipe"><span class="ar">↳</span><span class="st">no retrieval</span><span class="st">single retrieval</span><span class="st">iterative retrieval</span></div>
+    </div>
+  </div>
+  <div class="defbox step"><span class="lab">Core idea</span>
+    Adaptive RAG decides, per query: <b>whether</b> to retrieve at all · <b>how much</b> to retrieve · <b>which strategy</b> to use · and <b>whether another round</b> is needed.</div>
+  <div class="defbox step"><span class="lab">Why this matters</span>
+    Simple queries may need one cheap retrieval step. Complex queries may need decomposition, reranking, or iterative retrieval.</div>
+</section>
+
+<!-- 58 · Adaptive RAG: Example Routing Decisions -->
+<section class="slide" data-sec="4 · Adaptive routing examples">
+  <div class="kicker">Advanced</div>
+  <h1 class="t">Adaptive RAG: example routing decisions</h1><div class="rule"></div>
+  <div class="lead">Adaptivity is about <b>matching effort to query difficulty</b>.</div>
+  <div class="defbox"><span class="lab">Example policies</span>
+    <ul class="pts" style="margin:.1em 0">
+      <li><b>Simple factoid query</b> — one retrieval round, small <span class="tex" data-tex="k"></span>, direct answer generation</li>
+      <li><b>Ambiguous query</b> — reformulate or clarify before retrieval</li>
+      <li><b>Multi-hop query</b> — decompose into sub-queries, retrieve iteratively</li>
+      <li><b>Table + text query</b> — route to hybrid retriever or table-aware QA module</li>
+    </ul></div>
+  <div class="punch step">Engineering goal: spend compute only where it improves answer quality.</div>
+</section>
+
+<!-- 59 · Adaptive RAG: Routing by Complexity -->
+<section class="slide" data-sec="4 · Routing by complexity">
+  <div class="kicker">Advanced</div>
+  <h1 class="t">Adaptive RAG: routing by complexity</h1><div class="rule"></div>
+  <div class="lead">Not every query needs the most expensive retrieval strategy.</div>
+  <div class="dcols" style="justify-content:center;margin:.6em 0">
+    <div class="pipe" style="flex-direction:column;gap:.6em;align-items:center">
+      <span class="st in">Query</span>
+      <span class="ar">↓</span>
+      <span class="st out" style="border-color:var(--gold)">Complexity classifier</span>
+      <div class="pipe">
+        <span class="st" style="border-color:var(--true)">head → cheap path</span>
+        <span class="st" style="border-color:var(--wrong)">long tail → expensive path</span>
+      </div>
+    </div>
+  </div>
+  <div class="defbox step"><span class="lab">Key idea</span>
+    Use a classifier to route queries to the most efficient processing path. Saves latency and tokens for "head" queries while preserving accuracy for the "long tail".</div>
+</section>
+
+<!-- 60 · Self-RAG: Selective Retrieval with Critique Tokens -->
+<section class="slide" data-sec="4 · Self-RAG">
+  <div class="kicker">Advanced</div>
+  <h1 class="t">Self-RAG: selective retrieval with critique tokens</h1><div class="rule"></div>
+  <div class="lead"><b>Asai et al. (2023):</b> train the LM to decide <i>when</i> to retrieve and <i>whether</i> to trust it.</div>
+  <div class="defbox"><span class="lab">Key innovation — reflection tokens</span>
+    <ul class="pts" style="margin:.1em 0">
+      <li><span class="mono">[RETRIEVE]</span> — should I search now?</li>
+      <li><span class="mono">[ISREL]</span> — is this passage relevant to the question?</li>
+      <li><span class="mono">[ISSUP]</span> — does the passage support my output?</li>
+      <li><span class="mono">[ISUSE]</span> — is my overall response useful?</li>
+    </ul></div>
+  <div class="defbox step"><span class="lab">Benefit</span>
+    Not every query needs retrieval. Self-RAG retrieves only when uncertainty is high — reducing cost and latency.</div>
+</section>
+
+<!-- 61 · Self-RAG: Architecture -->
+<section class="slide still" data-sec="4 · Self-RAG architecture">
+  <div class="kicker">Advanced</div>
+  <h1 class="t">Self-RAG: architecture</h1>
+  <img class="shot" style="max-height:62vh" src="../_assets/img/rag_selfrag.png" alt="Self-RAG architecture with reflection tokens">
+</section>
+
+<!-- 62 · Decouple Retrieval and Reasoning -->
+<section class="slide" data-sec="4 · Decouple retrieval & reasoning">
+  <div class="kicker">Paradigm</div>
+  <h1 class="t">Decouple retrieval and reasoning</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Single-shot limitation</span>
+    <span class="tex" data-tex="q \to \mathcal{R}_k(q) \to a"></span><br>
+    One retrieval round captures only the <i>surface</i> question. Multi-hop or ambiguous queries require intermediate reasoning steps.</div>
+  <div class="defbox step"><span class="lab">DeRIVeR paradigm — three independent roles</span>
+    <ul class="pts" style="margin:.1em 0">
+      <li><b>① Query Planner</b> — decompose <span class="tex" data-tex="q"></span> into sub-queries</li>
+      <li><b>② Retrieval Module</b> — execute each sub-query</li>
+      <li><b>③ Reasoning Module</b> — synthesise over accumulated evidence</li>
+    </ul></div>
+  <div class="callout xlink step"><span class="lab">Link · NLP course</span>
+    <p>Interleaving reasoning with retrieval — chain-of-thought and search agents like Search-R1 — is the NLP course's <a href="/assets/teaching/nlp/">reasoning models</a> lecture.</p>
+  </div>
+</section>
+
+<!-- 63 · Roadmap — Part 5 -->
+<section class="slide" data-sec="Roadmap">
+  <div class="kicker">Roadmap</div>
+  <h1 class="t">Part 5 — Engineering Reality: The LLM Stack</h1><div class="rule"></div>
+  <ul class="pts">
+    <li style="opacity:.55">Part 1 · From rankings to direct answer</li>
+    <li style="opacity:.55">Part 2 · RAG 101</li>
+    <li style="opacity:.55">Part 3 · Retrieval deep dive</li>
+    <li style="opacity:.55">Part 4 · Complex QA and advanced RAG</li>
+    <li style="color:var(--gold)"><b>Part 5 · Engineering reality: the LLM stack</b> ← we are here</li>
+    <li style="opacity:.55">Part 6 · Evaluation (again) and summary</li>
+  </ul>
+</section>
+
+<!-- 64 · Section divider — Part 5 -->
+<section class="slide divider" data-sec="5 · Engineering reality">
+  <div class="dnum">Part 5</div>
+  <h1>Engineering Reality: The LLM Stack</h1>
+</section>
+
+<!-- 65 · The LLM Stack in Practice -->
+<section class="slide still" data-sec="5 · The LLM stack">
+  <div class="kicker">Engineering</div>
+  <h1 class="t">The LLM stack in practice</h1>
+  <img class="shot" style="max-height:66vh" src="../_assets/img/llm-stack-cisco.png" alt="LLM stack in practice">
+</section>
+
+<!-- 66 · RAG frameworks -->
+<section class="slide still" data-sec="5 · RAG frameworks">
+  <div class="kicker">Frameworks</div>
+  <h1 class="t">RAG frameworks</h1>
+  <div class="dcols" style="align-items:flex-start;gap:2.5em">
+    <div style="text-align:center;flex:1 1 0;min-width:0">
+      <div class="blab" style="color:var(--ink)">LlamaIndex</div>
+      <img class="shot" style="max-height:52vh;max-width:100%" src="../_assets/img/llama-index.png" alt="LlamaIndex framework">
+    </div>
+    <div style="text-align:center;flex:1 1 0;min-width:0">
+      <div class="blab" style="color:var(--ink)">LangChain</div>
+      <img class="shot" style="max-height:52vh;max-width:100%" src="../_assets/img/langchain.png" alt="LangChain framework">
+    </div>
+  </div>
+</section>
+
+<!-- 67 · What Frameworks Give You (and Don't) -->
+<section class="slide" data-sec="5 · Frameworks: give & don't">
+  <div class="kicker">Engineering</div>
+  <h1 class="t">What frameworks give you (and don't)</h1><div class="rule"></div>
+  <div class="lead">Frameworks accelerate prototyping but do not solve the hard problems.</div>
+  <div class="cols">
+    <div class="col"><h4>What you get</h4>
+      <p>Connectors: vector stores, LLM APIs, loaders · basic retrieval chains (one-shot RAG) · prompt templates and output parsers · callback hooks for logging.</p></div>
+    <div class="col"><h4>What you don't get</h4>
+      <p>Retrieval quality evaluation · production monitoring / drift detection · cost and latency SLO management · custom retrieval logic for your domain.</p></div>
+  </div>
+  <div class="defbox step"><span class="lab">Lesson</span>
+    Use frameworks for the prototype phase. <b>Own your retrieval stack</b> in production — the framework abstraction will become a ceiling.</div>
+</section>
+
+<!-- 68 · A System View: RAG in Production -->
+<section class="slide still" data-sec="5 · RAG in production">
+  <div class="kicker">System architecture</div>
+  <h1 class="t">A system view: RAG in production</h1>
+  <div class="lead" style="text-align:center">Production deployments require <b>feedback loops</b> and continuous evaluation.</div>
+  <img class="shot" style="max-height:46vh" src="../_assets/img/rag_system_view.png" alt="RAG production system view">
+  <div class="defbox" style="text-align:left"><span class="lab">Evaluation contract per module</span>
+    Retrieval: Recall@k &nbsp;|&nbsp; Conditioning: token budget used &nbsp;|&nbsp; Generation: Faithfulness / Attribution</div>
+</section>
+
+<!-- 69 · Roadmap — Part 6 -->
+<section class="slide" data-sec="Roadmap">
+  <div class="kicker">Roadmap</div>
+  <h1 class="t">Part 6 — Evaluation (again) and Summary</h1><div class="rule"></div>
+  <ul class="pts">
+    <li style="opacity:.55">Part 1 · From rankings to direct answer</li>
+    <li style="opacity:.55">Part 2 · RAG 101</li>
+    <li style="opacity:.55">Part 3 · Retrieval deep dive</li>
+    <li style="opacity:.55">Part 4 · Complex QA and advanced RAG</li>
+    <li style="opacity:.55">Part 5 · Engineering reality: the LLM stack</li>
+    <li style="color:var(--gold)"><b>Part 6 · Evaluation (again) and summary</b> ← we are here</li>
+  </ul>
+</section>
+
+<!-- 70 · Section divider — Part 6 -->
+<section class="slide divider" data-sec="6 · Evaluation & summary">
+  <div class="dnum">Part 6</div>
+  <h1>Evaluation (again) and Summary</h1>
+</section>
+
+<!-- 71 · RAG Evaluation: Metrics and Grounding -->
+<section class="slide" data-sec="6 · RAG evaluation">
+  <div class="kicker">Evaluation</div>
+  <h1 class="t">RAG evaluation: metrics and grounding</h1><div class="rule"></div>
+  <div class="lead">Traditional IR metrics (Recall, nDCG) are <b>necessary but insufficient</b> for RAG.</div>
+  <div class="defbox"><span class="lab">The RAG triad</span>
+    <ul class="pts" style="margin:.1em 0">
+      <li><b>Faithfulness</b> — is the answer supported by retrieved evidence?</li>
+      <li><b>Groundedness</b> — no extra claims beyond the evidence</li>
+      <li><b>Attribution</b> — do citations point to the correct supporting blocks?</li>
+    </ul></div>
+  <div class="defbox step"><span class="lab">The RAG score</span>
+    <span class="tex disp" data-tex="\text{Score} = w_1 F + w_2 A - w_3 U"></span>
+    <span style="font-size:.85em;color:var(--muted)"><span class="tex" data-tex="F"></span>: Faithful &nbsp; <span class="tex" data-tex="A"></span>: Attributed &nbsp; <span class="tex" data-tex="U"></span>: Unsupported</span></div>
+  <div class="callout step"><span class="lab">Tooling</span>
+    <p>RAGAS, TruLens, UpTrain: automated faithfulness scoring using an LLM-as-judge.</p>
+  </div>
+</section>
+
+<!-- 72 · Failure Taxonomy: Stop Being Vague About Errors -->
+<section class="slide" data-sec="6 · Failure taxonomy">
+  <div class="kicker">Evaluation</div>
+  <h1 class="t">Failure taxonomy: stop being vague about errors</h1><div class="rule"></div>
+  <div class="lead">Design improvements based on <b>specific module-level</b> failure modes.</div>
+  <div class="dcols" style="align-items:flex-start;gap:2em">
+    <ol class="pts" style="flex:1;min-width:320px">
+      <li><b>Retrieval failure</b> — <span class="tex" data-tex="e^\star"></span> missing from top-<span class="tex" data-tex="k"></span> → fix retriever (recall, reformulation)</li>
+      <li><b>Selection failure</b> — <span class="tex" data-tex="e^\star"></span> retrieved but dropped by truncation / dedup → fix context assembly</li>
+      <li><b>Reasoning failure</b> — <span class="tex" data-tex="e^\star"></span> in context but misused → fix prompt or generator fine-tuning</li>
+      <li><b>Grounding failure</b> — fabricated citations or unsupported claims → fix prompt policy and attribution checker</li>
+    </ol>
+    <div class="still" style="flex:1;min-width:260px;border:none;padding:0;background:none">
+      <img class="shot" style="max-height:42vh" src="../_assets/img/rag_failure_taxonomy.png" alt="RAG failure taxonomy">
+    </div>
+  </div>
+  <div class="defbox"><span class="lab">Instrument everything</span>
+    Instrument logs at every boundary. No logs = no debugging.</div>
+</section>
+
+<!-- 73 · Summary: The 2025 RAG Engineer -->
+<section class="slide" data-sec="6 · Summary">
+  <div class="kicker">Wrap-up</div>
+  <h1 class="t">Summary: the 2025 RAG engineer</h1><div class="rule"></div>
+  <div class="lead">RAG is a <b>compound system of decisions</b> across data, retrieval, reasoning, and operations.</div>
+  <div class="defbox"><span class="lab">Core principles</span>
+    <ul class="pts" style="margin:.1em 0">
+      <li><b>Hybrid default</b> — always combine sparse + dense retrieval</li>
+      <li><b>Metadata chains</b> — preserve provenance from index to prompt</li>
+      <li><b>Measure first</b> — Recall@k before tuning the generator</li>
+      <li><b>Citation contract</b> — force claims to cite evidence blocks</li>
+      <li><b>Evaluation logs</b> — retrieve → select → prompt → answer</li>
+    </ul></div>
+  <div class="defbox step"><span class="lab">Final takeaway</span>
+    If you cannot trace a claim to a retrieved evidence block, you do not have a RAG system.<br><b>Retrieval defines the reasoning substrate.</b></div>
+</section>
+
+<!-- 74 · Questions? -->
+<section class="slide title" data-sec="Thank you">
+  <div class="kicker">Information Retrieval · Lecture 7</div>
+  <h1>Thank you!</h1>
+  <div class="sub">Question Answering and Retrieval-Augmented Generation.</div>
+  <div class="rule"></div>
+  <div class="by">Questions?</div>
+</section>
+
+<div id="bar"><div id="barfill"></div></div>
+<div class="secmark" id="sec"></div>
+<script src="../_assets/katex/katex.min.js"></script>
+<script src="../_assets/deck.js"></script>
+<script>window.addEventListener('load',function(){
+  document.querySelectorAll('.tex').forEach(function(e){
+    try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,displayMode:e.classList.contains('disp')});}catch(x){}
+  });
+});</script>
+</body></html>

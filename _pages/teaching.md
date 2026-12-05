@@ -131,7 +131,8 @@ nav_order: 6
     <p class="co">with Sole Pera, Jie Yang</p>
     <p class="desc">Principles and practice of information retrieval — search engine design, text indexing, query processing, and evaluation — with special topics in learning-to-rank, neural ranking models, and recommender systems.</p>
     <div class="foot">
-      <a class="go" href="https://studiegids.tudelft.nl/courses/study-guide/educations/14768" target="_blank" rel="noopener">Study guide &rarr;</a>
+      <a class="go" href="{{ '/assets/teaching/ir/' | relative_url }}">Course page &rarr;</a>
+      <a class="chip" href="https://studiegids.tudelft.nl/courses/study-guide/educations/14768" target="_blank" rel="noopener">Study guide</a>
       <a class="chip" href="https://brightspace.tudelft.nl/d2l/home/774748" target="_blank" rel="noopener">Brightspace</a>
     </div>
   </div>

@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5 · Dense Retrieval — From Bi-Encoders to Late Interaction</title>
+<link rel="stylesheet" href="../_assets/katex/katex.min.css">
+<link rel="stylesheet" href="../_assets/deck.css">
+<style>
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line)}
+  a:hover{border-color:var(--accent)}
+  /* cross-link callout: teal left border so it reads as "see the other course" */
+  .callout.xlink{border-left-color:var(--cool)}
+  .callout.xlink .lab{color:var(--cool)}
+  .callout.xlink a{color:var(--cool);border-bottom-color:var(--cool)}
+  /* mid-deck section divider */
+  .divider{justify-content:center;align-items:center;text-align:center}
+  .divider .dnum{color:var(--accent);letter-spacing:.14em;text-transform:uppercase;font-size:clamp(.9rem,1.5vw,1.1rem)}
+  .divider h1{font-size:clamp(2rem,5vw,4rem);font-weight:400;margin:.3em 0 0;color:var(--head,#fff)}
+  .ck{color:var(--true)} .cx{color:var(--wrong)}
+  /* little box for native two-tower / flow diagrams */
+  .nbox{display:inline-block;border:1.5px solid var(--line);border-radius:10px;padding:.5em .9em;text-align:center;background:var(--card,rgba(127,127,127,.06));font-size:.9rem;line-height:1.3}
+  .nbox.s{border-color:var(--accent)} .nbox.d{border-color:var(--wrong)} .nbox.h{border-color:var(--true)} .nbox.a{border-color:var(--cool)}
+  .ndown{color:var(--muted);font-size:1.3rem;line-height:1;margin:.15em 0}
+  .nrow{display:flex;gap:2.2em;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+  .ncol{display:flex;flex-direction:column;align-items:center;gap:.1em}
+</style>
+</head><body>
+<div id="hint">← →/space · click bg to advance · F fullscreen · T theme</div><div id="num"></div>
+
+<!-- 1 · Title page -->
+<section class="slide title" data-sec="Dense Retrieval">
+  <div class="kicker">Information Retrieval · Lecture 5</div>
+  <h1>Representation Learning for Rankings</h1>
+  <div class="sub">Dense Retrieval — From Bi-Encoders to Late Interaction.</div>
+  <div class="rule"></div>
+  <div class="by">Avishek Anand</div>
+</section>
+
+<!-- 2 · Outline -->
+<section class="slide" data-sec="Outline">
+  <div class="kicker">Outline</div>
+  <h1 class="t">Where we're going today</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>Recap &amp; motivation</b> — from re-ranking to first-stage retrieval</li>
+    <li><b>Contrastive learning</b> — the InfoNCE objective and in-batch negatives</li>
+    <li><b>Dense Passage Retrieval (DPR)</b> — the single-vector bi-encoder</li>
+    <li><b>ColBERT</b> — token-level late interaction with MaxSim</li>
+    <li><b>Hard negatives mining</b> — static, dynamic (ANCE), and why they matter</li>
+    <li><b>Evaluation &amp; the zero-shot challenge</b> — BEIR, Contriever, hybrid, RRF</li>
+    <li><b>Retrieval-augmented generation (RAG)</b> — retrieval as the LLM's eyes</li>
+  </ul>
+</section>
+
+<!-- 3 · Roadmap -->
+<section class="slide" data-sec="Roadmap">
+  <div class="kicker">Roadmap</div>
+  <h1 class="t">The arc of this lecture</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Foundations</h4>
+      <p style="line-height:1.8">
+      <b style="color:var(--gold)">1 · Recap &amp; motivation</b> ← start here<br>
+      2 · Contrastive learning for retrieval<br>
+      3 · Dense Passage Retrieval (DPR)<br>
+      4 · ColBERT: late interaction</p></div>
+    <div class="col"><h4>Making it work &amp; using it</h4>
+      <p style="line-height:1.8">
+      5 · Hard negatives mining<br>
+      6 · Evaluation &amp; the zero-shot challenge<br>
+      7 · Retrieval-augmented generation (RAG)</p></div>
+  </div>
+  <div class="callout"><span class="lab">Through-line</span>
+    <p>Combine the <b>semantic understanding</b> of BERT with the <b>retrieval speed</b> of ANN indexes — and then learn how to <b>train</b> and <b>evaluate</b> such encoders.</p>
+  </div>
+</section>
+
+<!-- 4 · Section divider: Recap & Motivation -->
+<section class="slide divider" data-sec="1 · Recap &amp; motivation">
+  <div class="dnum">Section 1</div>
+  <h1>Recap &amp; Motivation</h1>
+</section>
+
+<!-- 5 · Recap: Where We Are -->
+<section class="slide" data-sec="1 · Recap">
+  <div class="kicker">Recap</div>
+  <h1 class="t">Where we are</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">What we've built so far</span>
+    <ul class="pts" style="margin:.2em 0 0">
+      <li><b>Indexing:</b> inverted indexes and ANN indexes (IVF+PQ, HNSW)</li>
+      <li><b>Ranking:</b> BM25, language models, RM3 for scoring and expansion</li>
+      <li><b>Neural re-ranking:</b> BERT cross-encoders (monoBERT, monoT5)</li>
+    </ul>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">The remaining problem</span>
+    <p>Cross-encoders are <b>too slow for retrieval</b>:</p>
+    <ul class="pts" style="margin:.2em 0 0">
+      <li>Re-ranking 100 docs: 0.5 s <span class="ck">✓</span> &nbsp; Full corpus (8.8M): 12+ hours <span class="cx">✗</span></li>
+      <li>BM25 misses semantic matches: "automobile issues" vs. "car problems"</li>
+      <li><b>Bounded recall:</b> if the retriever misses a relevant doc, the cross-encoder can <b>never</b> recover it</li>
+    </ul>
+  </div>
+  <div class="callout xlink"><span class="lab">Link · IR</span>
+    <p>Cross-encoders and neural re-ranking were developed in <a href="../04_embeddings_reranking/index.html">Lecture 4: Embeddings &amp; Neural Re-ranking</a>.</p>
+  </div>
+</section>
+
+<!-- 6 · Today's Goal -->
+<section class="slide still" data-sec="1 · Today's goal">
+  <div class="kicker">The missing piece</div>
+  <h1 class="t">Today's goal</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">The missing piece</span>
+    <p>Combine the <b>semantic understanding</b> of BERT with the <b>retrieval speed</b> of ANN indexes.</p>
+  </div>
+  <div class="defbox"><span class="lab">Key idea: the bi-encoder</span>
+    <ul class="pts" style="margin:.2em 0 0">
+      <li>Encode all documents <b>offline</b> with BERT → dense vectors</li>
+      <li>Store in an ANN index (IVF+PQ)</li>
+      <li>At query time: encode query → ANN search → top-<i>k</i></li>
+    </ul>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">The trade-off</span>
+    <p>Bi-encoders are <b>less accurate</b> than cross-encoders (no query–document interaction) but <b>fast enough for full-corpus retrieval</b>.</p>
+  </div>
+</section>
+
+<!-- 7 · The Dense Retrieval Pipeline -->
+<section class="slide" data-sec="1 · Dense retrieval pipeline">
+  <div class="kicker">Architecture</div>
+  <h1 class="t">The dense retrieval pipeline</h1><div class="rule"></div>
+  <div style="text-align:center;margin:.3em 0">
+    <div class="nrow">
+      <div class="ncol"><small style="color:var(--muted);font-style:italic">"car problems"</small>
+        <div class="nbox s">Query Encoder<br><span class="tex" data-tex="\text{BERT}_Q"></span></div>
+        <span class="tex" data-tex="\mathbf{q}\in\mathbb{R}^{768}"></span></div>
+      <div class="ncol"><small style="color:var(--muted);font-style:italic">"automobile issues…"</small>
+        <div class="nbox d">Document Encoder<br><span class="tex" data-tex="\text{BERT}_D"></span></div>
+        <span class="tex" data-tex="\mathbf{d}\in\mathbb{R}^{768}"></span></div>
+    </div>
+    <div class="ndown">↓</div>
+    <div class="nbox h"><span class="tex" data-tex="\text{score}(\mathbf{q},\mathbf{d})=\mathbf{q}^\top\mathbf{d}"></span></div>
+    <div class="ndown">↓</div>
+    <div class="nbox a">ANN Index (FAISS / HNSW)</div>
+  </div>
+  <div class="cols">
+    <div class="col"><h4>Offline (once)</h4>
+      <p>Encode all 8.8M passages · build the ANN index · ~hours on GPU.</p></div>
+    <div class="col step"><h4>Online (per query)</h4>
+      <p>Encode query: ~5 ms · ANN search: ~10 ms · total: ~15 ms <span class="ck">✓</span></p></div>
+  </div>
+</section>
+
+<!-- 8 · Cross-Encoder vs Bi-Encoder: Architecture -->
+<section class="slide" data-sec="1 · Cross vs bi: architecture">
+  <div class="kicker">Comparison</div>
+  <h1 class="t">Cross-encoder vs. bi-encoder: architecture</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Cross-encoder</h4>
+      <div class="nbox d" style="display:block">BERT( [CLS] query [SEP] doc [SEP] )</div>
+      <p style="text-align:center">gets the relevance score from the output layer</p></div>
+    <div class="col"><h4>Bi-encoder</h4>
+      <div class="nrow" style="gap:1em">
+        <div class="nbox s"><span class="tex" data-tex="\text{BERT}_Q(\text{query})"></span></div>
+        <div class="nbox s"><span class="tex" data-tex="\text{BERT}_D(\text{doc})"></span></div>
+      </div>
+      <p style="text-align:center">compute <span class="tex" data-tex="\mathbf{q}^\top\mathbf{d}"></span></p></div>
+  </div>
+  <div class="callout"><span class="lab">Key question</span>
+    <p>How do we <b>train</b> the bi-encoder so that the dot product captures relevance?</p>
+  </div>
+</section>
+
+<!-- 9 · Cross-Encoder vs Bi-Encoder: Comparison -->
+<section class="slide" data-sec="1 · Cross vs bi: comparison">
+  <div class="kicker">Comparison</div>
+  <h1 class="t">Cross-encoder vs. bi-encoder</h1><div class="rule"></div>
+  <table>
+    <thead><tr><th></th><th>Cross-encoder</th><th>Bi-encoder</th></tr></thead>
+    <tbody>
+      <tr><td>Query–doc interaction</td><td>Full (all layers)</td><td>None (dot product only)</td></tr>
+      <tr><td>Pre-compute doc embeddings</td><td><span class="cx">✗ No</span></td><td><span class="ck">✓ Yes (offline)</span></td></tr>
+      <tr><td>Use for retrieval</td><td><span class="cx">✗ No (too slow)</span></td><td><span class="ck">✓ Yes (with ANN)</span></td></tr>
+      <tr><td>Accuracy</td><td>Higher</td><td>Lower</td></tr>
+      <tr><td>Speed at inference</td><td class="num">~5 ms/pair</td><td class="num">~15 ms total</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 10 · Section divider: Contrastive Learning -->
+<section class="slide divider" data-sec="2 · Contrastive learning">
+  <div class="dnum">Section 2</div>
+  <h1>Contrastive Learning for Retrieval</h1>
+</section>
+
+<!-- 11 · Contrastive Learning: Core Principle -->
+<section class="slide" data-sec="2 · Core principle">
+  <div class="kicker">The objective</div>
+  <h1 class="t">Contrastive learning: core principle</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Objective</span>
+    Learn embeddings such that
+    <span class="tex disp" data-tex="\text{score}(\mathbf{q},\mathbf{d}^+)\;\gg\;\text{score}(\mathbf{q},\mathbf{d}^-)"></span>
+    for a relevant pair <span class="tex" data-tex="(\mathbf{q},\mathbf{d}^+)"></span> and an irrelevant pair <span class="tex" data-tex="(\mathbf{q},\mathbf{d}^-)"></span>.
+  </div>
+  <div class="callout step"><span class="lab">Intuition — the embedding space is a map of meaning</span>
+    <p>"car problems" and "automobile issues" → nearby points. &nbsp; "car problems" and "car racing" → far apart.</p>
+  </div>
+  <div class="callout xlink step"><span class="lab">Link · NLP course</span>
+    <p>This is exactly the contrastive-learning setup from <a href="/assets/teaching/nlp/">NLP · Contrastive Learning</a> — including in-batch and hard negatives, which we build on throughout this lecture.</p>
+  </div>
+</section>
+
+<!-- 12 · InfoNCE: The Classification View -->
+<section class="slide" data-sec="2 · InfoNCE: classification">
+  <div class="kicker">InfoNCE</div>
+  <h1 class="t">InfoNCE: the classification view</h1><div class="rule"></div>
+  <div class="bars" style="max-width:640px;margin:.3em auto">
+    <div class="lab"><span class="tex" data-tex="\mathbf{d}^+"></span> (relevant)</div><div class="track"><div style="width:86%;height:100%;background:var(--true);border-radius:4px"></div></div><div class="val">0.86</div>
+    <div class="lab"><span class="tex" data-tex="\mathbf{d}_2"></span></div><div class="track"><div style="width:7%;height:100%;background:var(--muted);border-radius:4px"></div></div><div class="val">0.07</div>
+    <div class="lab"><span class="tex" data-tex="\mathbf{d}_3"></span></div><div class="track"><div style="width:4%;height:100%;background:var(--muted);border-radius:4px"></div></div><div class="val">0.04</div>
+    <div class="lab">… <span class="tex" data-tex="\mathbf{d}_N"></span></div><div class="track"><div style="width:3%;height:100%;background:var(--muted);border-radius:4px"></div></div><div class="val">0.03</div>
+  </div>
+  <div class="fnote" style="text-align:center">softmax over dot-product logits <span class="tex" data-tex="\mathbf{q}^\top\mathbf{d}"></span> across all <span class="tex" data-tex="N"></span> documents</div>
+  <div class="callout"><span class="lab">Key insight</span>
+    <p>InfoNCE frames retrieval as <b><span class="tex" data-tex="N"></span>-way classification</b>: given query <span class="tex" data-tex="\mathbf{q}"></span>, classify which of the <span class="tex" data-tex="N"></span> documents in the corpus is the relevant one, using dot-product similarity as the logit.</p>
+  </div>
+</section>
+
+<!-- 13 · Theoretical InfoNCE: The Global View -->
+<section class="slide" data-sec="2 · InfoNCE: global view">
+  <div class="kicker">InfoNCE</div>
+  <h1 class="t">Theoretical InfoNCE: the global view</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">The goal: contrastive estimation</span>
+    Given query <span class="tex" data-tex="\mathbf{q}"></span> and its relevant document <span class="tex" data-tex="\mathbf{d}^+"></span>, maximize
+    <span class="tex disp" data-tex="P(\mathbf{d}^+\mid\mathbf{q})=\frac{\exp(\mathbf{q}^\top\mathbf{d}^+/\tau)}{\sum_{\mathbf{d}\in\mathcal{D}}\exp(\mathbf{q}^\top\mathbf{d}/\tau)}"></span>
+    where <span class="tex" data-tex="\mathcal{D}"></span> is the <b>entire corpus</b> (e.g., 8.8M passages).
+  </div>
+  <div class="defbox step"><span class="lab">The InfoNCE loss</span>
+    Minimize the negative log-probability of the positive document:
+    <span class="tex disp" data-tex="\mathcal{L}_{\text{InfoNCE}}=-\log P(\mathbf{d}^+\mid\mathbf{q})=-\log\frac{\exp(\mathbf{q}^\top\mathbf{d}^+/\tau)}{\sum_{\mathbf{d}\in\mathcal{D}}\exp(\mathbf{q}^\top\mathbf{d}/\tau)}"></span>
+  </div>
+</section>
+
+<!-- 14 · InfoNCE: The Computational Bottleneck -->
+<section class="slide" data-sec="2 · InfoNCE: bottleneck">
+  <div class="kicker">InfoNCE</div>
+  <h1 class="t">InfoNCE: the computational bottleneck</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">The InfoNCE loss</span>
+    <span class="tex disp" data-tex="\mathcal{L}_{\text{InfoNCE}}=-\log\frac{\exp(\mathbf{q}^\top\mathbf{d}^+/\tau)}{\sum_{\mathbf{d}\in\mathcal{D}}\exp(\mathbf{q}^\top\mathbf{d}/\tau)}"></span>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">The computational bottleneck</span>
+    <p>The denominator requires a dot product for <b>every single document</b> in the corpus, at <b>every</b> gradient step.</p>
+    <ul class="pts" style="margin:.2em 0 0">
+      <li>8.8M documents × 128 queries per batch ≈ <b>1.1 billion</b> dot products</li>
+      <li>Numerically and computationally <b>impossible</b> to do directly</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 15 · The InfoNCE Loss: Practical Approximation -->
+<section class="slide" data-sec="2 · In-batch approximation">
+  <div class="kicker">InfoNCE</div>
+  <h1 class="t">The InfoNCE loss: practical approximation</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">In-batch contrastive loss</span>
+    Approximate the global sum with a sum over the current <b>training batch</b> of size <span class="tex" data-tex="B"></span>:
+    <span class="tex disp" data-tex="\mathcal{L}=-\log\frac{\exp\!\bigl(\mathbf{q}_i^\top\mathbf{p}_i^+/\tau\bigr)}{\sum_{j=1}^{B}\exp\!\bigl(\mathbf{q}_i^\top\mathbf{p}_j/\tau\bigr)}"></span>
+  </div>
+  <div class="step"><b>Key components:</b>
+    <ul class="pts" style="margin:.2em 0 0">
+      <li><span class="tex" data-tex="B"></span>: batch size — provides <span class="tex" data-tex="B-1"></span> <b>free</b> negatives per query</li>
+      <li><span class="tex" data-tex="\tau"></span>: temperature — controls the sharpness of the softmax</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 16 · InfoNCE: From N Classes to B Classes -->
+<section class="slide" data-sec="2 · N classes → B classes">
+  <div class="kicker">InfoNCE</div>
+  <h1 class="t">InfoNCE: from <span class="tex" data-tex="N"></span> classes to <span class="tex" data-tex="B"></span> classes</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Global: <span class="tex" data-tex="N"></span>-way</h4>
+      <p>Classify the positive against the <b>entire corpus</b> — <span class="tex" data-tex="N\approx 8.8\text{M}"></span> classes. Exact, but intractable.</p></div>
+    <div class="col"><h4>In-batch: <span class="tex" data-tex="B"></span>-way</h4>
+      <p>Classify the positive against only the <b>batch</b> — <span class="tex" data-tex="B"></span> classes. Each batch gives <span class="tex" data-tex="B-1"></span> in-batch negatives for <b>free</b>.</p></div>
+  </div>
+  <div class="callout"><span class="lab">Batch approximation</span>
+    <p>Instead of classifying over the entire corpus (<span class="tex" data-tex="N"></span> classes), we classify over the batch (<span class="tex" data-tex="B"></span> classes). Larger batches → more negatives → a better approximation.</p>
+  </div>
+</section>
+
+<!-- 17 · Section divider: DPR -->
+<section class="slide divider" data-sec="3 · DPR">
+  <div class="dnum">Section 3</div>
+  <h1>Dense Passage Retrieval (DPR)</h1>
+</section>
+
+<!-- 18 · DPR: Architecture -->
+<section class="slide" data-sec="3 · DPR architecture">
+  <div class="kicker">Karpukhin et al., 2020</div>
+  <h1 class="t">DPR: architecture</h1><div class="rule"></div>
+  <div style="text-align:center;margin:.2em 0">
+    <div class="nrow">
+      <div class="ncol"><small style="color:var(--muted);font-style:italic">"who founded wikipedia"</small>
+        <div class="nbox s"><span class="tex" data-tex="\text{BERT}_Q"></span></div>
+        <span class="tex" data-tex="\mathbf{q}=\texttt{[CLS]}_Q\in\mathbb{R}^{768}"></span></div>
+      <div class="ncol"><small style="color:var(--muted);font-style:italic">"Wikipedia was founded by…"</small>
+        <div class="nbox d"><span class="tex" data-tex="\text{BERT}_D"></span></div>
+        <span class="tex" data-tex="\mathbf{p}=\texttt{[CLS]}_D\in\mathbb{R}^{768}"></span></div>
+    </div>
+  </div>
+  <div class="defbox"><span class="lab">Key design choices</span>
+    <ul class="pts" style="margin:.2em 0 0">
+      <li><b>Representation:</b> <span class="mono">[CLS]</span> token output — a single vector per text</li>
+      <li><b>Similarity:</b> <span class="tex" data-tex="\text{score}(\mathbf{q},\mathbf{p})=\mathbf{q}^\top\mathbf{p}"></span> (dot product)</li>
+    </ul>
+  </div>
+  <div class="callout xlink"><span class="lab">Link · NLP course</span>
+    <p>The BERT encoder and its <span class="mono">[CLS]</span> pooling come from <a href="/assets/teaching/nlp/">NLP · Attention &amp; the Transformer</a>.</p>
+  </div>
+</section>
+
+<!-- 19 · DPR: Training Recipe -->
+<section class="slide" data-sec="3 · DPR training">
+  <div class="kicker">Training recipe</div>
+  <h1 class="t">DPR: loss &amp; negatives</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Loss — InfoNCE with in-batch negatives</span>
+    <span class="tex disp" data-tex="\mathcal{L}=-\log\frac{e^{\mathbf{q}_i^\top\mathbf{p}_i^+/\tau}}{\sum_{j=1}^{B}e^{\mathbf{q}_i^\top\mathbf{p}_j/\tau}}"></span>
+  </div>
+  <div><b>Negatives per query:</b>
+    <ul class="pts" style="margin:.2em 0 0">
+      <li>① <span class="tex" data-tex="B-1"></span> in-batch negatives (free!)</li>
+      <li>② 1 BM25 hard negative (precomputed)</li>
+    </ul>
+  </div>
+  <div class="callout"><span class="lab">Key insight</span>
+    <p>Mixing <b>one</b> BM25 hard negative with in-batch random negatives is surprisingly effective. The BM25 negative is lexically similar but not relevant — forcing the model beyond surface matching.</p>
+  </div>
+</section>
+
+<!-- 20 · DPR: Why BM25 Hard Negatives? -->
+<section class="slide" data-sec="3 · Why BM25 hard negatives">
+  <div class="kicker">Intuition</div>
+  <h1 class="t">DPR: why BM25 hard negatives?</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)"><b>Query:</b> "side effects of aspirin"</div>
+  <div class="cols">
+    <div class="col"><h4>Random negative</h4>
+      <p>"The capital of France is Paris…"</p>
+      <p><span class="tex" data-tex="\mathbf{q}^\top\mathbf{d}^-\approx 0.05"></span> — trivially easy, <b>no learning signal</b>.</p></div>
+    <div class="col step"><h4>BM25 hard negative</h4>
+      <p>"Aspirin was invented by Bayer in 1899…"</p>
+      <ul class="pts" style="margin:.2em 0 0">
+        <li>Contains "aspirin" → BM25 ranks it high</li>
+        <li>But <b>not about side effects</b> → not relevant</li>
+        <li><span class="tex" data-tex="\mathbf{q}^\top\mathbf{d}^-\approx 0.6"></span> — confusing, <b>strong signal!</b></li>
+      </ul></div>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">The principle</span>
+    <p>The model must learn: "just because a passage mentions aspirin doesn't mean it's about side effects." This is <b>exactly</b> what BM25 cannot do.</p>
+  </div>
+</section>
+
+<!-- 21 · DPR: Results & Significance -->
+<section class="slide" data-sec="3 · DPR results">
+  <div class="kicker">Results</div>
+  <h1 class="t">DPR: results &amp; significance</h1><div class="rule"></div>
+  <table>
+    <thead><tr><th>Method</th><th>NQ Top-20 Recall</th><th>MS MARCO MRR@10</th><th>Params</th></tr></thead>
+    <tbody>
+      <tr><td>BM25</td><td class="num">59.1</td><td class="num">18.7</td><td>—</td></tr>
+      <tr><td><b>DPR</b></td><td class="num"><b>78.4</b></td><td class="num"><b>31.1</b></td><td class="num">220M</td></tr>
+    </tbody>
+  </table>
+  <div class="defbox step"><span class="lab">Why DPR matters</span>
+    <ul class="pts" style="margin:.2em 0 0">
+      <li>First system to conclusively show <b>dense &gt; sparse</b> for open-domain QA</li>
+      <li>+19pp top-20 recall over BM25 on Natural Questions</li>
+      <li>Enabled the modern "retriever + reader" paradigm</li>
+    </ul>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">But…</span>
+    <p>A single 768-dim vector for the entire document? That's a severe <b>information bottleneck</b>. Can we do better?</p>
+  </div>
+</section>
+
+<!-- 22 · Section divider: ColBERT -->
+<section class="slide divider" data-sec="4 · ColBERT">
+  <div class="dnum">Section 4</div>
+  <h1>ColBERT: Late Interaction</h1>
+</section>
+
+<!-- 23 · The Single-Vector Bottleneck -->
+<section class="slide" data-sec="4 · Single-vector bottleneck">
+  <div class="kicker">Motivation</div>
+  <h1 class="t">The single-vector bottleneck</h1><div class="rule"></div>
+  <div class="callout"><span class="lab" style="color:var(--wrong)">Problem with DPR</span>
+    <p>The <b>entire</b> document is compressed into a single 768-dim vector.</p>
+  </div>
+  <div style="text-align:center;margin:.3em 0">
+    <div class="nbox s" style="max-width:620px;display:block">"Wikipedia was founded by Jimmy Wales and Larry Sanger in January 2001"</div>
+    <div class="ndown">↓ <span style="color:var(--wrong);font-style:italic;font-size:.85rem">information bottleneck</span></div>
+    <div class="nbox d"><span class="tex" data-tex="\mathbf{d}\in\mathbb{R}^{768}"></span></div>
+  </div>
+  <div class="step"><b>Consequences:</b>
+    <ul class="pts" style="margin:.2em 0 0">
+      <li>Cannot capture fine-grained token-level alignments</li>
+      <li>"<b>Who</b> founded Wikipedia?" vs. "<b>When</b> was Wikipedia founded?" → similar scores!</li>
+      <li>Long documents lose information</li>
+    </ul>
+  </div>
+  <div class="callout step"><span class="lab">Solution</span>
+    <p>Keep <b>all</b> token embeddings, not just <span class="mono">[CLS]</span>. Compare at the token level.</p>
+  </div>
+</section>
+
+<!-- 24 · ColBERT: Architecture -->
+<section class="slide still" data-sec="4 · ColBERT architecture">
+  <div class="kicker">Khattab &amp; Zaharia, 2020</div>
+  <h1 class="t">ColBERT: architecture</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Key idea</span>
+    Encode query and document <b>separately</b> (like a bi-encoder), but compare at the <b>token level</b> using MaxSim.
+  </div>
+  <div style="text-align:center">
+    <img class="shot" style="max-height:38vh" src="../_assets/img/colbert_late_interaction.png" alt="ColBERT token-level late interaction with MaxSim">
+    <div class="cap">Each query token finds its best-matching document token (MaxSim).</div>
+  </div>
+  <div class="callout"><span class="lab">Late interaction</span>
+    <p>Documents are encoded <b>offline</b> (token-level embeddings stored). The "interaction" happens <b>late</b> — only at query time, via MaxSim.</p>
+  </div>
+</section>
+
+<!-- 25 · ColBERT: MaxSim Scoring -->
+<section class="slide" data-sec="4 · MaxSim scoring">
+  <div class="kicker">Scoring</div>
+  <h1 class="t">ColBERT: MaxSim scoring</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">MaxSim definition</span>
+    <span class="tex disp" data-tex="\text{MaxSim}(\mathbf{q},\mathbf{d})=\sum_{i=1}^{|\mathbf{q}|}\max_{j=1}^{|\mathbf{d}|}\;\cos(\mathbf{q}_i,\mathbf{d}_j)"></span>
+  </div>
+  <div class="cols">
+    <div class="col"><h4>Step by step</h4>
+      <ul class="pts" style="margin:.2em 0 0">
+        <li>For each query token <span class="tex" data-tex="\mathbf{q}_i"></span>, find the doc token <span class="tex" data-tex="\mathbf{d}_j"></span> with highest cosine similarity</li>
+        <li>Take that maximum similarity</li>
+        <li>Sum across all query tokens</li>
+      </ul></div>
+    <div class="col"><h4>Properties</h4>
+      <ul class="pts" style="margin:.2em 0 0">
+        <li><b>Asymmetric:</b> every query token must find a match; doc tokens can be ignored</li>
+        <li><b>Decomposable:</b> doc embeddings precomputed and stored offline</li>
+        <li>Token embeddings: <span class="tex" data-tex="\mathbf{q}_i,\mathbf{d}_j\in\mathbb{R}^{128}"></span> (projected from 768)</li>
+      </ul></div>
+  </div>
+</section>
+
+<!-- 26 · Worked Example: MaxSim Scoring -->
+<section class="slide" data-sec="4 · MaxSim worked example">
+  <div class="kicker">Worked example</div>
+  <h1 class="t">Worked example: MaxSim scoring</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)"><b>Query:</b> "who founded wikipedia" (3 tokens) &nbsp;·&nbsp; <b>Document:</b> "wikipedia was founded by jimmy wales" (6 tokens)</div>
+  <table>
+    <thead><tr><th></th><th><i>wikipedia</i></th><th><i>was</i></th><th><i>founded</i></th><th><i>by</i></th><th><i>jimmy</i></th><th><i>wales</i></th></tr></thead>
+    <tbody>
+      <tr><td><i>who</i></td><td class="num">0.12</td><td class="num">0.08</td><td class="num">0.15</td><td class="num">0.10</td><td class="num"><b>0.72</b></td><td class="num">0.45</td></tr>
+      <tr><td><i>founded</i></td><td class="num">0.20</td><td class="num">0.05</td><td class="num"><b>0.95</b></td><td class="num">0.10</td><td class="num">0.12</td><td class="num">0.08</td></tr>
+      <tr><td><i>wikipedia</i></td><td class="num"><b>0.98</b></td><td class="num">0.06</td><td class="num">0.18</td><td class="num">0.04</td><td class="num">0.10</td><td class="num">0.15</td></tr>
+    </tbody>
+  </table>
+  <div class="step" style="text-align:center;margin:.4em 0">
+    <span class="tex disp" data-tex="\text{MaxSim}=\underbrace{0.72}_{\text{who}\to\text{jimmy}}+\underbrace{0.95}_{\text{founded}\to\text{founded}}+\underbrace{0.98}_{\text{wikipedia}\to\text{wikipedia}}=\mathbf{2.65}"></span>
+  </div>
+  <div class="callout step"><span class="lab">Notice</span>
+    <p>"who" aligns with "jimmy" (the answer entity) — the model learns <b>semantic alignment</b>, not just exact matching.</p>
+  </div>
+</section>
+
+<!-- 27 · ColBERT: Efficiency vs Accuracy -->
+<section class="slide still" data-sec="4 · ColBERT efficiency">
+  <div class="kicker">Trade-off</div>
+  <h1 class="t">ColBERT: efficiency vs. accuracy</h1><div class="rule"></div>
+  <div class="dcols" style="align-items:flex-start">
+    <div style="flex:2 1 420px">
+      <table style="font-size:.82em">
+        <thead><tr><th></th><th>DPR (bi-enc)</th><th>ColBERT</th><th>Cross-enc</th></tr></thead>
+        <tbody>
+          <tr><td>Interaction</td><td>None (dot)</td><td>Late (MaxSim)</td><td>Full (cross-attn)</td></tr>
+          <tr><td>Pre-compute docs</td><td><span class="ck">✓ (1 vec)</span></td><td><span class="ck">✓ (<i>n</i> vecs)</span></td><td><span class="cx">✗</span></td></tr>
+          <tr><td>Use for retrieval</td><td><span class="ck">✓ ANN</span></td><td><span class="ck">✓ ANN</span></td><td><span class="cx">✗ slow</span></td></tr>
+          <tr><td>Speedup vs. CE</td><td class="num">~1000×</td><td class="num">~100×</td><td class="num">1×</td></tr>
+          <tr><td>MS MARCO MRR@10</td><td class="num">31.1</td><td class="num">36.0</td><td class="num">39.0</td></tr>
+          <tr><td>Storage / doc</td><td class="num">~3 KB</td><td class="num">~64 KB</td><td>N/A</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="flex:1 1 220px;text-align:center">
+      <img class="shot" style="max-height:30vh" src="../_assets/img/accuracy_speed_tradeoff.png" alt="accuracy vs speed trade-off across retrieval methods">
+      <div class="cap">Accuracy–speed trade-off.</div>
+    </div>
+  </div>
+  <div class="callout"><span class="lab">Sweet spot</span>
+    <p>ColBERT gives near-cross-encoder accuracy at bi-encoder-like speed. The trade-off: <b>much higher storage</b> — one vector per token, not per document.</p>
+  </div>
+</section>
+
+<!-- 28 · Section divider: Hard Negatives Mining -->
+<section class="slide divider" data-sec="5 · Hard negatives">
+  <div class="dnum">Section 5</div>
+  <h1>Hard Negatives Mining</h1>
+</section>
+
+<!-- 29 · Hard vs Easy Negatives: Why It Matters -->
+<section class="slide still" data-sec="5 · Hard vs easy negatives">
+  <div class="kicker">Why it matters</div>
+  <h1 class="t">Hard vs. easy negatives: why it matters</h1><div class="rule"></div>
+  <div style="text-align:center">
+    <img class="shot" style="max-height:52vh" src="../_assets/img/hard_negatives_viz.png" alt="hard vs easy negatives in the embedding space">
+    <div class="cap">Easy negatives are far away and quickly separated; hard negatives sit near the positive and carry the learning signal.</div>
+  </div>
+</section>
+
+<!-- 30 · The Evolving Encoder and Negative Quality -->
+<section class="slide" data-sec="5 · Evolving encoder">
+  <div class="kicker">Negative quality</div>
+  <h1 class="t">The evolving encoder and negative quality</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Key insight — what counts as "hard" changes over training</span>
+    The encoder's understanding of relevance <b>evolves</b> across epochs, which changes which negatives are informative.
+  </div>
+  <div class="cols">
+    <div class="col step"><h4>Early training</h4>
+      <p>The encoder has no notion of relevance.</p>
+      <ul class="pts" style="margin:.2em 0 0">
+        <li>BM25 negatives are <b>not yet hard</b> — the model can't even tell basic relevance</li>
+        <li>Random negatives provide enough signal</li>
+      </ul></div>
+    <div class="col step"><h4>Later training</h4>
+      <p>The encoder understands basic relevance.</p>
+      <ul class="pts" style="margin:.2em 0 0">
+        <li>Random negatives become <b>trivially easy</b> — zero gradient</li>
+        <li>BM25 negatives now become <b>genuinely hard</b></li>
+      </ul></div>
+  </div>
+</section>
+
+<!-- 31 · The Evolving Encoder: Representations Shift Over Training -->
+<section class="slide" data-sec="5 · Representations shift">
+  <div class="kicker">Negative quality</div>
+  <h1 class="t">The evolving encoder: representations shift</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Epoch 1</h4>
+      <p>Embeddings nearly random — positives and negatives intermingled; almost any negative is "hard" by accident.</p></div>
+    <div class="col"><h4>Epoch 5</h4>
+      <p>Clusters forming — random negatives drift away from the query; only lexically-similar negatives stay close.</p></div>
+    <div class="col"><h4>Epoch 20</h4>
+      <p>Clean geometry — the model's <b>own</b> top-scoring non-relevant docs are now the only truly hard negatives.</p></div>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Implication</span>
+    <p>The optimal negative-sampling strategy is <b>not fixed</b> — it should adapt to the encoder's current capability.</p>
+  </div>
+</section>
+
+<!-- 32 · From Static to Dynamic Negatives -->
+<section class="slide" data-sec="5 · Static → dynamic">
+  <div class="kicker">Strategy</div>
+  <h1 class="t">From static to dynamic negatives</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Static negatives (e.g., BM25)</span>
+    Chosen <b>once, before training</b> and fixed:
+    <ul class="pts" style="margin:.2em 0 0">
+      <li>Cheap to compute (run BM25 once)</li>
+      <li>Eventually become too easy as the encoder improves</li>
+    </ul>
+  </div>
+  <div class="callout step"><span class="lab">Dynamic negatives (e.g., ANCE)</span>
+    <p>Defined by the <b>current encoder state</b>:</p>
+    <ul class="pts" style="margin:.2em 0 0">
+      <li>A <b>hard negative</b> = a doc the model <b>currently</b> scores high but is <b>not</b> ground-truth relevant</li>
+      <li>The most confusing examples <i>right now</i> — maximally informative gradients</li>
+      <li>Requires periodically re-encoding the corpus and refreshing the index</li>
+    </ul>
+  </div>
+  <div class="punch step"><b>Static:</b> fixed before training &nbsp;⟶&nbsp; <b>Dynamic:</b> adapts with the model</div>
+</section>
+
+<!-- 33 · ANCE: Asynchronous Index Refresh -->
+<section class="slide still" data-sec="5 · ANCE refresh">
+  <div class="kicker">ANCE</div>
+  <h1 class="t">ANCE: asynchronous index refresh</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Core innovation</span>
+    Maintain an ANN index during training. Use the model's <b>own</b> top-<span class="tex" data-tex="k"></span> nearest passages as hard negatives.
+  </div>
+  <div class="dcols" style="align-items:center">
+    <div style="flex:1 1 300px;text-align:center">
+      <div class="nbox s" style="display:block">Bi-encoder<br><small>updated every step</small></div>
+      <div class="ndown">↓ <small style="color:var(--muted)">new embeddings</small></div>
+      <div class="nbox h" style="display:block">ANN index<br><small>refreshed every <span class="tex" data-tex="N"></span> steps</small></div>
+      <div class="ndown">↓ <small style="color:var(--muted)">query index</small></div>
+      <div class="nbox d" style="display:block">Hard negatives<br><small>top-<span class="tex" data-tex="k"></span> from stale index → train the encoder</small></div>
+    </div>
+    <div style="flex:1 1 220px;text-align:center">
+      <img class="shot" style="max-height:30vh" src="../_assets/img/dm/vector_search.png" alt="ANN vector index search">
+      <div class="cap">An ANN vector index returns approximate nearest neighbours fast.</div>
+    </div>
+  </div>
+  <div class="callout xlink"><span class="lab">Link · Data Mining</span>
+    <p>The ANN machinery — approximate nearest neighbours via hashing — is built in <a href="/assets/html/dm26-27/07_minhash_lsh/index.html">DM · MinHash &amp; LSH</a>; the underlying similarity in <a href="/assets/html/dm26-27/02_distances/index.html">DM · Distances</a>.</p>
+  </div>
+</section>
+
+<!-- 34 · ANCE: Results -->
+<section class="slide" data-sec="5 · ANCE results">
+  <div class="kicker">Results</div>
+  <h1 class="t">ANCE: results</h1><div class="rule"></div>
+  <table>
+    <thead><tr><th>Method</th><th>NQ Top-20 R</th><th>MS MARCO MRR@10</th><th>Negatives</th></tr></thead>
+    <tbody>
+      <tr><td>BM25</td><td class="num">59.1</td><td class="num">18.7</td><td>—</td></tr>
+      <tr><td>DPR (BM25 neg.)</td><td class="num">78.4</td><td class="num">31.1</td><td>Static / lexical</td></tr>
+      <tr><td><b>ANCE</b></td><td class="num"><b>81.9</b></td><td class="num"><b>33.0</b></td><td>Dynamic / semantic</td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab">Key takeaway</span>
+    <p>The <b>only</b> difference between DPR and ANCE is the negative-sampling strategy. Semantic hard negatives from the model's own index are strictly better than BM25 hard negatives.</p>
+  </div>
+  <div class="callout"><span class="lab" style="color:var(--wrong)">Implication</span>
+    <p>Negative sampling is a <b>first-order concern</b> in dense retrieval. The model and architecture stay the same — the negatives matter most.</p>
+  </div>
+</section>
+
+<!-- 35 · Section divider: Evaluation & Zero-Shot -->
+<section class="slide divider" data-sec="6 · Evaluation">
+  <div class="dnum">Section 6</div>
+  <h1>Evaluation &amp; the Zero-Shot Challenge</h1>
+</section>
+
+<!-- 36 · Key Benchmarks -->
+<section class="slide still" data-sec="6 · Key benchmarks">
+  <div class="kicker">Benchmarks</div>
+  <h1 class="t">Key benchmarks</h1><div class="rule"></div>
+  <div class="dcols" style="align-items:flex-start">
+    <div style="flex:2 1 420px">
+      <table style="font-size:.85em">
+        <thead><tr><th>Benchmark</th><th>Corpus</th><th>Queries</th><th>Metric</th></tr></thead>
+        <tbody>
+          <tr><td>MS MARCO</td><td>8.8M passages</td><td>500K train</td><td>MRR@10</td></tr>
+          <tr><td>Natural Questions</td><td>21M passages</td><td>3.5K test</td><td>Top-20 Recall</td></tr>
+          <tr><td>BEIR (18 tasks)</td><td>Varies</td><td>Varies</td><td>nDCG@10 (zero-shot)</td></tr>
+          <tr><td>TREC-DL 2019/20</td><td>8.8M passages</td><td>43 / 54</td><td>nDCG@10</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="flex:1 1 220px;text-align:center">
+      <img class="shot" style="max-height:28vh" src="../_assets/img/msmarco.png" alt="MS MARCO benchmark">
+      <div class="cap">MS MARCO — the workhorse passage-ranking benchmark.</div>
+    </div>
+  </div>
+  <div class="callout"><span class="lab" style="color:var(--wrong)">Critical distinction</span>
+    <ul class="pts" style="margin:.2em 0 0">
+      <li>MS MARCO / NQ: <b>in-domain</b> (train &amp; test same distribution)</li>
+      <li>BEIR: <b>zero-shot</b> (train on MS MARCO, test on 18 diverse tasks)</li>
+      <li>Dense methods excel in-domain but often struggle on BEIR!</li>
+    </ul>
+  </div>
+  <div class="callout xlink"><span class="lab">Link · NLP course</span>
+    <p>The metrics themselves — precision, recall, MRR, nDCG — are developed in <a href="/assets/teaching/nlp/">NLP · Evaluation Metrics</a>.</p>
+  </div>
+</section>
+
+<!-- 37 · The Zero-Shot Challenge: BEIR -->
+<section class="slide still" data-sec="6 · BEIR">
+  <div class="kicker">Zero-shot</div>
+  <h1 class="t">The zero-shot challenge: BEIR</h1><div class="rule"></div>
+  <table>
+    <thead><tr><th></th><th>BM25</th><th>DPR</th><th>ColBERT</th><th>ANCE</th><th>Contriever</th></tr></thead>
+    <tbody>
+      <tr><td>BEIR Avg nDCG@10</td><td class="num">47.3</td><td class="num">33.2</td><td class="num">41.5</td><td class="num">37.7</td><td class="num">48.5</td></tr>
+    </tbody>
+  </table>
+  <div class="dcols" style="align-items:flex-start;margin-top:.3em">
+    <div style="flex:1 1 260px">
+      <div class="callout"><span class="lab" style="color:var(--wrong)">Surprising finding</span>
+        <p><b>BM25 outperforms</b> most dense models on zero-shot BEIR!</p>
+      </div>
+      <p><b>Why?</b></p>
+      <ul class="pts" style="margin:.2em 0 0">
+        <li>Dense models overfit to MS MARCO query structure</li>
+        <li>BM25 is distribution-agnostic (just term statistics)</li>
+        <li>BEIR has diverse tasks (fact-checking, etc.) where semantic matching isn't always enough</li>
+      </ul>
+    </div>
+    <div style="flex:1 1 220px;text-align:center">
+      <img class="shot" style="max-height:24vh" src="../_assets/img/beir.png" alt="BEIR zero-shot benchmark suite">
+      <div class="cap">BEIR — 18 heterogeneous retrieval tasks.</div>
+      <img class="shot" style="max-height:20vh;margin-top:.5em" src="../_assets/img/bright-dataset.png" alt="BRIGHT reasoning-intensive retrieval benchmark">
+      <div class="cap">BRIGHT — a newer, reasoning-intensive stress test.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 38 · Solving Zero-Shot: Contriever -->
+<section class="slide" data-sec="6 · Contriever">
+  <div class="kicker">Izacard et al., 2022</div>
+  <h1 class="t">Solving zero-shot: Contriever</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Contriever</span>
+    Instead of learning retrieval from <b>manual relevance labels</b>, learn from <b>raw text alone</b> using contrastive learning.
+  </div>
+  <div class="callout step"><span class="lab">Result</span>
+    <p>Contriever (48.5) finally beats BM25 (47.3) on average across BEIR — showing that domain-agnostic dense retrieval is possible.</p>
+  </div>
+</section>
+
+<!-- 39 · How Contriever Solves the Zero-Shot Problem -->
+<section class="slide" data-sec="6 · How Contriever works">
+  <div class="kicker">Mechanism</div>
+  <h1 class="t">How Contriever solves the zero-shot problem</h1><div class="rule"></div>
+  <div style="text-align:center;margin:.3em 0">
+    <div class="nbox s" style="display:block;max-width:560px">A document from raw web text</div>
+    <div class="ndown">↓ <small style="color:var(--muted)">crop two random spans (no labels)</small></div>
+    <div class="nrow">
+      <div class="nbox h">span A <small>(query)</small></div>
+      <div class="nbox h">span B <small>(positive)</small></div>
+      <div class="nbox d">other docs <small>(in-batch negatives)</small></div>
+    </div>
+    <div class="ndown">↓</div>
+    <div class="nbox a">contrastive InfoNCE: pull A–B together, push A–others apart</div>
+  </div>
+  <div class="callout"><span class="lab">Self-supervision</span>
+    <p>Two spans of the <b>same</b> document are a positive pair; spans of other documents are negatives. No human relevance labels needed — just a large, diverse text corpus.</p>
+  </div>
+</section>
+
+<!-- 40 · Why Contriever Works (and What It Does Not Fix) -->
+<section class="slide" data-sec="6 · Contriever: limits">
+  <div class="kicker">Analysis</div>
+  <h1 class="t">Why Contriever works (and what it doesn't fix)</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Why it works</h4>
+      <ul class="pts" style="margin:.2em 0 0">
+        <li>Learns <b>domain-agnostic semantic similarity</b></li>
+        <li>Trained on <b>diverse web text</b>, not one supervised benchmark</li>
+      </ul></div>
+    <div class="col"><h4>Limits</h4>
+      <ul class="pts" style="margin:.2em 0 0">
+        <li>Still not always best at <b>top-rank precision</b> (nDCG@10)</li>
+        <li>Long, argument-heavy documents remain hard (e.g., Touché)</li>
+      </ul></div>
+  </div>
+  <div class="callout step"><span class="lab">Teaching takeaway</span>
+    <p>Contriever shows dense retrieval can generalize <b>without labels</b>:</p>
+    <span class="tex disp" data-tex="\text{better pretraining} > \text{more MS MARCO supervision}"></span>
+    <p>for zero-shot transfer.</p>
+  </div>
+</section>
+
+<!-- 41 · Hybrid Retrieval: Dense + Sparse -->
+<section class="slide" data-sec="6 · Hybrid retrieval">
+  <div class="kicker">Hybrid</div>
+  <h1 class="t">Hybrid retrieval: dense + sparse</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Key finding</span>
+    Combining BM25 and dense retrieval <b>outperforms either alone</b>.
+  </div>
+  <div style="text-align:center;margin:.2em 0">
+    <span class="tex disp" data-tex="\text{score}_{\text{hybrid}}(q,d)=\alpha\cdot\text{score}_{\text{BM25}}(q,d)+(1-\alpha)\cdot\text{score}_{\text{dense}}(q,d)"></span>
+  </div>
+  <table style="max-width:460px;margin:0 auto">
+    <thead><tr><th>Method</th><th>NQ Top-20 Recall</th></tr></thead>
+    <tbody>
+      <tr><td>BM25 alone</td><td class="num">62.9</td></tr>
+      <tr><td>DPR alone</td><td class="num">78.4</td></tr>
+      <tr><td>BM25 + DPR (hybrid)</td><td class="num"><b>82.6</b></td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab">Why hybrid works</span>
+    <p>Sparse captures <b>exact matches</b> (named entities, rare terms); dense captures <b>semantic similarity</b> (paraphrases). They are complementary, not competing.</p>
+  </div>
+</section>
+
+<!-- 42 · Score-Agnostic Fusion: Reciprocal Rank Fusion -->
+<section class="slide still" data-sec="6 · RRF">
+  <div class="kicker">Fusion</div>
+  <h1 class="t">Score-agnostic fusion: reciprocal rank fusion</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">The challenge</span>
+    Dense scores (dot products) and sparse scores (BM25) are on <b>different scales</b>. How do we combine them without fragile hyperparameter tuning?
+  </div>
+  <div style="text-align:center">
+    <img class="shot" style="max-height:34vh" src="../_assets/img/rrf_visualization.png" alt="reciprocal rank fusion of sparse and dense ranked lists">
+    <div class="cap">RRF merges two ranked lists using only positions, not raw scores.</div>
+  </div>
+  <div class="callout"><span class="lab">Reciprocal rank fusion (RRF)</span>
+    <p>RRF relies only on <b>rankings</b>. It favors documents that appear high in <i>any</i> list (sparse or dense).</p>
+  </div>
+</section>
+
+<!-- 43 · Section divider: RAG -->
+<section class="slide divider" data-sec="7 · RAG">
+  <div class="dnum">Section 7</div>
+  <h1>Retrieval-Augmented Generation (RAG)</h1>
+</section>
+
+<!-- 44 · Beyond Ranking: Retrieval-Augmented Generation (RAG) -->
+<section class="slide" data-sec="7 · Beyond ranking">
+  <div class="kicker">The paradigm shift</div>
+  <h1 class="t">Beyond ranking: retrieval-augmented generation</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">The paradigm shift</span>
+    In modern AI applications, retrieval is not the final step. It is the <b>foundation</b> for large language models.
+  </div>
+  <ul class="pts step">
+    <li><b>Problem:</b> LLMs hallucinate and have a fixed knowledge cutoff.</li>
+    <li><b>Solution:</b> retrieve relevant, up-to-date passages and provide them as <b>grounding context</b> in the prompt.</li>
+    <li><b>Impact:</b> retrieval expands the model's memory and lets it cite its sources.</li>
+  </ul>
+  <div class="callout xlink"><span class="lab">Link · NLP course</span>
+    <p>RAG is developed end-to-end — retrieve, read, generate, and the failure modes — in <a href="/assets/teaching/nlp/">NLP · Question Answering &amp; RAG</a>.</p>
+  </div>
+</section>
+
+<!-- 45 · The Modern IR Pipeline with RAG -->
+<section class="slide" data-sec="7 · Modern IR + RAG">
+  <div class="kicker">Pipeline</div>
+  <h1 class="t">The modern IR pipeline with RAG</h1><div class="rule"></div>
+  <div class="pipe" style="margin:.4em 0">
+    <span class="st in">User query</span><span class="ar">→</span>
+    <span class="st">Dense / hybrid retrieval<br><small>full corpus · <i>recall</i></small></span><span class="ar">→</span>
+    <span class="st">CE re-ranking<br><small>top 50 · <i>precision</i></small></span><span class="ar">→</span>
+    <span class="st out">LLM generation<br><small>augmented prompt · <i>reasoning</i></small></span><span class="ar">→</span>
+    <span class="st out">Final answer</span>
+  </div>
+  <div class="callout step"><span class="lab">Retrieval as the "eyes" of the LLM</span>
+    <p>If the retriever (bi-encoder) or re-ranker (cross-encoder) fails, the generator <b>cannot</b> produce a factual answer. High-quality IR is the bottleneck for RAG accuracy.</p>
+  </div>
+</section>
+
+<!-- 46 · Section divider: synthesis -->
+<section class="slide divider" data-sec="7 · Synthesis">
+  <div class="dnum">Synthesis</div>
+  <h1>The Complete Retrieval Stack</h1>
+</section>
+
+<!-- 47 · The Complete Modern Retrieval Stack -->
+<section class="slide" data-sec="7 · The complete stack">
+  <div class="kicker">Putting it together</div>
+  <h1 class="t">The complete modern retrieval stack</h1><div class="rule"></div>
+  <div style="text-align:center;margin:.3em 0">
+    <div class="nbox a">User query</div>
+    <div class="ndown">↓</div>
+    <div class="nrow">
+      <div class="ncol"><div class="nbox s">BM25 (sparse)<br><small>L2–3</small></div></div>
+      <div class="ncol"><div class="nbox d">Bi-encoder (dense)<br><small>L5 · today</small></div></div>
+    </div>
+    <div class="ndown">↓</div>
+    <div class="nbox h">Hybrid fusion</div>
+    <div class="ndown">↓ <small style="color:var(--muted)">top 100</small></div>
+    <div class="nbox d">Cross-encoder re-rank <small>· L4</small></div>
+    <div class="ndown">↓ <small style="color:var(--muted)">top 10</small></div>
+    <div class="nbox a">Final results</div>
+  </div>
+  <div class="punch">Each lecture adds a component. Dense retrieval (today) gives semantic first-stage retrieval — the missing piece from Lecture 4.</div>
+</section>
+
+<!-- 48 · Section divider: wrap-up -->
+<section class="slide divider" data-sec="Wrap-up">
+  <div class="dnum">Wrap-up</div>
+  <h1>Takeaways</h1>
+</section>
+
+<!-- 49 · Key Takeaways -->
+<section class="slide" data-sec="Key takeaways">
+  <div class="kicker">Summary</div>
+  <h1 class="t">Key takeaways</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">1 · Bi-encoders enable semantic retrieval at scale</span>
+    Encode documents offline, search with ANN indexes. Solves the vocabulary-mismatch problem that BM25 cannot.
+  </div>
+  <div class="defbox"><span class="lab">2 · Contrastive learning is the training paradigm</span>
+    InfoNCE with in-batch negatives. Larger batches = more negatives = better training. Temperature <span class="tex" data-tex="\tau"></span> is critical.
+  </div>
+  <div class="defbox"><span class="lab">3 · DPR → ColBERT → ANCE</span>
+    DPR: single-vector bi-encoder. ColBERT: token-level late interaction. ANCE: dynamic hard negatives via asynchronous index refresh.
+  </div>
+  <div class="defbox"><span class="lab">4 · Hybrid retrieval is the practical standard</span>
+    Dense + sparse are complementary. BM25 for exact match, dense for semantics, cross-encoder on top for final precision.
+  </div>
+</section>
+
+<!-- 50 · Questions? -->
+<section class="slide question" data-sec="Questions">
+  <div class="qlab">End of lecture</div>
+  <div class="q">Questions?</div>
+  <div class="qsub">Next class: <b>Learning to Rank</b>.</div>
+  <div class="think">Forward · <a href="../06_ltr/index.html">Lecture 6: Learning to Rank</a> &nbsp;·&nbsp; Back · <a href="../04_embeddings_reranking/index.html">Lecture 4: Embeddings &amp; Re-ranking</a></div>
+</section>
+
+<div id="bar"><div id="barfill"></div></div>
+<div class="secmark" id="sec"></div>
+<script src="../_assets/katex/katex.min.js"></script>
+<script src="../_assets/deck.js"></script>
+<script>window.addEventListener('load',function(){
+  document.querySelectorAll('.tex').forEach(function(e){
+    try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,displayMode:e.classList.contains('disp')});}catch(x){}
+  });
+});</script>
+</body></html>

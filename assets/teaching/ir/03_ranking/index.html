@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3 · Ranking Models — BM25, Language Models &amp; Query Expansion</title>
+<link rel="stylesheet" href="../_assets/katex/katex.min.css">
+<link rel="stylesheet" href="../_assets/deck.css">
+<style>
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line)}
+  a:hover{border-color:var(--accent)}
+  /* cross-link callout: teal left border so it reads as "see the other course" */
+  .callout.xlink{border-left-color:var(--cool)}
+  .callout.xlink .lab{color:var(--cool)}
+  .callout.xlink a{color:var(--cool);border-bottom-color:var(--cool)}
+  /* mid-deck section divider */
+  .divider{justify-content:center;align-items:center;text-align:center}
+  .divider .dnum{color:var(--accent);letter-spacing:.14em;text-transform:uppercase;font-size:clamp(.9rem,1.5vw,1.1rem)}
+  .divider h1{font-size:clamp(2rem,5vw,4rem);font-weight:400;margin:.3em 0 0;color:var(--head,#fff)}
+  .ck{color:var(--true)} .cx{color:var(--wrong)}
+  pre.mono{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:.7em 1em;overflow-x:auto;
+    font-size:clamp(.72rem,1.25vw,.95rem);line-height:1.5;color:var(--ink);white-space:pre}
+  .promptbox{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--muted);border-radius:8px;
+    padding:.6em .9em;font-family:var(--mono);font-size:clamp(.82rem,1.4vw,1.05rem);color:var(--ink);line-height:1.5}
+  blockquote.qdoc{border-left:3px solid var(--cool);margin:.5em 0;padding:.3em 1em;color:var(--ink);font-style:italic;font-size:clamp(.9rem,1.5vw,1.2rem)}
+</style>
+</head><body>
+<div id="hint">← →/space · click bg to advance · F fullscreen · T theme</div><div id="num"></div>
+
+<!-- 1 · titlepage -->
+<section class="slide title" data-sec="Ranking Models">
+  <div class="kicker">Information Retrieval · Lecture 3</div>
+  <h1>Information Retrieval Ranking Models</h1>
+  <div class="sub">Sparse Ranking Methods — BM25, Language Models &amp; Query Expansion.</div>
+  <div class="rule"></div>
+  <div class="by">Avishek Anand</div>
+</section>
+
+<!-- 2 · Outline -->
+<section class="slide" data-sec="Outline">
+  <div class="kicker">Outline</div>
+  <h1 class="t">Where we're going today</h1><div class="rule"></div>
+  <ul class="pts">
+    <li><b>From vector space to probabilistic ranking</b> — the Probability Ranking Principle and TF-IDF</li>
+    <li><b>BM25</b> — the probabilistic standard: saturating TF and length normalization</li>
+    <li><b>Statistical language models for ranking</b> — query likelihood and smoothing</li>
+    <li><b>Query expansion &amp; pseudo relevance feedback</b> — RM3 and the vocabulary-mismatch problem</li>
+    <li><b>LLM-based query expansion</b> — synonyms, HyDE, decomposition, GenQR</li>
+    <li><b>Hands-on with PyTerrier</b> &amp; <b>connections</b> to future lectures</li>
+  </ul>
+</section>
+
+<!-- 3 · Where We Are: The IR Pipeline -->
+<section class="slide still" data-sec="The IR pipeline">
+  <div class="kicker">Context</div>
+  <h1 class="t">Where we are: the IR pipeline</h1><div class="rule"></div>
+  <img class="shot" style="max-height:48vh" src="../_assets/img/retrieval_reasoning.png" alt="the modern IR pipeline">
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Our focus today</span>
+    <p>The methods that <b>power the retrieval step</b> in this pipeline — the scoring functions that decide which documents make it to re-ranking at all.</p>
+  </div>
+</section>
+
+<!-- 4 · Classical vs. Modern: The Retrieval–Ranking Boundary [shrink=20] -->
+<section class="slide still" data-sec="Classical vs. modern">
+  <div class="kicker">The retrieval–ranking boundary</div>
+  <h1 class="t">Classical vs. modern retrieval</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Classical IR</h4>
+      <p><b>Retrieval = Ranking.</b> One algorithm (BM25) does it all: query → BM25 score → ranked list.</p></div>
+    <div class="col"><h4>Modern IR <span style="color:var(--wrong)">(Lectures 4–6)</span></h4>
+      <p><b>Retrieval ≠ Ranking.</b> Stage 1: BM25/ANN → top-1000 (fast). Stage 2: re-ranker / LTR → top-10 (accurate). Each stage only sees what the previous provides.</p></div>
+  </div>
+  <img class="shot" style="max-height:30vh;margin-top:.4em" src="../_assets/img/classical_modern_pipeline.png" alt="classical vs modern two-stage pipeline">
+</section>
+
+<!-- 5 · Section divider: From Vector Space to Probabilistic Ranking -->
+<section class="slide divider" data-sec="1 · Probabilistic ranking">
+  <div class="dnum">Section 1</div>
+  <h1>From Vector Space to Probabilistic Ranking</h1>
+</section>
+
+<!-- 6 · Recap: What We Know -->
+<section class="slide" data-sec="1 · Recap">
+  <div class="kicker">Recap</div>
+  <h1 class="t">What we know</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Vector Space Model (Lecture 1)</span>
+    Documents and queries as vectors in term space · similarity by cosine distance · the foundation for term-based retrieval.</div>
+  <div class="defbox step"><span class="lab">Indexing (Lecture 2)</span>
+    Inverted index: term → posting list (docID, tf, positions) · accumulator-based scoring touches only documents with term overlap · dense indexing via IVF+PQ for semantic vectors.</div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Today's question</span>
+    <p>We can store and retrieve efficiently. But <b>how do we score?</b></p>
+  </div>
+  <div class="callout xlink step"><span class="lab">Link · IR</span>
+    <p>The vector space model and TF-IDF were introduced in <a href="../01_intro_vector_space/index.html">Lecture 1: Vector Space Model</a>.</p>
+  </div>
+</section>
+
+<!-- 7 · The Probability Ranking Principle (PRP) [shrink=10] -->
+<section class="slide" data-sec="1 · PRP">
+  <div class="kicker">Theory</div>
+  <h1 class="t">The Probability Ranking Principle</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Theorem (Robertson, 1977)</span>
+    If documents are ranked by decreasing probability of relevance given the query, then the expected effectiveness of the system is maximized — under the assumption of independent relevance.</div>
+  <p class="step"><b>Formally:</b> rank by <span class="tex" data-tex="P(\text{relevant} \mid q, d)"></span></p>
+  <ul class="pts step">
+    <li>Gives a <b>theoretical justification</b> for probabilistic scoring</li>
+    <li>All scoring functions (TF-IDF, BM25, LM) are approximations of this ideal</li>
+    <li>Independence assumption is strong — violated in practice (documents are correlated)</li>
+  </ul>
+  <div class="callout step"><span class="lab">Key insight</span>
+    <p>The PRP tells us <i>what</i> to optimize. BM25 and language models tell us <i>how</i>.</p>
+  </div>
+</section>
+
+<!-- 8 · The Ranking Problem [shrink=5] -->
+<section class="slide" data-sec="1 · The ranking problem">
+  <div class="kicker">Formal setup</div>
+  <h1 class="t">The ranking problem</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Given</span>
+    Query <span class="tex" data-tex="q"></span> (a sequence of terms) · document collection <span class="tex" data-tex="D"></span> · an inverted index (from Lecture 2).</div>
+  <div class="defbox step"><span class="lab">Return</span>
+    A ranked list scored by relevance <span class="tex" data-tex="P(\text{relevant}\mid q,d)"></span>.</div>
+</section>
+
+<!-- 9 · Term Weighting: TF-IDF -->
+<section class="slide" data-sec="1 · TF-IDF">
+  <div class="kicker">Term weighting</div>
+  <h1 class="t">Term weighting: TF-IDF</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Term Frequency (TF)</h4>
+      <p>More occurrences → more important.</p>
+      <p><span class="tex" data-tex="\text{tf}(t,d) = \text{count}(t,d)"></span></p></div>
+    <div class="col step"><h4>Inverse Document Frequency (IDF)</h4>
+      <p>Rare terms → more discriminative.</p>
+      <p><span class="tex" data-tex="\text{idf}(t) = \log\frac{N}{\text{df}_t}"></span></p></div>
+  </div>
+  <div class="defbox step"><span class="lab">Combined score</span>
+    <span class="tex disp" data-tex="\text{TF-IDF}(t,d) = \text{tf}(t,d) \times \text{idf}(t)"></span></div>
+  <div class="callout xlink step"><span class="lab">Link · IR</span>
+    <p>TF-IDF and cosine weighting were derived in <a href="../01_intro_vector_space/index.html">Lecture 1</a>; today we refine the TF and IDF components.</p>
+  </div>
+</section>
+
+<!-- 10 · TF-IDF Example -->
+<section class="slide" data-sec="1 · TF-IDF example">
+  <div class="kicker">Worked example</div>
+  <h1 class="t">TF-IDF example</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)">Query: “information retrieval” &nbsp;·&nbsp; <span class="tex" data-tex="N = 100{,}000"></span> documents</div>
+  <table>
+    <thead><tr><th>Term</th><th>Doc 1</th><th>Doc 2</th><th>df</th><th>IDF</th><th>Weight</th></tr></thead>
+    <tbody>
+      <tr><td>information</td><td class="num">3</td><td class="num">1</td><td class="num">5000</td><td class="num">1.30</td><td>High TF</td></tr>
+      <tr><td>retrieval</td><td class="num">2</td><td class="num">0</td><td class="num">500</td><td class="num">2.30</td><td>High IDF</td></tr>
+      <tr><td>the</td><td class="num">20</td><td class="num">150</td><td class="num">50000</td><td class="num">0.30</td><td>Low IDF</td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Problem</span>
+    <p>Linear TF growth is unrealistic: 100 occurrences ≠ 100× more relevant than 1. We need <b>saturation</b>.</p>
+  </div>
+</section>
+
+<!-- 11 · Section divider: BM25 -->
+<section class="slide divider" data-sec="2 · BM25">
+  <div class="dnum">Section 2</div>
+  <h1>BM25: The Probabilistic Standard</h1>
+</section>
+
+<!-- 12 · Motivation: TF Saturation -->
+<section class="slide" data-sec="2 · TF saturation">
+  <div class="kicker">Motivation</div>
+  <h1 class="t">TF saturation</h1><div class="rule"></div>
+  <div class="dcols" style="align-items:center;gap:2.4em">
+    <div style="max-width:40ch">
+      <p><b>Observation:</b> relevance increases with TF, but saturates quickly.</p>
+      <p class="step"><b>Example:</b> “algorithm” 5× vs. 50× — 5→10 is meaningful; 45→50 is barely noticeable.</p>
+    </div>
+    <div class="plot" style="width:min(440px,52vw)">
+      <svg viewBox="0 0 460 340" role="img" aria-label="linear TF vs saturating TF">
+        <path class="axis" d="M55,300 L440,300"/><path class="axis" d="M55,300 L55,30"/>
+        <text class="axt" x="400" y="325">term frequency</text>
+        <text class="axt" x="18" y="40" transform="rotate(-90 18,40)">weight</text>
+        <path class="curve gold" d="M55,300 L300,40"/>
+        <path class="curve cool" d="M55,300 Q130,110 440,90"/>
+        <g class="leg"><circle cx="300" cy="320" r="6" fill="var(--gold)"/><text x="312" y="325">linear (TF-IDF)</text>
+          <circle cx="300" cy="300" r="0" /></g>
+        <g class="leg"><circle cx="150" cy="130" r="6" fill="var(--cool)"/><text x="162" y="135">saturating (BM25)</text></g>
+      </svg>
+    </div>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Need</span>
+    <p>A non-linear TF component that saturates gracefully.</p>
+  </div>
+</section>
+
+<!-- 13 · BM25 Formula -->
+<section class="slide" data-sec="2 · BM25 formula">
+  <div class="kicker">The formula</div>
+  <h1 class="t">BM25 formula</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Complete formula</span>
+    <span class="tex disp" data-tex="\text{BM25}(q,d) = \sum_{t \in q} \text{IDF}(t) \cdot \frac{f(t,d) \cdot (k_1+1)}{f(t,d) + k_1 \cdot \left(1-b+b \cdot \frac{|d|}{\text{avgdl}}\right)}"></span></div>
+  <ul class="pts">
+    <li><b>IDF</b> — term importance (like TF-IDF)</li>
+    <li><b>Saturating TF</b> — non-linear term frequency</li>
+    <li><b>Length normalization</b> — penalize long documents</li>
+  </ul>
+  <div class="punch">Standard parameters: <span class="tex" data-tex="k_1 = 1.2"></span>, <span class="tex" data-tex="b = 0.75"></span></div>
+</section>
+
+<!-- 14 · BM25 Component 1: IDF -->
+<section class="slide" data-sec="2 · BM25 IDF">
+  <div class="kicker">Component 1</div>
+  <h1 class="t">BM25 component 1: IDF</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">IDF formula</span>
+    <span class="tex disp" data-tex="\text{IDF}(t) = \log\frac{N - \text{df}_t + 0.5}{\text{df}_t + 0.5}"></span>
+    <span style="font-size:.9em"><span class="tex" data-tex="N"></span> = total documents · <span class="tex" data-tex="\text{df}_t"></span> = document frequency of term <span class="tex" data-tex="t"></span></span></div>
+  <ul class="pts step">
+    <li>Similar to TF-IDF but <b>probabilistically motivated</b></li>
+    <li>Can be <b>negative</b> for very common terms (<span class="tex" data-tex="\text{df} &gt; N/2"></span>)</li>
+    <li>Rare terms get high positive IDF</li>
+    <li>Common terms get low or negative IDF</li>
+  </ul>
+</section>
+
+<!-- 15 · BM25 Component 2: Saturating TF -->
+<section class="slide" data-sec="2 · BM25 saturating TF">
+  <div class="kicker">Component 2</div>
+  <h1 class="t">BM25 component 2: saturating TF</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Saturating TF formula</span>
+    <span class="tex disp" data-tex="\frac{f(t,d) \cdot (k_1+1)}{f(t,d) + k_1}"></span></div>
+  <ul class="pts"><span style="font-weight:600">Parameter <span class="tex" data-tex="k_1"></span> (typically 1.2–2.0):</span>
+    <li><span class="tex" data-tex="k_1 \to 0"></span>: Boolean matching (TF doesn't matter)</li>
+    <li><span class="tex" data-tex="k_1 \to \infty"></span>: linear TF (like TF-IDF)</li>
+    <li><span class="tex" data-tex="k_1 = 1.2"></span>: moderate saturation (standard)</li>
+  </ul>
+  <div class="dcols step" style="align-items:center;gap:2em">
+    <table style="width:auto">
+      <thead><tr><th>TF</th><th><span class="tex" data-tex="k_1=1.2"></span></th><th><span class="tex" data-tex="k_1=2.0"></span></th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td class="num">0.55</td><td class="num">0.67</td></tr>
+        <tr><td class="num">5</td><td class="num">1.53</td><td class="num">1.67</td></tr>
+        <tr><td class="num">10</td><td class="num">1.79</td><td class="num">1.83</td></tr>
+        <tr><td class="num">50</td><td class="num">1.98</td><td class="num">1.96</td></tr>
+      </tbody>
+    </table>
+    <div class="plot" style="width:min(360px,46vw)">
+      <svg viewBox="0 0 400 300" role="img" aria-label="BM25 saturation for k1=1.2 and k1=2.0">
+        <path class="axis" d="M50,260 L380,260"/><path class="axis" d="M50,260 L50,25"/>
+        <text class="axt" x="330" y="285">term frequency</text>
+        <path class="curve cool" d="M50,260 Q110,110 380,95"/>
+        <path class="curve gold" d="M50,260 Q140,120 380,70"/>
+        <g class="leg"><circle cx="150" cy="120" r="6" fill="var(--gold)"/><text x="162" y="125">k₁ = 2.0</text></g>
+        <g class="leg"><circle cx="150" cy="150" r="6" fill="var(--cool)"/><text x="162" y="155">k₁ = 1.2</text></g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- 16 · BM25 Component 3: Length Normalization [shrink=10] -->
+<section class="slide" data-sec="2 · BM25 length norm">
+  <div class="kicker">Component 3</div>
+  <h1 class="t">BM25 component 3: length normalization</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Length normalization term</span>
+    <span class="tex disp" data-tex="1 - b + b \cdot \frac{|d|}{\text{avgdl}}"></span></div>
+  <div class="cols">
+    <div class="col"><h4>Parameter <span class="tex" data-tex="b"></span> (typically 0.75)</h4>
+      <p><span class="tex" data-tex="b = 0"></span>: no length normalization · <span class="tex" data-tex="b = 1"></span>: full normalization (penalize long docs heavily) · <span class="tex" data-tex="b = 0.75"></span>: partial (standard).</p></div>
+    <div class="col step"><h4>Why needed</h4>
+      <p>Long documents have more terms just by chance. Should we penalize them? It depends on the collection — <span class="tex" data-tex="b"></span> controls the trade-off.</p></div>
+  </div>
+</section>
+
+<!-- 17 · BM25 Example: Effect of Document Length [shrink=15] -->
+<section class="slide" data-sec="2 · BM25 length example">
+  <div class="kicker">Worked example</div>
+  <h1 class="t">BM25: effect of document length</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)">Term appears 20 times · <span class="tex" data-tex="k_1=1.2,\ b=0.75,\ \text{avgdl}=1000"></span></div>
+  <div class="cols">
+    <div class="col"><h4>Short document (500 words)</h4>
+      <p><span class="tex" data-tex="\text{norm} = 1 - 0.75 + 0.75 \cdot \tfrac{500}{1000} = 0.625"></span></p>
+      <p><span class="tex" data-tex="\text{TF} = \frac{20 \cdot 2.2}{20 + 1.2 \cdot 0.625} = \frac{44}{20.75} = 2.12"></span></p></div>
+    <div class="col"><h4>Long document (2000 words)</h4>
+      <p><span class="tex" data-tex="\text{norm} = 1 - 0.75 + 0.75 \cdot \tfrac{2000}{1000} = 1.75"></span></p>
+      <p><span class="tex" data-tex="\text{TF} = \frac{20 \cdot 2.2}{20 + 1.2 \cdot 1.75} = \frac{44}{22.1} = 1.99"></span></p></div>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Observation</span>
+    <p>Same TF, but the short document scores higher due to the length penalty.</p>
+  </div>
+  <div class="callout step"><span class="lab">Worked example</span>
+    <p>For a step-by-step end-to-end BM25 calculation, see the <b>Appendix</b> at the end of these slides.</p>
+  </div>
+</section>
+
+<!-- 18 · BM25 Example: Rare vs. Common Terms -->
+<section class="slide" data-sec="2 · Rare vs. common">
+  <div class="kicker">Worked example</div>
+  <h1 class="t">BM25: rare vs. common terms</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)">Collection: <span class="tex" data-tex="N = 100{,}000"></span> documents</div>
+  <table>
+    <thead><tr><th>Term</th><th>df</th><th>IDF</th><th>Interpretation</th></tr></thead>
+    <tbody>
+      <tr><td>quantum</td><td class="num">100</td><td class="num">6.21</td><td>Very discriminative</td></tr>
+      <tr><td>algorithm</td><td class="num">5,000</td><td class="num">2.99</td><td>Moderately discriminative</td></tr>
+      <tr class="cx"><td>system</td><td class="num">50,000</td><td class="num">−0.41</td><td>Not discriminative</td></tr>
+      <tr class="cx"><td>the</td><td class="num">99,000</td><td class="num">−6.21</td><td>Actively harmful</td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab">Key insight</span>
+    <p>IDF difference drives discrimination: rare terms dominate scoring (a match on “quantum” is worth ~15× a match on “system”). Common terms contribute little, or negatively.</p>
+  </div>
+</section>
+
+<!-- 19 · Section divider: Statistical Language Models for Ranking -->
+<section class="slide divider" data-sec="3 · Language models">
+  <div class="dnum">Section 3</div>
+  <h1>Statistical Language Models for Ranking</h1>
+</section>
+
+<!-- 20 · A Different Ranking Philosophy -->
+<section class="slide" data-sec="3 · A different philosophy">
+  <div class="kicker">Two views</div>
+  <h1 class="t">A different ranking philosophy</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>BM25 approach</h4>
+      <p>“How well does the document match the query?” Scoring based on term overlap, weighted by importance (IDF, TF).</p>
+      <p><span class="tex" data-tex="\text{score}(q,d) = \sum_{t} w(t,q,d)"></span></p></div>
+    <div class="col step"><h4>Language model approach</h4>
+      <p>“How likely would this document generate this query?” Rank by <span class="tex" data-tex="P(q|d)"></span> — a probabilistic generative model.</p>
+      <p><span class="tex" data-tex="\text{score}(q,d) = P(q|d)"></span></p></div>
+  </div>
+  <div class="callout xlink step"><span class="lab">Link · NLP course</span>
+    <p>The “document generates the query” idea is the same generative language model developed in NLP — see <a href="/assets/teaching/nlp/slides/01_language_models/index.html">what a language model is</a> (n-gram LMs and smoothing).</p>
+  </div>
+</section>
+
+<!-- 21 · A Different Ranking Philosophy (key shift) -->
+<section class="slide" data-sec="3 · The key shift">
+  <div class="kicker">Two views</div>
+  <h1 class="t">A different ranking philosophy</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>BM25 approach</h4>
+      <p>“How well does the document match the query?” Scoring based on term overlap, weighted by importance (IDF, TF).</p></div>
+    <div class="col"><h4>Language model approach</h4>
+      <p>“How likely would this document generate this query?” Rank by <span class="tex" data-tex="P(q|d)"></span> — a probabilistic generative model.</p></div>
+  </div>
+  <div class="callout"><span class="lab">Key shift</span>
+    <p>BM25 asks <i>“does this document contain the right words?”</i> Language models ask <i>“would a reader of this document ever write this query?”</i></p>
+  </div>
+</section>
+
+<!-- 22 · The Generative Story -->
+<section class="slide" data-sec="3 · Generative story">
+  <div class="kicker">Intuition</div>
+  <h1 class="t">The generative story</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">Intuition</span>
+    <p>Imagine randomly sampling words from a document. The document <b>most likely to produce your query terms</b> is ranked highest.</p>
+  </div>
+  <ul class="pts">
+    <li>Pick a document <span class="tex" data-tex="d"></span> from the collection</li>
+    <li class="step">The document defines a <b>language model</b> — a probability distribution <span class="tex" data-tex="P(w|d)"></span> over words</li>
+    <li class="step"><b>Sample</b> query words from this distribution: <span class="tex" data-tex="P(q|d) = \prod_{w \in q} P(w|d)"></span></li>
+    <li class="step">Rank documents by <span class="tex" data-tex="P(q|d)"></span> — those more likely to “emit” the query rank higher</li>
+  </ul>
+</section>
+
+<!-- 23 · Visualizing Language Models -->
+<section class="slide still" data-sec="3 · Visualizing LMs">
+  <div class="kicker">Intuition</div>
+  <h1 class="t">Visualizing language models</h1><div class="rule"></div>
+  <img class="shot" style="max-height:62vh" src="../_assets/img/lm_distribution_viz.png" alt="language model as a probability distribution over words">
+  <div class="cap">Each document induces a probability distribution over the vocabulary.</div>
+</section>
+
+<!-- 24 · Query Likelihood Model: Philosophy [shrink=12] -->
+<section class="slide" data-sec="3 · Query likelihood">
+  <div class="kicker">Query likelihood</div>
+  <h1 class="t">Query likelihood model: philosophy</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">The generative story</span>
+    Instead of matching keywords, we ask: <b>“What is the probability that this document would produce this query?”</b></div>
+  <ul class="pts step">
+    <li>Assume query terms <span class="tex" data-tex="w \in q"></span> are sampled <b>independently</b> from document <span class="tex" data-tex="d"></span> (unigram assumption)</li>
+    <li>Rank by <span class="tex" data-tex="P(q|d) = \prod_{w \in q} P(w|d)"></span></li>
+    <li>In practice, use log-probabilities to avoid underflow: <span class="tex" data-tex="\text{score}(q,d) = \sum_{w \in q} \log P(w|d)"></span></li>
+  </ul>
+  <div class="callout xlink step"><span class="lab">Link · NLP course</span>
+    <p>This unigram model is exactly an <a href="/assets/teaching/nlp/slides/01_language_models/index.html">n-gram language model</a>; the same smoothing problems (and fixes) appear there.</p>
+  </div>
+</section>
+
+<!-- 25 · Estimation [shrink=12] -->
+<section class="slide" data-sec="3 · Estimation">
+  <div class="kicker">Estimation</div>
+  <h1 class="t">Estimating <span class="tex" data-tex="P(w|d)"></span></h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Maximum Likelihood Estimate (MLE)</span>
+    The simplest estimate is relative term frequency:
+    <span class="tex disp" data-tex="P_{\text{ML}}(w|d) = \frac{\text{count}(w,d)}{|d|}"></span></div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">The catch</span>
+    <p>If a query term <span class="tex" data-tex="w"></span> is <b>not in the document</b>, then <span class="tex" data-tex="P_{\text{ML}}(w|d) = 0"></span>. The product <span class="tex" data-tex="P(q|d) = 0"></span> for the entire query — one missing term kills the score, even for a 90%-relevant document.</p>
+  </div>
+  <p><b>Example:</b> query “machine learning algorithms” misses a document about “machine learning” because the word “algorithms” is absent.</p>
+</section>
+
+<!-- 26 · Zero Probability Example [shrink=10] -->
+<section class="slide" data-sec="3 · Zero probability">
+  <div class="kicker">Worked example</div>
+  <h1 class="t">Zero-probability example</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)">Query: “machine learning algorithms” · Document: “This paper presents a novel neural network approach to supervised machine learning.” (15 words)</div>
+  <table>
+    <thead><tr><th>Term</th><th>count(w,d)</th><th><span class="tex" data-tex="P_{\text{ML}}(w|d)"></span></th><th>Result</th></tr></thead>
+    <tbody>
+      <tr class="ck"><td>machine</td><td class="num">1</td><td class="num">1/15 = 0.067</td><td>✓</td></tr>
+      <tr class="ck"><td>learning</td><td class="num">1</td><td class="num">1/15 = 0.067</td><td>✓</td></tr>
+      <tr class="cx"><td>algorithms</td><td class="num">0</td><td class="num">0/15 = 0</td><td>✗ ZERO!</td></tr>
+      <tr><td><span class="tex" data-tex="P(q|d)"></span></td><td class="num" colspan="3"><span class="tex" data-tex="0.067 \times 0.067 \times 0 = \mathbf{0}"></span></td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Problem</span>
+    <p>The document is clearly relevant, but one missing term kills the entire score.</p>
+  </div>
+</section>
+
+<!-- 27 · Smoothing: Core Idea -->
+<section class="slide" data-sec="3 · Smoothing">
+  <div class="kicker">Smoothing</div>
+  <h1 class="t">Smoothing: core idea</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Principle</span>
+    Mix document evidence with collection evidence:
+    <span class="tex disp" data-tex="P(w|d) = f(\text{document evidence}, \text{collection evidence})"></span></div>
+  <div class="defbox"><span class="lab">Collection language model</span>
+    <span class="tex disp" data-tex="P(w|C) = \frac{\sum_{d' \in C} \text{count}(w,d')}{\sum_{d' \in C} |d'|}"></span></div>
+  <div class="callout"><span class="lab">Effect</span>
+    <p>Even if <span class="tex" data-tex="\text{count}(w,d) = 0"></span>, we have <span class="tex" data-tex="P(w|d) &gt; 0"></span> from the collection.</p>
+  </div>
+</section>
+
+<!-- 28 · Jelinek-Mercer Smoothing [shrink=5] -->
+<section class="slide" data-sec="3 · Jelinek-Mercer">
+  <div class="kicker">Smoothing method 1</div>
+  <h1 class="t">Jelinek–Mercer smoothing</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Formula</span>
+    <span class="tex disp" data-tex="P(w|d) = (1-\lambda) \cdot P_{\text{ML}}(w|d) + \lambda \cdot P(w|C)"></span></div>
+  <ul class="pts"><span style="font-weight:600">Parameter <span class="tex" data-tex="\lambda"></span> (typically 0.1–0.3):</span>
+    <li><span class="tex" data-tex="\lambda = 0"></span>: only document (no smoothing)</li>
+    <li><span class="tex" data-tex="\lambda = 1"></span>: only collection (ignore document)</li>
+    <li><span class="tex" data-tex="\lambda = 0.1"></span>: mostly trust the document, small collection backup</li>
+  </ul>
+  <div class="cols step">
+    <div class="col"><h4>Properties</h4>
+      <p><b class="ck">✓</b> Simple and interpretable · <b class="ck">✓</b> same <span class="tex" data-tex="\lambda"></span> for all documents · <b class="cx">✗</b> doesn't adapt to document length.</p></div>
+  </div>
+</section>
+
+<!-- 29 · Dirichlet Smoothing -->
+<section class="slide" data-sec="3 · Dirichlet">
+  <div class="kicker">Smoothing method 2</div>
+  <h1 class="t">Dirichlet smoothing</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Formula</span>
+    <span class="tex disp" data-tex="P(w|d) = \frac{\text{count}(w,d) + \mu \cdot P(w|C)}{|d| + \mu}"></span></div>
+  <ul class="pts"><span style="font-weight:600">Parameter <span class="tex" data-tex="\mu"></span> (typically 1000–2500):</span>
+    <li>Smoothing strength (number of “pseudo-counts” from the collection)</li>
+    <li>Higher <span class="tex" data-tex="\mu"></span>: more smoothing · lower <span class="tex" data-tex="\mu"></span>: less smoothing</li>
+  </ul>
+  <div class="callout step"><span class="lab">Key difference: length-adaptive</span>
+    <p><b>Short documents:</b> <span class="tex" data-tex="\mu"></span> dominates the denominator → rely more on the collection. <b>Long documents:</b> actual counts dominate → rely on the document. Smoothing adapts to document length automatically.</p>
+  </div>
+</section>
+
+<!-- 30 · Dirichlet Smoothing: Length Adaptation Example -->
+<section class="slide" data-sec="3 · Dirichlet example">
+  <div class="kicker">Worked example</div>
+  <h1 class="t">Dirichlet smoothing: length adaptation</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)">Term “algorithm” with <span class="tex" data-tex="P(w|C) = 0.001"></span>, <span class="tex" data-tex="\mu = 2000"></span></div>
+  <table>
+    <thead><tr><th>Document</th><th>count(w,d)</th><th><span class="tex" data-tex="|d|"></span></th><th><span class="tex" data-tex="P(w|d)"></span></th></tr></thead>
+    <tbody>
+      <tr><td>Short doc</td><td class="num">2</td><td class="num">100</td><td><span class="tex" data-tex="\frac{2 + 2}{2100} = 0.0019"></span></td></tr>
+      <tr><td>Long doc</td><td class="num">2</td><td class="num">2000</td><td><span class="tex" data-tex="\frac{2 + 2}{4000} = 0.001"></span></td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab">Observation</span>
+    <p>Same term count (2), but the short doc gets a higher probability; the long doc gets more smoothing, closer to the collection probability. This is <b>automatic</b>, based on <span class="tex" data-tex="|d|"></span>.</p>
+  </div>
+</section>
+
+<!-- 31 · Query Likelihood Scoring: Step by Step -->
+<section class="slide" data-sec="3 · QL scoring recipe">
+  <div class="kicker">Putting it together</div>
+  <h1 class="t">Query likelihood scoring: step by step</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">The recipe</span>
+    <p>Given query <span class="tex" data-tex="q"></span> and document <span class="tex" data-tex="d"></span>, score = <span class="tex" data-tex="\log P(q|d)"></span>:</p>
+  </div>
+  <ul class="pts">
+    <li><b>① Estimate</b> via MLE: <span class="tex" data-tex="P_{\text{ML}}(w|d) = \frac{\text{count}(w,d)}{|d|}"></span></li>
+    <li class="step"><b>② Smooth</b> (JM): <span class="tex" data-tex="\hat{P}(w|d) = (1-\lambda)\,P_{\text{ML}}(w|d) + \lambda\,P(w|C)"></span></li>
+    <li class="step"><b>③ Score</b>: <span class="tex" data-tex="\text{score}(q,d) = \sum_{w \in q} \log \hat{P}(w|d)"></span></li>
+    <li class="step"><b>④ Rank</b> by score — higher score = more relevant</li>
+  </ul>
+</section>
+
+<!-- 32 · Section divider: Query Expansion and Pseudo Relevance Feedback -->
+<section class="slide divider" data-sec="4 · Query expansion">
+  <div class="dnum">Section 4</div>
+  <h1>Query Expansion &amp; Pseudo Relevance Feedback</h1>
+</section>
+
+<!-- 33 · The Vocabulary Mismatch Problem [shrink=5] -->
+<section class="slide" data-sec="4 · Vocabulary mismatch">
+  <div class="kicker">The problem</div>
+  <h1 class="t">The vocabulary mismatch problem</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">Core issue</span>
+    <p>Queries and relevant documents use different vocabulary.</p>
+  </div>
+  <div class="cols">
+    <div class="col"><h4>Examples</h4>
+      <p><b>Medical:</b> “heart attack” vs. “myocardial infarction”. <b>Technical:</b> “ML” vs. “machine learning”. <b>General:</b> “elderly care” vs. “geriatric nursing”.</p></div>
+    <div class="col step"><h4>Result</h4>
+      <p>BM25 score = 0 · the relevant document is not retrieved.</p></div>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Sparse retrieval limitation</span>
+    <p>Exact term matching only — no semantic understanding. <i>(Fully addressed by dense retrieval in Lecture 5.)</i></p>
+  </div>
+</section>
+
+<!-- 34 · Relevance Feedback Overview [shrink=25] -->
+<section class="slide" data-sec="4 · Relevance feedback">
+  <div class="kicker">Feedback</div>
+  <h1 class="t">Relevance feedback overview</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4>Explicit relevance feedback</h4>
+      <p>User marks documents as relevant / non-relevant. <b class="cx">✗</b> Impractical — users won't give feedback. <b class="cx">✗</b> Chicken-and-egg: need good initial results.</p></div>
+    <div class="col step"><h4>Pseudo relevance feedback (PRF)</h4>
+      <p><b>Assumption:</b> the top-<span class="tex" data-tex="k"></span> retrieved documents are relevant. <b class="ck">✓</b> No user interaction. <b class="ck">✓</b> Automatic expansion. <b class="cx">✗</b> Risk: if the assumption fails → query drift.</p></div>
+  </div>
+  <div class="callout step"><span class="lab">Process</span>
+    <p>① Retrieve initial results with the original query · ② extract terms from the top-<span class="tex" data-tex="k"></span> documents · ③ expand the query with these terms · ④ re-retrieve with the expanded query.</p>
+  </div>
+</section>
+
+<!-- 35 · RM3: Relevance Model 3 -->
+<section class="slide" data-sec="4 · RM3">
+  <div class="kicker">PRF model</div>
+  <h1 class="t">RM3: Relevance Model 3</h1><div class="rule"></div>
+  <p>A probabilistic way to perform query expansion by building a <b>model of relevance</b> (<span class="tex" data-tex="R"></span>) from the initial top-<span class="tex" data-tex="k"></span> results.</p>
+  <div class="defbox"><span class="lab">Phase 1 · Estimating the relevance model <span class="tex" data-tex="P(w|R)"></span></span>
+    Find terms <span class="tex" data-tex="w"></span> likely to appear in relevant documents:
+    <span class="tex disp" data-tex="P(w|R) \approx \sum_{d \in \text{top-}k} \underbrace{P(w|d)}_{\text{term presence}} \cdot \underbrace{P(d|q)}_{\text{doc relevance weight}}"></span></div>
+  <ul class="pts">
+    <li><span class="tex" data-tex="P(w|d)"></span> is the smoothed language model of document <span class="tex" data-tex="d"></span></li>
+    <li><span class="tex" data-tex="P(d|q)"></span> is the document's score from the first retrieval stage</li>
+    <li>Terms common across many high-scoring documents get the highest <span class="tex" data-tex="P(w|R)"></span></li>
+  </ul>
+</section>
+
+<!-- 36 · RM3: Interpolation and Final Query -->
+<section class="slide" data-sec="4 · RM3 interpolation">
+  <div class="kicker">PRF model</div>
+  <h1 class="t">RM3: interpolation &amp; final query</h1><div class="rule"></div>
+  <p><b>Phase 2 · Combining with the original query.</b> To prevent drift, interpolate the relevance model with the original query's word distribution:</p>
+  <div class="defbox"><span class="lab">RM3 linear interpolation</span>
+    <span class="tex disp" data-tex="P(w|q_{\text{new}}) = (1-\lambda)\,P(w|q_{\text{orig}}) + \lambda\,P(w|R)"></span></div>
+  <ul class="pts">
+    <li><span class="tex" data-tex="\lambda=1"></span>: full query expansion (total trust in top-<span class="tex" data-tex="k"></span>)</li>
+    <li><span class="tex" data-tex="\lambda=0"></span>: no expansion (original query only)</li>
+    <li><b>Common default:</b> <span class="tex" data-tex="\lambda \approx 0.5"></span></li>
+  </ul>
+  <div class="callout step"><span class="lab">The final retrieval</span>
+    <p>The top <span class="mono">fb_terms</span> from <span class="tex" data-tex="P(w|q_{\text{new}})"></span> form a new weighted query for the second stage.</p>
+  </div>
+</section>
+
+<!-- 37 · RM3: Key Parameters [shrink=12] -->
+<section class="slide" data-sec="4 · RM3 parameters">
+  <div class="kicker">Tuning</div>
+  <h1 class="t">RM3: key parameters</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">fb_docs (feedback documents): 3–10</span>
+    How many top documents to use for expansion. Too few → may miss relevant terms; too many → risk non-relevant docs. <b>Standard: 10.</b></div>
+  <div class="defbox"><span class="lab">fb_terms (feedback terms): 10–20</span>
+    How many expansion terms to add. Too few → limited benefit; too many → noise. <b>Standard: 10.</b></div>
+  <div class="defbox"><span class="lab">λ (interpolation weight): 0.5–0.8</span>
+    Original vs. expansion weight. Lower (0.5) → trust the original query more; higher (0.8) → trust the expansion more.</div>
+</section>
+
+<!-- 38 · RM3 Example [shrink=5] -->
+<section class="slide" data-sec="4 · RM3 example">
+  <div class="kicker">Worked example</div>
+  <h1 class="t">RM3 example</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)">Original query: “machine learning”</div>
+  <div class="cols">
+    <div class="col"><h4>Top-3 retrieved (fb_docs=3)</h4>
+      <p>① “Neural networks and deep learning algorithms…” · ② “Supervised machine learning techniques…” · ③ “Machine learning applications in AI…”</p></div>
+    <div class="col step"><h4>Extracted terms (fb_terms=5)</h4>
+      <p>neural (P=0.15), deep (P=0.12), supervised (P=0.10), algorithms (P=0.09), AI (P=0.08)</p></div>
+  </div>
+  <div class="callout step"><span class="lab">Expanded query (λ=0.6)</span>
+    <p class="mono" style="color:var(--ink)">machine learning neural deep supervised algorithms AI</p>
+  </div>
+</section>
+
+<!-- 39 · Beyond PRF: Modern Query Expansion Strategies -->
+<section class="slide still" data-sec="5 · LLM query expansion">
+  <div class="kicker">Section 5 · LLM-based query expansion</div>
+  <h1 class="t">Beyond PRF: modern query expansion</h1><div class="rule"></div>
+  <img class="shot" style="max-height:42vh" src="../_assets/img/query_expansion_timeline.png" alt="timeline of query expansion strategies">
+  <div class="callout step"><span class="lab">Key insight</span>
+    <p>LLMs have <b>parametric knowledge</b> — they can generate expansion terms without retrieving any documents first. No risk of PRF's “bad top-<span class="tex" data-tex="k"></span>” problem.</p>
+  </div>
+</section>
+
+<!-- 40 · Strategy 1: LLM Synonym & Paraphrase Generation — Intuition -->
+<section class="slide" data-sec="5 · Strategy 1 intuition">
+  <div class="kicker">Strategy 1 · synonyms</div>
+  <h1 class="t">LLM synonym &amp; paraphrase generation</h1><div class="rule"></div>
+  <p>Query: “heart attack symptoms” &nbsp;⟶&nbsp; BM25 score = 0 for a document that says “myocardial infarction”.</p>
+  <div class="defbox step"><span class="lab">Core idea</span>
+    LLMs were trained on billions of words — they <i>know</i> doctors call a heart attack a “myocardial infarction”. Ask the LLM to bridge the vocabulary gap <b>before</b> retrieval runs.</div>
+  <div class="pipe step" style="margin:.4em 0">
+    <span class="st in">Query</span><span class="ar">→</span>
+    <span class="st">LLM as query expander</span><span class="ar">→</span>
+    <span class="st">Expanded terms</span><span class="ar">→</span>
+    <span class="st out">BM25</span>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Key advantage over PRF</span>
+    <p>No documents needed first — the LLM's parametric knowledge bridges the gap from the start.</p>
+  </div>
+</section>
+
+<!-- 41 · Strategy 1: Method [shrink=25] -->
+<section class="slide" data-sec="5 · Strategy 1 method">
+  <div class="kicker">Strategy 1 · method</div>
+  <h1 class="t">LLM synonym generation: method</h1><div class="rule"></div>
+  <div class="promptbox"><b>Prompt:</b> Given the search query: "heart attack symptoms"<br>Generate 5 alternative phrasings and medical synonyms that a relevant document might use. Return only the terms, one per line.</div>
+  <div class="cols" style="margin-top:.5em">
+    <div class="col"><h4>LLM output</h4>
+      <p>myocardial infarction signs · cardiac arrest warning indicators · chest pain emergency symptoms · coronary event presentation · acute heart failure signs</p></div>
+    <div class="col step"><h4>Expanded BM25 query</h4>
+      <p class="mono" style="color:var(--ink)">heart attack symptoms myocardial infarction cardiac coronary chest pain</p></div>
+  </div>
+  <div class="callout step"><span class="lab">Advantage</span>
+    <p>Bridges the exact vocabulary gap that BM25 cannot handle on its own.</p>
+  </div>
+</section>
+
+<!-- 42 · Strategy 2: HyDE — insight [shrink=25] -->
+<section class="slide" data-sec="5 · HyDE insight">
+  <div class="kicker">Strategy 2 · HyDE</div>
+  <h1 class="t">Hypothetical document generation (HyDE)</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">The insight</span>
+    BM25 needs <i>term overlap</i> between query and document. A 3-word query has very little. A hypothetical <b>relevant document</b> would have much more overlap with real documents.</div>
+  <div class="callout step"><span class="lab">Core idea (Gao et al., 2022)</span>
+    <p>“What if we generated the answer first, then searched for it?”</p>
+  </div>
+  <p class="fnote"><a href="https://arxiv.org/pdf/2212.10496">arxiv.org/pdf/2212.10496</a></p>
+</section>
+
+<!-- 43 · Strategy 2: HyDE — pipeline [shrink=25] -->
+<section class="slide" data-sec="5 · HyDE pipeline">
+  <div class="kicker">Strategy 2 · HyDE</div>
+  <h1 class="t">HyDE: the two-path pipeline</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">Core idea (Gao et al., 2023)</span>
+    <p>“What if we generated the answer first, then searched for it?”</p>
+  </div>
+  <div class="pipe step" style="margin:.5em 0">
+    <span class="st in">Query</span><span class="ar">→</span>
+    <span class="st">LLM</span><span class="ar">→</span>
+    <span class="st">Hypothetical document</span><span class="ar">→</span>
+    <span class="st out">Extract terms<br><small>sparse → BM25</small></span>
+    <span class="st out">Embed<br><small>dense → ANN (L5)</small></span>
+  </div>
+</section>
+
+<!-- 44 · Strategy 2: HyDE — example [shrink=25] -->
+<section class="slide" data-sec="5 · HyDE example">
+  <div class="kicker">Strategy 2 · HyDE</div>
+  <h1 class="t">HyDE: worked example</h1><div class="rule"></div>
+  <div class="promptbox"><b>Prompt:</b> Write a short paragraph that would be a perfect answer to the question: "What causes ocean acidification?"</div>
+  <blockquote class="qdoc">“Ocean acidification is primarily caused by the absorption of atmospheric CO₂ by seawater. When CO₂ dissolves, it forms carbonic acid, which lowers the pH of the ocean. This process threatens marine organisms with calcium carbonate shells, such as corals and mollusks…”</blockquote>
+  <p><b>Sparse path:</b> extract key terms → “carbonic acid”, “calcium carbonate”, “pH”, “seawater”, “corals” → BM25 query.</p>
+  <p class="step"><b>Dense path:</b> embed the hypothetical doc → use as the ANN query vector (Lecture 5).</p>
+</section>
+
+<!-- 45 · Strategy 2: HyDE — when it works / risks [shrink=25] -->
+<section class="slide" data-sec="5 · HyDE trade-offs">
+  <div class="kicker">Strategy 2 · HyDE</div>
+  <h1 class="t">HyDE: when it works, and risks</h1><div class="rule"></div>
+  <div class="promptbox"><b>Prompt:</b> Write a short paragraph that would be a perfect answer to the question: "What causes ocean acidification?"</div>
+  <blockquote class="qdoc">“Ocean acidification is primarily caused by the absorption of atmospheric CO₂ by seawater… This process threatens marine organisms with calcium carbonate shells, such as corals and mollusks…”</blockquote>
+  <div class="cols step">
+    <div class="col"><h4 class="ck">✓ When it works well</h4>
+      <p>Factual / informational queries · domain-specific terminology.</p></div>
+    <div class="col"><h4 class="cx">✗ Risk</h4>
+      <p>LLM hallucinations pollute terms · adds LLM latency per query.</p></div>
+  </div>
+</section>
+
+<!-- 46 · Strategy 3: CoT Query Decomposition — Intuition -->
+<section class="slide" data-sec="5 · Decomposition intuition">
+  <div class="kicker">Strategy 3 · decomposition</div>
+  <h1 class="t">Chain-of-thought query decomposition</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">The problem</span>
+    <p>“How did the 2008 financial crisis affect European housing markets?” <b>No single document covers all aspects.</b> BM25 on the full query retrieves almost nothing.</p>
+  </div>
+  <div class="defbox"><span class="lab">Core idea</span>
+    Decompose complex queries into <b>atomic sub-queries</b>, retrieve evidence for each independently, then merge the results. More recall, less vocabulary mismatch.</div>
+</section>
+
+<!-- 47 · Strategy 3: CoT Decomposition — Intuition (diagram) -->
+<section class="slide" data-sec="5 · Decomposition diagram">
+  <div class="kicker">Strategy 3 · decomposition</div>
+  <h1 class="t">Decompose, retrieve, merge</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Core idea</span>
+    Decompose complex queries into <b>atomic sub-queries</b>, retrieve evidence for each independently, then merge the results. More recall, less vocabulary mismatch.</div>
+  <div class="pipe step" style="margin:.6em 0">
+    <span class="st in">Complex query</span><span class="ar">→</span>
+    <span class="st">LLM</span><span class="ar">→</span>
+    <span class="st">Sub-query 1<br>Sub-query 2<br>Sub-query 3</span><span class="ar">→</span>
+    <span class="st out">Merge</span>
+  </div>
+</section>
+
+<!-- 48 · Strategy 3: CoT Decomposition — Method [shrink=30] -->
+<section class="slide" data-sec="5 · Decomposition method">
+  <div class="kicker">Strategy 3 · method</div>
+  <h1 class="t">Query decomposition: method</h1><div class="rule"></div>
+  <div class="promptbox"><b>Prompt:</b> I need to answer: "How did the 2008 financial crisis affect European housing markets?" Break this into 3–4 simpler search queries that together would cover the full answer.</div>
+  <ul class="pts" style="margin-top:.4em">
+    <li>① “2008 financial crisis causes subprime mortgage”</li>
+    <li>② “European housing prices 2008 2009 decline”</li>
+    <li>③ “EU bank bailouts housing market impact”</li>
+    <li>④ “European mortgage lending regulations post-crisis”</li>
+  </ul>
+  <div class="defbox step"><span class="lab">Pipeline</span>
+    <span class="mono">BM25₁ ∥ BM25₂ ∥ BM25₃ ∥ BM25₄</span> → merge (union / RRF) → better recall than a single complex query.</div>
+  <div class="callout step"><span class="lab">Best for</span>
+    <p>Multi-hop reasoning queries, complex informational needs. <b>Not</b> for simple keyword lookups.</p>
+  </div>
+</section>
+
+<!-- 49 · Strategy 4: GenQR — Intuition [shrink=20] -->
+<section class="slide" data-sec="5 · GenQR">
+  <div class="kicker">Strategy 4 · GenQR</div>
+  <h1 class="t">GenQR: generative query reformulation</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">The problem with “term lists”</span>
+    <p>Synonyms / HyDE / Query2Doc can help, but often produce <i>bag-of-terms</i> or long pseudo-text. Sometimes you just want a <b>better query</b> expressing the same intent.</p>
+  </div>
+  <div class="defbox"><span class="lab">Core idea (Wang et al., 2022)</span>
+    Use an LLM to <b>rewrite the query itself</b> into 3–5 high-quality paraphrases, then retrieve with the reformulated query (often appended / interpolated with the original).</div>
+  <div class="pipe step" style="margin:.4em 0">
+    <span class="st in">Original query <span class="tex" data-tex="q_0"></span></span><span class="ar">→</span>
+    <span class="st">GenQR<br><small>T5 / FLAN-T5</small></span><span class="ar">→</span>
+    <span class="st">Reformulated <span class="tex" data-tex="q_r"></span></span><span class="ar">→</span>
+    <span class="st">BM25</span><span class="ar">→</span>
+    <span class="st out">Neural re-ranker</span>
+  </div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Key point vs. PRF</span>
+    <p>No dependence on top-<span class="tex" data-tex="k"></span> pseudo-relevant docs: GenQR is <b>direct reformulation</b> using only <span class="tex" data-tex="q_0"></span>.</p>
+  </div>
+</section>
+
+<!-- 50 · Comparison: Classical vs. LLM Query Expansion -->
+<section class="slide" data-sec="5 · Classical vs. LLM">
+  <div class="kicker">Comparison</div>
+  <h1 class="t">Classical vs. LLM query expansion</h1><div class="rule"></div>
+  <table>
+    <thead><tr><th>Aspect</th><th>Classical (RM3)</th><th>LLM-based</th></tr></thead>
+    <tbody>
+      <tr><td>Knowledge source</td><td>Top-<i>k</i> retrieved docs</td><td>Parametric (training data)</td></tr>
+      <tr><td>Failure mode</td><td>Query drift (bad top-<i>k</i>)</td><td>Hallucination</td></tr>
+      <tr><td>Latency</td><td>Fast (stats only)</td><td>Slower (LLM inference)</td></tr>
+      <tr><td>Cost</td><td>Free</td><td>API cost / GPU</td></tr>
+      <tr><td>Domain knowledge</td><td>Needs in-domain corpus</td><td>Pre-trained, zero-shot</td></tr>
+      <tr><td>Cold-start</td><td>Fails (empty index)</td><td>Works (no index needed)</td></tr>
+      <tr><td>Interpretability</td><td>Terms from real docs</td><td>Generated terms</td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab">Best practice (2024+)</span>
+    <p><b>Combine both:</b> use LLM expansion to improve the initial retrieval, then apply RM3 on the (now better) top-<span class="tex" data-tex="k"></span>. The two are complementary.</p>
+  </div>
+</section>
+
+<!-- 51 · When Query Expansion Helps vs. Hurts -->
+<section class="slide" data-sec="5 · Helps vs. hurts">
+  <div class="kicker">Judgment</div>
+  <h1 class="t">When query expansion helps vs. hurts</h1><div class="rule"></div>
+  <div class="cols">
+    <div class="col"><h4 class="ck">✓ Helps when</h4>
+      <p>Initial results mostly relevant · vocabulary mismatch present · broad informational queries.</p>
+      <p>Query: “climate change” → expansion adds “warming”, “CO2”, “emissions”.</p></div>
+    <div class="col"><h4 class="cx">✗ Hurts when</h4>
+      <p>Initial results off-topic · ambiguous queries · very specific queries.</p>
+      <p>Query: “jaguar” → expansion adds “car”, “speed” (wrong sense!).</p></div>
+  </div>
+</section>
+
+<!-- 52 · Query Drift -->
+<section class="slide" data-sec="5 · Query drift">
+  <div class="kicker">Failure mode</div>
+  <h1 class="t">Query drift</h1><div class="rule"></div>
+  <div class="callout"><span class="lab">Query drift example</span>
+    <p><b>Query:</b> “python programming”<br>
+    <b>Top result:</b> an article about the Python snake species<br>
+    <b>RM3 expansion:</b> “reptile”, “snake”, “habitat”, “venom” — <span class="cx">drifted!</span><br>
+    <b>LLM expansion:</b> “programming language”, “syntax”, “libraries” — <span class="ck">✓ correct!</span></p>
+  </div>
+</section>
+
+<!-- 53 · Section divider: Connections to Future Lectures -->
+<section class="slide divider" data-sec="7 · Connections">
+  <div class="dnum">Wrap-up</div>
+  <h1>Connections to Future Lectures</h1>
+</section>
+
+<!-- 54 · What We Covered Today -->
+<section class="slide" data-sec="7 · Summary">
+  <div class="kicker">Summary</div>
+  <h1 class="t">What we covered today</h1><div class="rule"></div>
+  <div class="defbox"><span class="lab">Sparse, term-based ranking</span>
+    <b>BM25:</b> probabilistic relevance, saturating TF, length normalization · <b>Language models:</b> generative probabilities, smoothing essential · <b>Query expansion:</b> RM3 for vocabulary mismatch + LLM-based alternatives.</div>
+  <div class="callout step"><span class="lab" style="color:var(--wrong)">Fundamental limitations</span>
+    <p>Still bag-of-words (order doesn't matter) · exact term matching only (even with expansion) · no semantic understanding — “car” and “automobile” are completely different; “bank” (river) vs. “bank” (financial) are treated identically.</p>
+  </div>
+  <div class="callout xlink step"><span class="lab">Link · IR</span>
+    <p>Every one of these limitations is what learned embeddings and neural ranking fix — continue to <a href="../04_embeddings_reranking/index.html">Lecture 4: Embeddings &amp; Neural Reranking</a>.</p>
+  </div>
+</section>
+
+<!-- 55 · Appendix: Detailed BM25 Worked Example [shrink=10] -->
+<section class="slide" data-sec="Appendix · BM25 example">
+  <div class="kicker">Appendix</div>
+  <h1 class="t">Detailed BM25 worked example</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)">Query: “quantum algorithm” · <span class="tex" data-tex="N = 100{,}000"></span>, avgdl = 500</div>
+  <div class="cols">
+    <div class="col"><h4>Candidate Doc A</h4>
+      <p><span class="tex" data-tex="|d| = 300"></span> · tf(quantum) = 5 · tf(algorithm) = 3</p></div>
+    <div class="col"><h4>Candidate Doc B</h4>
+      <p><span class="tex" data-tex="|d| = 800"></span> · tf(quantum) = 8 · tf(algorithm) = 1</p></div>
+  </div>
+  <p><b>Stats:</b> df(quantum) = 200, df(algorithm) = 5,000</p>
+  <div class="defbox"><span class="lab">1 · IDF calculation</span>
+    <span class="tex disp" data-tex="\text{IDF(q)} = \log\frac{10^5 - 200 + 0.5}{200 + 0.5} \approx \mathbf{6.21}"></span>
+    <span class="tex disp" data-tex="\text{IDF(a)} = \log\frac{10^5 - 5000 + 0.5}{5000 + 0.5} \approx \mathbf{2.94}"></span></div>
+</section>
+
+<!-- 56 · Appendix: BM25 Worked Example (cont.) [shrink=10] -->
+<section class="slide" data-sec="Appendix · BM25 scores">
+  <div class="kicker">Appendix</div>
+  <h1 class="t">BM25 worked example (cont.)</h1><div class="rule"></div>
+  <div class="blab" style="color:var(--ink)">2 · Final scores (<span class="tex" data-tex="k_1=1.2,\ b=0.75"></span>)</div>
+  <table>
+    <thead><tr><th>Step</th><th>Doc A (<span class="tex" data-tex="|d|=300"></span>)</th><th>Doc B (<span class="tex" data-tex="|d|=800"></span>)</th></tr></thead>
+    <tbody>
+      <tr><td>Length norm</td><td><span class="tex" data-tex="1 - 0.75 + 0.75(\tfrac{300}{500}) = \mathbf{0.7}"></span></td><td><span class="tex" data-tex="1 - 0.75 + 0.75(\tfrac{800}{500}) = \mathbf{1.45}"></span></td></tr>
+      <tr><td>TF(q) term</td><td><span class="tex" data-tex="\frac{5 \times 2.2}{5 + 1.2 \times 0.7} = \mathbf{1.88}"></span></td><td><span class="tex" data-tex="\frac{8 \times 2.2}{8 + 1.2 \times 1.45} = \mathbf{1.81}"></span></td></tr>
+      <tr><td>TF(a) term</td><td><span class="tex" data-tex="\frac{3 \times 2.2}{3 + 1.2 \times 0.7} = \mathbf{1.72}"></span></td><td><span class="tex" data-tex="\frac{1 \times 2.2}{1 + 1.2 \times 1.45} = \mathbf{0.80}"></span></td></tr>
+      <tr><td><b>Total score</b></td><td><span class="tex" data-tex="6.21(1.88) + 2.94(1.72) = \mathbf{16.73}"></span></td><td><span class="tex" data-tex="6.21(1.81) + 2.94(0.80) = \mathbf{13.59}"></span></td></tr>
+    </tbody>
+  </table>
+  <div class="callout step"><span class="lab">Insight</span>
+    <p>Doc A wins because it is concise and covers both query terms effectively. Doc B is penalized for its length and its lack of the second term (algorithm).</p>
+  </div>
+</section>
+
+<div id="bar"><div id="barfill"></div></div>
+<div class="secmark" id="sec"></div>
+<script src="../_assets/katex/katex.min.js"></script>
+<script src="../_assets/deck.js"></script>
+<script>window.addEventListener('load',function(){
+  document.querySelectorAll('.tex').forEach(function(e){
+    try{katex.render(e.getAttribute('data-tex'),e,{throwOnError:false,displayMode:e.classList.contains('disp')});}catch(x){}
+  });
+});</script>
+</body></html>

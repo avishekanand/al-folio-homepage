@@ -52,7 +52,7 @@
 <section class="slide still" data-sec="The IR pipeline">
   <div class="kicker">Context</div>
   <h1 class="t">Where we are: the IR pipeline</h1><div class="rule"></div>
-  <img class="shot" style="max-height:48vh" src="../shared/img/retrieval_reasoning.png" alt="the modern IR pipeline">
+  <img class="shot" style="max-height:min(calc(35.1*var(--u)),66vh)" src="../shared/img/retrieval_reasoning.png" alt="the modern IR pipeline">
   <div class="callout step"><span class="lab" style="color:var(--wrong)">Our focus today</span>
     <p>The methods that <b>power the retrieval step</b> in this pipeline — the scoring functions that decide which documents make it to re-ranking at all.</p>
   </div>
@@ -68,7 +68,7 @@
     <div class="col"><h4>Modern IR <span style="color:var(--wrong)">(Lectures 4–6)</span></h4>
       <p><b>Retrieval ≠ Ranking.</b> Stage 1: BM25/ANN → top-1000 (fast). Stage 2: re-ranker / LTR → top-10 (accurate). Each stage only sees what the previous provides.</p></div>
   </div>
-  <img class="shot" style="max-height:30vh;margin-top:.4em" src="../shared/img/classical_modern_pipeline.png" alt="classical vs modern two-stage pipeline">
+  <img class="shot" style="max-height:min(calc(21.94*var(--u)),66vh);margin-top:.4em" src="../shared/img/classical_modern_pipeline.png" alt="classical vs modern two-stage pipeline">
 </section>
 
 <!-- 5 · Section divider: From Vector Space to Probabilistic Ranking -->
@@ -172,16 +172,15 @@
       <p><b>Observation:</b> relevance increases with TF, but saturates quickly.</p>
       <p class="step"><b>Example:</b> “algorithm” 5× vs. 50× — 5→10 is meaningful; 45→50 is barely noticeable.</p>
     </div>
-    <div class="plot" style="width:min(440px,52vw)">
-      <svg viewBox="0 0 460 340" role="img" aria-label="linear TF vs saturating TF">
-        <path class="axis" d="M55,300 L440,300"/><path class="axis" d="M55,300 L55,30"/>
-        <text class="axt" x="400" y="325">term frequency</text>
-        <text class="axt" x="18" y="40" transform="rotate(-90 18,40)">weight</text>
-        <path class="curve gold" d="M55,300 L300,40"/>
-        <path class="curve cool" d="M55,300 Q130,110 440,90"/>
-        <g class="leg"><circle cx="300" cy="320" r="6" fill="var(--gold)"/><text x="312" y="325">linear (TF-IDF)</text>
-          <circle cx="300" cy="300" r="0" /></g>
-        <g class="leg"><circle cx="150" cy="130" r="6" fill="var(--cool)"/><text x="162" y="135">saturating (BM25)</text></g>
+    <div class="plot" style="width:min(calc(44.31*var(--u)),52vw)">
+      <svg viewBox="0 0 540 360" role="img" aria-label="linear TF vs saturating TF">
+        <path class="axis" d="M60,310 L525,310"/><path class="axis" d="M60,310 L60,25"/>
+        <text class="axt" x="525" y="345" text-anchor="end">term frequency</text>
+        <text class="axt" x="28" y="30" text-anchor="end" transform="rotate(-90 28,30)">weight</text>
+        <path class="curve gold" d="M60,310 L330,40"/>
+        <path class="curve cool" d="M60,310 Q140,110 520,95"/>
+        <text class="lg" x="345" y="50" style="fill:var(--gold)">linear (TF-IDF)</text>
+        <text class="lg" x="520" y="132" text-anchor="end" style="fill:var(--cool)">saturating (BM25)</text>
       </svg>
     </div>
   </div>
@@ -240,14 +239,14 @@
         <tr><td class="num">50</td><td class="num">1.98</td><td class="num">1.96</td></tr>
       </tbody>
     </table>
-    <div class="plot" style="width:min(360px,46vw)">
-      <svg viewBox="0 0 400 300" role="img" aria-label="BM25 saturation for k1=1.2 and k1=2.0">
-        <path class="axis" d="M50,260 L380,260"/><path class="axis" d="M50,260 L50,25"/>
-        <text class="axt" x="330" y="285">term frequency</text>
-        <path class="curve cool" d="M50,260 Q110,110 380,95"/>
-        <path class="curve gold" d="M50,260 Q140,120 380,70"/>
-        <g class="leg"><circle cx="150" cy="120" r="6" fill="var(--gold)"/><text x="162" y="125">k₁ = 2.0</text></g>
-        <g class="leg"><circle cx="150" cy="150" r="6" fill="var(--cool)"/><text x="162" y="155">k₁ = 1.2</text></g>
+    <div class="plot" style="width:min(calc(36.25*var(--u)),46vw)">
+      <svg viewBox="0 0 420 300" role="img" aria-label="BM25 saturation for k1=1.2 and k1=2.0">
+        <path class="axis" d="M50,260 L400,260"/><path class="axis" d="M50,260 L50,20"/>
+        <text class="axt" x="400" y="292" text-anchor="end">term frequency</text>
+        <path class="curve cool" d="M50,260 Q110,110 395,95"/>
+        <path class="curve gold" d="M50,260 Q140,120 395,70"/>
+        <text class="lg" x="395" y="55" text-anchor="end" style="fill:var(--gold)">k₁ = 2.0</text>
+        <text class="lg" x="395" y="126" text-anchor="end" style="fill:var(--cool)">k₁ = 1.2</text>
       </svg>
     </div>
   </div>
@@ -364,7 +363,7 @@
 <section class="slide still" data-sec="3 · Visualizing LMs">
   <div class="kicker">Intuition</div>
   <h1 class="t">Visualizing language models</h1><div class="rule"></div>
-  <img class="shot" style="max-height:62vh" src="../shared/img/lm_distribution_viz.png" alt="language model as a probability distribution over words">
+  <img class="shot" style="max-height:min(calc(45.34*var(--u)),66vh)" src="../shared/img/lm_distribution_viz.png" alt="language model as a probability distribution over words">
   <div class="cap">Each document induces a probability distribution over the vocabulary.</div>
 </section>
 
@@ -597,7 +596,7 @@
 <section class="slide still" data-sec="5 · LLM query expansion">
   <div class="kicker">Section 5 · LLM-based query expansion</div>
   <h1 class="t">Beyond PRF: modern query expansion</h1><div class="rule"></div>
-  <img class="shot" style="max-height:42vh" src="../shared/img/query_expansion_timeline.png" alt="timeline of query expansion strategies">
+  <img class="shot" style="max-height:min(calc(30.71*var(--u)),66vh)" src="../shared/img/query_expansion_timeline.png" alt="timeline of query expansion strategies">
   <div class="callout step"><span class="lab">Key insight</span>
     <p>LLMs have <b>parametric knowledge</b> — they can generate expansion terms without retrieving any documents first. No risk of PRF's “bad top-<span class="tex" data-tex="k"></span>” problem.</p>
   </div>

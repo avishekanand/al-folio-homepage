@@ -318,3 +318,139 @@
   .clipfull video{width:100%;height:100%;object-fit:contain;display:block;background:#14161B}
   html:has(.slide.clipfull.on) #num, html:has(.slide.clipfull.on) .secmark, html:has(.slide.clipfull.on) #hint{display:none}
 
+
+  /* ================================================================
+     Production pass (2026-12): size type to the slide (the smaller of
+     width and 16:9 height), raise the floor for labels/captions, centre
+     tables and figures, and let cards use the available width.
+     u = 1% of the slide width at 16:9 (14.4px at 1440x810).
+     ================================================================ */
+  :root{--u:min(1vw,1.778vh,19.2px)}
+  .kicker{font-size:max(15px,calc(1.35*var(--u)))}
+  h1.t{font-size:max(26px,calc(3.7*var(--u)))}
+  .lead{font-size:max(18px,calc(2.2*var(--u)))}
+  ul.pts li{font-size:max(17px,calc(2.1*var(--u)));margin:.5em 0}
+  .defbox{font-size:max(17px,calc(2.0*var(--u)))}
+  .callout p{font-size:max(17px,calc(2.0*var(--u)))}
+  .defbox .lab,.callout .lab{font-size:max(13px,calc(1.25*var(--u)))}
+  .math{font-size:max(18px,calc(2.3*var(--u)))}
+  .punch{font-size:max(17px,calc(2.0*var(--u)))}
+  .ex{font-size:max(16px,calc(1.75*var(--u)))}
+  .mono{font-size:max(15px,calc(1.7*var(--u)))}
+  .tex.disp{font-size:max(17px,calc(2.0*var(--u)))}
+
+  /* tables: centred, larger, airier */
+  table,table.g{font-size:max(16px,calc(1.95*var(--u)));margin-inline:auto}
+  th,td{padding:.32em 1.1em .32em .2em}
+  thead th{font-size:max(13px,calc(1.3*var(--u)))}
+
+  /* cards side by side: fill the row instead of 400px strips */
+  .cols{gap:calc(1.8*var(--u))}
+  .cols .col{flex:1 1 0;min-width:min(270px,100%);max-width:calc(56*var(--u));padding:1em 1.3em}
+  .cols .col h4{font-size:max(17px,calc(2.1*var(--u)))}
+  .cols .col p,.cols .col li{font-size:max(16px,calc(1.85*var(--u)))}
+  .cols .col .big{font-size:max(17px,calc(2.1*var(--u)))}
+
+  /* pipelines / token strips */
+  .pipe{gap:.55em}
+  .pipe .st{font-size:max(15px,calc(1.85*var(--u)));padding:.45em .9em;line-height:1.3}
+  .pipe .ar{font-size:max(16px,calc(2*var(--u)))}
+  .tok{font-size:max(15px,calc(1.8*var(--u)))}
+
+  /* figures centred; captions readable and clear of the blocks above */
+  .slide img,.slide video{margin-inline:auto}
+  .slide img:not(.col img){display:block}
+  .plot,.tree,.figwrap{margin-inline:auto}
+  .figwrap .blab,.blab{font-size:max(15px,calc(1.5*var(--u)))}
+  .fnote,.figwrap .fnote{font-size:max(15px,calc(1.55*var(--u)));margin-top:calc(1.6*var(--u));text-align:center}
+  .slide .cap,.still .cap{font-size:max(15px,calc(1.55*var(--u)));margin-top:calc(2.2*var(--u))}
+
+  /* section dividers / wrap-up: big title, list centred as a block */
+  .slide.divider .dnum{font-size:max(15px,calc(1.45*var(--u)))}
+  .slide.divider h1{font-size:max(30px,calc(4.6*var(--u)))}
+  .slide.divider ul.pts{align-self:center;width:min(64ch,88vw);max-width:none !important;margin:1.4em auto 0}
+  .slide.divider ul.pts li{font-size:max(17px,calc(2.3*var(--u)))}
+  .title .by{font-size:max(16px,calc(1.6*var(--u)))}
+  /* base size for unclassed text (bare <p>/<div>, bold lead-ins, em-sized children) */
+  .slide>.wrap{font-size:max(16px,calc(1.95*var(--u)))}
+  .slide pre.code,.slide pre.mono{font-size:max(13.5px,calc(1.45*var(--u)))}
+  .slide .promptbox{font-size:max(15px,calc(1.65*var(--u)))}
+  .slide blockquote.qdoc{font-size:max(16px,calc(1.85*var(--u)))}
+  .slide .nbox{font-size:max(15px,calc(1.65*var(--u)));padding:.55em 1em}
+  .slide .ndown{font-size:max(17px,calc(2.1*var(--u)))}
+  .question .qlab{font-size:max(14px,calc(1.4*var(--u)))}
+  .question .think{font-size:max(15px,calc(1.55*var(--u)))}
+  .question .q{font-size:max(26px,calc(3.6*var(--u)))}
+  .question .qsub{font-size:max(17px,calc(1.9*var(--u)))}
+
+  /* text column beside an image in .dcols: take the remaining width */
+  .dcols>div[style*="max-width"]{flex:1 1 0;min-width:0}
+
+  /* process loop (L1 · the IR problem): equal cards, one calm accent */
+  .loop{display:flex;align-items:stretch;justify-content:center;gap:calc(.9*var(--u));margin:calc(1.2*var(--u)) 0 0}
+  .loop .lp{flex:1 1 0;min-width:0;background:var(--panel);border:1px solid var(--line);border-top:4px solid color-mix(in srgb,var(--accent) 45%,var(--line));
+    border-radius:12px;padding:calc(1.3*var(--u)) calc(1.2*var(--u));display:flex;flex-direction:column;gap:.35em}
+  .loop .lp.end{border-top-color:var(--cool)}
+  .loop .lp.sys{border-top-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--panel))}
+  .loop .ln{font-family:var(--mono);color:var(--muted);font-size:max(13px,calc(1.3*var(--u)))}
+  .loop .lt{font-size:max(17px,calc(2.25*var(--u)));line-height:1.15;color:var(--head,#fff)}
+  .loop .ls{font-size:max(14px,calc(1.6*var(--u)));color:var(--muted);line-height:1.3}
+  .loop .la{align-self:center;color:var(--muted);font-size:max(16px,calc(2.2*var(--u)))}
+  .loopnote{text-align:center;color:var(--muted);font-style:italic;font-size:max(15px,calc(1.8*var(--u)));margin:calc(2*var(--u)) 0 calc(2.6*var(--u))}
+  .qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(1.2*var(--u))}
+  .qgrid>.lab{grid-column:1/-1;color:var(--accent);font-size:max(13px,calc(1.25*var(--u)));letter-spacing:.09em;text-transform:uppercase}
+  .qgrid .qc{display:flex;gap:.6em;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+    padding:calc(1.2*var(--u)) calc(1.3*var(--u));font-size:max(16px,calc(1.95*var(--u)));line-height:1.4}
+  .qgrid .qn{color:var(--accent);font-size:1.15em;line-height:1.2}
+  .qgrid .qc b{color:var(--cool);font-weight:400}
+  @media (max-width:760px){.loop{flex-direction:column}.loop .la{transform:rotate(90deg)}.qgrid{grid-template-columns:1fr}}
+
+  /* VSM geometric view: large, non-overlapping labels */
+  .plot.vsm .vl{fill:var(--ink);font:600 23px var(--serif)}
+  .plot.vsm .axt{font-size:22px}
+  /* floors so dense (fit-shrunk) slides keep labels and notes readable */
+  .kicker{font-size:max(16px,calc(1.35*var(--u)))}
+  .defbox .lab,.callout .lab,thead th{font-size:max(15px,calc(1.25*var(--u)))}
+  .fnote,.figwrap .fnote,.slide .cap,.still .cap{font-size:max(16px,calc(1.55*var(--u)))}
+  /* IR decks: .cx / .ck are the red ✗ / green ✓ markers — inherit the text they sit in
+     (the shared tokenizer .cx rule made them tiny monospace) */
+  .slide .cx,.slide .ck{font-family:inherit;font-size:inherit;margin-right:0}
+  .slide .cx{color:var(--wrong)} .slide .ck{color:var(--true)}
+  .qprompt{font-size:max(18px,calc(2.4*var(--u)))}
+  .slide pre.code,.slide pre.mono{font-size:max(15px,calc(1.5*var(--u)));line-height:1.42}
+  .question .q{font-size:max(30px,calc(4.6*var(--u)))}
+  .question .qsub{font-size:max(18px,calc(2.2*var(--u)));max-width:44ch}
+  .question .think{font-size:max(16px,calc(1.8*var(--u)))}
+  .question .qlab{font-size:max(15px,calc(1.5*var(--u)))}
+  .plot .lg{font:600 21px var(--serif)}
+  .plot .axt{font-size:17px}
+
+  /* numbered lists (ol.pts) get the same size/rhythm as bullet lists */
+  ol.pts{margin:.3em 0 0;padding-left:1.5em;max-width:none}
+  ol.pts li{font-size:max(17px,calc(2.1*var(--u)));margin:.6em 0;line-height:1.45;padding-left:.25em}
+  ol.pts li::marker{color:var(--cool)}
+  ol.pts li b{color:var(--cool);font-weight:400}
+
+  /* embedding lookup table (L4) */
+  table.emb{font-family:var(--mono);font-size:max(16px,calc(1.9*var(--u)));border-collapse:separate;border-spacing:0}
+  table.emb th,table.emb td{border:none;padding:.4em .9em;text-align:center}
+  table.emb thead th{color:var(--muted);text-transform:none;letter-spacing:0;font-size:.8em}
+  table.emb tbody th{font-family:var(--serif);text-align:right;color:var(--ink);font-weight:400;padding-right:1.1em}
+  table.emb tbody td:not(.vec){border:1px solid var(--line);background:var(--panel)}
+  table.emb tbody tr.hit td:not(.vec){background:color-mix(in srgb,var(--accent) 22%,var(--panel));border-color:var(--accent)}
+  table.emb td.vec{color:var(--accent);text-align:left}
+
+  /* L5 trade-off slide: table + chart side by side */
+  .dcols.tradeoff{align-items:center;gap:calc(2.4*var(--u));flex-wrap:nowrap}
+  table.cmp{font-size:max(16px,calc(1.85*var(--u)))}
+  table.cmp td:first-child{color:var(--muted)}
+  @media (max-width:760px){.dcols.tradeoff{flex-wrap:wrap}}
+  table.cmp th,table.cmp td{white-space:nowrap;padding-right:.9em}
+  table.cmp td:first-child{white-space:normal}
+  /* bar rows whose track holds an inner bar: the track is the full-width rail */
+  .bars{width:min(calc(62*var(--u)),88vw);gap:.6em 1em}
+  .bars .track:has(>div){justify-self:stretch;background:var(--grid);height:max(18px,calc(2.2*var(--u)))}
+  .bars .lab{font-size:max(16px,calc(1.9*var(--u)))} .bars .val{font-size:max(15px,calc(1.7*var(--u)))}
+  .tree .nd .tok{font-size:17px} .tree .nd .lp{font-size:14px}
+  @media (max-height:760px){.slide pre.code,.slide pre.mono{font-size:max(12px,calc(1.5*var(--u)));line-height:1.35}}
+  .slide pre.code.long{font-size:max(13px,calc(1.35*var(--u)));line-height:1.32;padding:.55em 1em}

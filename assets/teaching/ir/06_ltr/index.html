@@ -60,8 +60,8 @@
 <!-- 4 · Scenario 1: Product Search (E-commerce) -->
 <section class="slide" data-sec="1 · Product search">
   <div class="kicker">Scenario 1 · E-commerce</div>
-  <h1 class="t" style="font-size:clamp(1.5rem,3vw,2.3rem)">Product Search (E-commerce)</h1>
-  <img class="shot" style="max-height:30vh;border:1px solid var(--line);border-radius:6px;display:block;margin:.2em auto" src="../shared/img/search_amazon.png" alt="Amazon product search results">
+  <h1 class="t" style="font-size:max(1.5rem,calc(3.36*var(--u)))">Product Search (E-commerce)</h1>
+  <img class="shot" style="max-height:min(calc(21.94*var(--u)),66vh);border:1px solid var(--line);border-radius:6px;display:block;margin:.2em auto" src="../shared/img/search_amazon.png" alt="Amazon product search results">
   <ul class="pts" style="margin-top:.3em">
     <li><b>Objectives:</b> relevance, revenue / margin, customer satisfaction, sponsored constraints</li>
     <li class="step"><b>Features:</b> text match (BM25/embeddings), price + discounts, ratings / reviews, shipping speed, stock, seller quality</li>
@@ -72,8 +72,8 @@
 <!-- 5 · Scenario 2: Academic Search (Scholar) -->
 <section class="slide" data-sec="1 · Academic search">
   <div class="kicker">Scenario 2 · Scholar</div>
-  <h1 class="t" style="font-size:clamp(1.5rem,3vw,2.3rem)">Academic Search (Scholar)</h1>
-  <img class="shot" style="max-height:30vh;border:1px solid var(--line);border-radius:6px;display:block;margin:.2em auto" src="../shared/img/scholar.png" alt="Google Scholar search results">
+  <h1 class="t" style="font-size:max(1.5rem,calc(3.36*var(--u)))">Academic Search (Scholar)</h1>
+  <img class="shot" style="max-height:min(calc(21.94*var(--u)),66vh);border:1px solid var(--line);border-radius:6px;display:block;margin:.2em auto" src="../shared/img/scholar.png" alt="Google Scholar search results">
   <ul class="pts" style="margin-top:.3em">
     <li><b>Objectives:</b> relevance, authority / impact, recency (sometimes), diversity of viewpoints</li>
     <li class="step"><b>Features:</b> text similarity, citations, PageRank-like, venue / author signals, year, topicality</li>
@@ -84,8 +84,8 @@
 <!-- 6 · Scenario 3: Streaming (Netflix / Spotify) -->
 <section class="slide" data-sec="1 · Streaming">
   <div class="kicker">Scenario 3 · Streaming</div>
-  <h1 class="t" style="font-size:clamp(1.5rem,3vw,2.3rem)">Streaming (Netflix / Spotify)</h1>
-  <img class="shot" style="max-height:30vh;border:1px solid var(--line);border-radius:6px;display:block;margin:.2em auto" src="../shared/img/netflix-2.png" alt="Netflix recommendation rows">
+  <h1 class="t" style="font-size:max(1.5rem,calc(3.36*var(--u)))">Streaming (Netflix / Spotify)</h1>
+  <img class="shot" style="max-height:min(calc(21.94*var(--u)),66vh);border:1px solid var(--line);border-radius:6px;display:block;margin:.2em auto" src="../shared/img/netflix-2.png" alt="Netflix recommendation rows">
   <ul class="pts" style="margin-top:.3em">
     <li><b>Objectives:</b> engagement (watch time), retention (long-term), novelty / diversity, platform strategy</li>
     <li class="step"><b>Features:</b> user/item embeddings, recent interactions, context (time/device), similar-user patterns</li>
@@ -96,8 +96,8 @@
 <!-- 7 · Scenario 4: Online Advertising -->
 <section class="slide" data-sec="1 · Advertising">
   <div class="kicker">Scenario 4 · Advertising</div>
-  <h1 class="t" style="font-size:clamp(1.5rem,3vw,2.3rem)">Online Advertising</h1>
-  <img class="shot" style="max-height:30vh;border:1px solid var(--line);border-radius:6px;display:block;margin:.2em auto" src="../shared/img/ads.png" alt="Online advertising auction">
+  <h1 class="t" style="font-size:max(1.5rem,calc(3.36*var(--u)))">Online Advertising</h1>
+  <img class="shot" style="max-height:min(calc(21.94*var(--u)),66vh);border:1px solid var(--line);border-radius:6px;display:block;margin:.2em auto" src="../shared/img/ads.png" alt="Online advertising auction">
   <ul class="pts" style="margin-top:.3em">
     <li><b>Objectives:</b> revenue, user experience, advertiser value, policy / fairness constraints</li>
     <li><b>Features:</b> bid, predicted CTR, ad quality score, query-ad relevance, user/context signals</li>
@@ -115,7 +115,7 @@
     <li><b>Multi-objective</b> — balancing relevance with business goals and long-term value.</li>
     <li><b>Noisy feedback</b> — clicks are biased indicators; outcomes can be delayed.</li>
   </ul>
-  <div class="punch step" style="font-size:clamp(1.2rem,2.2vw,1.7rem)">So how do we learn a good ranking function?</div>
+  <div class="punch step" style="font-size:max(1.2rem,calc(2.46*var(--u)))">So how do we learn a good ranking function?</div>
 </section>
 
 <!-- 9 · A Document as a Feature Vector -->
@@ -123,7 +123,7 @@
   <div class="kicker">Representation</div>
   <h1 class="t">A document as a feature vector</h1><div class="rule"></div>
   <div class="lead">Learning to Rank represents each query-document pair as a vector <span class="tex" data-tex="\mathbf{x}"></span>.</div>
-  <div style="width:min(760px,92vw);margin:.4em auto 0">
+  <div style="width:min(calc(76.53*var(--u)),92vw);margin:.4em auto 0">
     <svg viewBox="0 0 760 190" role="img" aria-label="query-document feature vector with per-feature labels">
       <text x="10" y="55" style="fill:var(--ink);font:italic 20px var(--serif)">&#934;(q,d) =</text>
       <g style="font:600 18px var(--serif)">
@@ -171,7 +171,7 @@
   <div class="kicker">Models</div>
   <h1 class="t">How LTR models learn</h1><div class="rule"></div>
   <div class="lead">Training an LTR model is a closed-loop iterative process.</div>
-  <div class="tree" style="width:min(720px,92vw);margin:.3em auto">
+  <div class="tree" style="width:min(calc(72.5*var(--u)),92vw);margin:.3em auto">
     <svg viewBox="0 0 660 250" role="img" aria-label="LTR training loop: feature extraction to ranker to ranked list, with ranking-loss feedback">
       <text x="140" y="24" text-anchor="middle" style="fill:var(--muted);font:12px var(--mono)">BM25, BERT, TF-IDF, …</text>
       <g class="nd"><rect x="40" y="36" width="140" height="56" rx="9"/><text class="tok" x="110" y="60" text-anchor="middle">Feature</text><text class="tok" x="110" y="80" text-anchor="middle">Extraction</text></g>
@@ -270,7 +270,7 @@
   <div class="kicker">Models</div>
   <h1 class="t">How LTR models learn</h1><div class="rule"></div>
   <div class="lead">Training an LTR model is a closed-loop iterative process.</div>
-  <div class="tree" style="width:min(720px,92vw);margin:.3em auto">
+  <div class="tree" style="width:min(calc(72.5*var(--u)),92vw);margin:.3em auto">
     <svg viewBox="0 0 660 250" role="img" aria-label="LTR training loop">
       <text x="140" y="24" text-anchor="middle" style="fill:var(--muted);font:12px var(--mono)">BM25, BERT, TF-IDF, …</text>
       <g class="nd"><rect x="40" y="36" width="140" height="56" rx="9"/><text class="tok" x="110" y="60" text-anchor="middle">Feature</text><text class="tok" x="110" y="80" text-anchor="middle">Extraction</text></g>
@@ -371,7 +371,7 @@
   <h1 class="t">2. The training table</h1><div class="rule"></div>
   <div class="lead">We flatten the data into a standard machine learning dataset.</div>
   <p style="margin:.2em 0">Each row is an isolated instance: a query <span class="tex" data-tex="q"></span>, a document <span class="tex" data-tex="d"></span>, their extracted features <span class="tex" data-tex="\mathbf{x}"></span>, and the target label <span class="tex" data-tex="y"></span>.</p>
-  <table style="margin:.5em auto;font-size:clamp(.92rem,1.5vw,1.2rem)">
+  <table style="margin:.5em auto;font-size:max(.92rem,calc(1.68*var(--u)))">
     <thead><tr><th>Query ID</th><th>Doc ID</th><th>BM25 (<span class="tex" data-tex="x_1"></span>)</th><th>PageRank (<span class="tex" data-tex="x_2"></span>)</th><th>…</th><th>Label (<span class="tex" data-tex="y"></span>)</th></tr></thead>
     <tbody>
       <tr class="ck"><td><span class="tex" data-tex="q_1"></span></td><td><span class="tex" data-tex="d_A"></span></td><td class="num">12.4</td><td class="num">0.85</td><td>…</td><td><b class="ck">1 (Click)</b></td></tr>
@@ -390,7 +390,7 @@
   <div class="kicker">Models</div>
   <h1 class="t">Which model do we use?</h1><div class="rule"></div>
   <div class="lead">Training an LTR model is a closed-loop iterative process.</div>
-  <div class="tree" style="width:min(720px,92vw);margin:.3em auto">
+  <div class="tree" style="width:min(calc(72.5*var(--u)),92vw);margin:.3em auto">
     <svg viewBox="0 0 660 250" role="img" aria-label="LTR training loop, ranker highlighted">
       <text x="140" y="24" text-anchor="middle" style="fill:var(--muted);font:12px var(--mono)">BM25, BERT, TF-IDF, …</text>
       <g class="nd"><rect x="40" y="36" width="140" height="56" rx="9"/><text class="tok" x="110" y="60" text-anchor="middle">Feature</text><text class="tok" x="110" y="80" text-anchor="middle">Extraction</text></g>
@@ -427,7 +427,7 @@
       <li><b>Neural network</b> — <span class="tex" data-tex="\hat{y} = \text{MLP}(\mathbf{x})"></span>. Captures complex feature interactions.</li>
       <li><b>Tree ensemble</b> — <span class="tex" data-tex="\hat{y} = \sum \text{Tree}(\mathbf{x})"></span>. Handles heterogeneous features well.</li>
     </ul>
-    <div class="tree" style="width:min(340px,42vw)">
+    <div class="tree" style="width:min(calc(34.24*var(--u)),42vw)">
       <svg viewBox="0 0 360 250" role="img" aria-label="decision tree in a gradient-boosted ensemble">
         <path class="edge" d="M180,46 L95,108"/><path class="edge" d="M180,46 L265,108"/>
         <path class="edge" d="M95,140 L50,202"/><path class="edge" d="M95,140 L140,202"/>
@@ -437,7 +437,7 @@
         <g class="nd win"><rect x="0" y="204" width="100" height="34" rx="8"/><text class="tok" x="50" y="226" text-anchor="middle">+0.4</text></g>
         <g class="nd win"><rect x="110" y="204" width="100" height="34" rx="8"/><text class="tok" x="160" y="226" text-anchor="middle">+1.3</text></g>
       </svg>
-      <div class="fnote" style="color:var(--muted);font-style:italic;font-size:.85rem;text-align:center;margin-top:.3em">one tree in a GBDT ensemble — leaves hold additive score contributions</div>
+      <div class="fnote" style="color:var(--muted);font-style:italic;text-align:center;margin-top:.3em">one tree in a GBDT ensemble — leaves hold additive score contributions</div>
     </div>
   </div>
 </section>
@@ -447,7 +447,7 @@
   <div class="kicker">Models</div>
   <h1 class="t">Which loss do we use?</h1><div class="rule"></div>
   <div class="lead">Training an LTR model is a closed-loop iterative process.</div>
-  <div class="tree" style="width:min(720px,92vw);margin:.3em auto">
+  <div class="tree" style="width:min(calc(72.5*var(--u)),92vw);margin:.3em auto">
     <svg viewBox="0 0 660 250" role="img" aria-label="LTR training loop, loss highlighted">
       <text x="140" y="24" text-anchor="middle" style="fill:var(--muted);font:12px var(--mono)">BM25, BERT, TF-IDF, …</text>
       <g class="nd"><rect x="40" y="36" width="140" height="56" rx="9"/><text class="tok" x="110" y="60" text-anchor="middle">Feature</text><text class="tok" x="110" y="80" text-anchor="middle">Extraction</text></g>
@@ -493,7 +493,7 @@
   <div class="lead">Pointwise losses do not directly optimize ranking quality. A lower loss does <b>not</b> mean a better ranking!</div>
   <div class="cols">
     <div class="col"><h4>Model A</h4>
-      <table style="margin:.2em auto;font-size:clamp(.9rem,1.5vw,1.2rem)">
+      <table style="margin:.2em auto;font-size:max(.9rem,calc(1.68*var(--u)))">
         <thead><tr><th>Rel.</th><th>Score</th><th>Rank</th></tr></thead>
         <tbody>
           <tr><td>1</td><td class="num">0.6</td><td class="num">1</td></tr>
@@ -505,7 +505,7 @@
       </table>
     </div>
     <div class="col"><h4 style="color:var(--wrong)">Model B</h4>
-      <table style="margin:.2em auto;font-size:clamp(.9rem,1.5vw,1.2rem)">
+      <table style="margin:.2em auto;font-size:max(.9rem,calc(1.68*var(--u)))">
         <thead><tr><th>Rel.</th><th>Score</th><th>Rank</th></tr></thead>
         <tbody>
           <tr><td>1</td><td class="num">0.1</td><td class="num">5</td></tr>
@@ -568,7 +568,7 @@
     <li><b>Strength</b> — transforms ranking into binary classification of pairs.</li>
     <li><b>Feedback</b> — errors are symmetric: push one up, the other down.</li>
   </ul>
-  <div class="tree step" style="width:min(520px,80vw);margin:.2em auto">
+  <div class="tree step" style="width:min(calc(52.36*var(--u)),80vw);margin:.2em auto">
     <svg viewBox="0 0 520 190" role="img" aria-label="pairwise concept: d_i should rank above d_j">
       <g class="nd win"><rect x="40" y="20" width="130" height="50" rx="9"/><text class="tok" x="105" y="42" text-anchor="middle">d&#7522; (rel=3)</text></g>
       <g class="nd"><rect x="350" y="20" width="130" height="50" rx="9"/><text class="tok" x="415" y="42" text-anchor="middle">d&#11388; (rel=1)</text></g>
@@ -579,7 +579,7 @@
       <path class="edge" d="M415,70 L415,145 L372,145" stroke-dasharray="6 5"/>
       <defs><marker id="pw" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--accent)"/></marker></defs>
     </svg>
-    <div class="fnote" style="color:var(--muted);font-style:italic;font-size:.85rem;text-align:center">Goal: maximize agreement with labels</div>
+    <div class="fnote" style="color:var(--muted);font-style:italic;text-align:center">Goal: maximize agreement with labels</div>
   </div>
 </section>
 
@@ -592,7 +592,7 @@
   <div style="text-align:center"><span class="tex disp" data-tex="\mathcal{L}_{pair} = \sum_{y_i > y_j} \phi(s_i - s_j)"></span></div>
   <p style="margin:.2em 0"><b style="color:var(--cool)">RankNet</b> is the most prominent pairwise method:</p>
   <div style="text-align:center"><span class="tex disp" data-tex="\mathcal{L}_{RankNet} = \sum_{y_i > y_j} \log(1 + e^{-(s_i - s_j)})"></span></div>
-  <div class="fnote" style="color:var(--muted);font-style:italic;font-size:.9rem;text-align:center;margin-top:.6em">Burges, C. et al. Learning to rank using gradient descent. ICML 2005.</div>
+  <div class="fnote" style="color:var(--muted);font-style:italic;text-align:center;margin-top:.6em">Burges, C. et al. Learning to rank using gradient descent. ICML 2005.</div>
 </section>
 
 <!-- 34 · Limitation of Pairwise Methods -->
@@ -602,7 +602,7 @@
   <div class="lead">We minimize incorrect inversions — but not every pair is equally important.</div>
   <div class="cols">
     <div class="col"><h4>Ranking 1</h4>
-      <table style="margin:.2em auto;font-size:clamp(.9rem,1.5vw,1.2rem)">
+      <table style="margin:.2em auto;font-size:max(.9rem,calc(1.68*var(--u)))">
         <thead><tr><th>Rel.</th><th>Score</th><th>Rank</th></tr></thead>
         <tbody>
           <tr><td>1</td><td class="num">0.6</td><td class="num">1</td></tr>
@@ -615,7 +615,7 @@
       <div style="text-align:center"><b>Pairs correct: 9</b></div>
     </div>
     <div class="col"><h4 style="color:var(--wrong)">Ranking 2</h4>
-      <table style="margin:.2em auto;font-size:clamp(.9rem,1.5vw,1.2rem)">
+      <table style="margin:.2em auto;font-size:max(.9rem,calc(1.68*var(--u)))">
         <thead><tr><th>Rel.</th><th>Score</th><th>Rank</th></tr></thead>
         <tbody>
           <tr><td>0</td><td class="num">0.8</td><td class="num">1</td></tr>
@@ -691,7 +691,7 @@
     <li><b>Unit</b> — the forward pass and loss are computed over all candidates simultaneously.</li>
     <li><b>Structure</b> — training data is explicitly grouped by query.</li>
   </ul>
-  <div class="tree step" style="width:min(540px,82vw);margin:.2em auto">
+  <div class="tree step" style="width:min(calc(54.38*var(--u)),82vw);margin:.2em auto">
     <svg viewBox="0 0 540 190" role="img" aria-label="listwise concept: permutation feeds a listwise loss">
       <g class="nd win"><rect x="30" y="20" width="160" height="52" rx="9"/><text class="tok" x="110" y="42" text-anchor="middle">Permutation</text><text class="tok" x="110" y="62" text-anchor="middle">&#960; &#8712; S&#8345;</text></g>
       <g class="nd"><rect x="350" y="20" width="160" height="52" rx="9"/><text class="tok" x="430" y="42" text-anchor="middle">Listwise Loss</text><text class="tok" x="430" y="62" text-anchor="middle">P(&#960;&#7504; | s)</text></g>
@@ -702,7 +702,7 @@
       <path class="edge" d="M300,128 L400,90 L420,72" stroke-dasharray="6 5"/>
       <defs><marker id="lw" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--accent)"/></marker></defs>
     </svg>
-    <div class="fnote" style="color:var(--muted);font-style:italic;font-size:.85rem;text-align:center">Goal: minimize distance between predicted and ideal permutations</div>
+    <div class="fnote" style="color:var(--muted);font-style:italic;text-align:center">Goal: minimize distance between predicted and ideal permutations</div>
   </div>
 </section>
 
@@ -712,7 +712,7 @@
   <h1 class="t">2. The training table</h1><div class="rule"></div>
   <div class="lead">We flatten the data into a standard machine learning dataset.</div>
   <p style="margin:.2em 0">Each row is an isolated instance: a query <span class="tex" data-tex="q"></span>, a document <span class="tex" data-tex="d"></span>, their extracted features <span class="tex" data-tex="\mathbf{x}"></span>, and the target label <span class="tex" data-tex="y"></span>.</p>
-  <table style="margin:.5em auto;font-size:clamp(.92rem,1.5vw,1.2rem)">
+  <table style="margin:.5em auto;font-size:max(.92rem,calc(1.68*var(--u)))">
     <thead><tr><th>Query ID</th><th>Doc ID</th><th>BM25 (<span class="tex" data-tex="x_1"></span>)</th><th>PageRank (<span class="tex" data-tex="x_2"></span>)</th><th>…</th><th>Label (<span class="tex" data-tex="y"></span>)</th></tr></thead>
     <tbody>
       <tr class="ck"><td><span class="tex" data-tex="q_1"></span></td><td><span class="tex" data-tex="d_A"></span></td><td class="num">12.4</td><td class="num">0.85</td><td>…</td><td><b class="ck">1 (Click)</b></td></tr>

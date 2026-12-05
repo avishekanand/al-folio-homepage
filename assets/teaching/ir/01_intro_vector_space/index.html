@@ -125,16 +125,16 @@
 <!-- 8 · Examples of search systems -->
 <section class="slide still" data-sec="1 · Example systems">
   <div class="kicker">In the wild</div>
-  <h1 class="t" style="font-size:clamp(1.5rem,3vw,2.4rem)">Examples of search systems</h1>
+  <h1 class="t" style="font-size:max(1.5rem,calc(3.36*var(--u)))">Examples of search systems</h1>
   <div class="dcols" style="align-items:flex-start">
     <div style="text-align:center">
       <div class="blab" style="color:var(--ink)">Conversational AI search</div>
-      <img class="shot" style="max-height:46vh" src="../shared/img/search_chatgpt.png" alt="ChatGPT conversational search">
+      <img class="shot" style="max-height:min(calc(33.64*var(--u)),66vh)" src="../shared/img/search_chatgpt.png" alt="ChatGPT conversational search">
       <div class="cap" style="margin-top:.4em">ChatGPT — AI-powered conversational search</div>
     </div>
     <div style="text-align:center">
       <div class="blab" style="color:var(--ink)">E-commerce search</div>
-      <img class="shot" style="max-height:46vh" src="../shared/img/search_amazon.png" alt="Amazon product search">
+      <img class="shot" style="max-height:min(calc(33.64*var(--u)),66vh)" src="../shared/img/search_amazon.png" alt="Amazon product search">
       <div class="cap" style="margin-top:.4em">Amazon — product search and recommendations</div>
     </div>
   </div>
@@ -165,7 +165,7 @@
 <!-- 11 · Retrieval challenge: intent -->
 <section class="slide still" data-sec="2 · Intent &amp; the semantic gap">
   <div class="kicker">The challenge</div>
-  <h1 class="t" style="font-size:clamp(1.5rem,3vw,2.3rem)">Understanding intent</h1>
+  <h1 class="t" style="font-size:max(1.5rem,calc(3.36*var(--u)))">Understanding intent</h1>
   <div class="figwrap">
     <div class="qprompt"><span class="mono" style="border:1.5px solid var(--line);border-radius:7px;padding:.2em .6em">mouse trap no poison</span></div>
     <div class="fnote">a user with “I want to catch the mouse — but I have a cat, so no chemicals / poison!”, translated into three keywords</div>
@@ -190,16 +190,22 @@
 <section class="slide" data-sec="2 · The IR problem">
   <div class="kicker">The loop</div>
   <h1 class="t">The information retrieval problem</h1><div class="rule"></div>
-  <div class="pipe" style="margin:.4em 0 .2em">
-    <span class="st in">User with<br>information need</span><span class="ar">→</span>
-    <span class="st">Query<br><small>“climate change”</small></span><span class="ar">→</span>
-    <span class="st out">IR system</span><span class="ar">→</span>
-    <span class="st">Document collection<br><small>millions of docs</small></span><span class="ar">→</span>
-    <span class="st out">Ranked results<br><small>top-<i>k</i> docs</small></span>
+  <div class="loop">
+    <div class="lp end"><span class="ln">1</span><div class="lt">User</div><div class="ls">has an information need</div></div>
+    <div class="la">→</div>
+    <div class="lp"><span class="ln">2</span><div class="lt">Query</div><div class="ls">“climate change”</div></div>
+    <div class="la">→</div>
+    <div class="lp sys"><span class="ln">3</span><div class="lt">IR system</div><div class="ls">searches &amp; ranks</div></div>
+    <div class="la">→</div>
+    <div class="lp"><span class="ln">4</span><div class="lt">Document collection</div><div class="ls">millions of docs</div></div>
+    <div class="la">→</div>
+    <div class="lp end"><span class="ln">5</span><div class="lt">Ranked results</div><div class="ls">top-<i>k</i> docs</div></div>
   </div>
-  <div class="fnote" style="color:var(--muted);font-style:italic">formulate → submit → search → rank → satisfy (and back to the user)</div>
-  <div class="callout step"><span class="lab">Core questions</span>
-    <p>① How do we <b>represent</b> documents and queries? &nbsp; ② How do we <b>match</b> queries to documents efficiently? &nbsp; ③ How do we <b>rank</b> documents by relevance?</p>
+  <div class="loopnote">↺&ensp;formulate → submit → search → rank → satisfy, and back to the user</div>
+  <div class="qgrid step"><span class="lab">Core questions</span>
+    <div class="qc"><span class="qn">①</span><div><b>Represent</b> — how do we represent documents and queries?</div></div>
+    <div class="qc"><span class="qn">②</span><div><b>Match</b> — how do we match queries to documents efficiently?</div></div>
+    <div class="qc"><span class="qn">③</span><div><b>Rank</b> — how do we rank documents by relevance?</div></div>
   </div>
 </section>
 
@@ -261,7 +267,7 @@
   <div class="kicker">Worked example</div>
   <h1 class="t">Boolean retrieval example</h1><div class="rule"></div>
   <div class="dcols" style="align-items:center;gap:3em">
-    <div class="tree" style="width:min(380px,44vw)">
+    <div class="tree" style="width:min(calc(38.26*var(--u)),44vw)">
       <svg viewBox="0 0 380 280" role="img" aria-label="query tree for (cat AND mat) OR dog">
         <path class="edge" d="M190,52 L110,120"/><path class="edge" d="M190,52 L285,120"/>
         <path class="edge" d="M110,152 L60,220"/><path class="edge" d="M110,152 L170,220"/>
@@ -355,27 +361,23 @@
 <section class="slide" data-sec="4 · Geometric view">
   <div class="kicker">Intuition</div>
   <h1 class="t">Vector space model: the geometric view</h1><div class="rule"></div>
-  <div class="plot" style="width:min(560px,80vw)">
-    <svg viewBox="0 0 520 420" role="img" aria-label="documents and query as vectors in cat-dog term space">
-      <!-- axes -->
-      <path class="axis" d="M60,360 L480,360"/><path class="axis" d="M60,360 L60,40"/>
-      <text class="axt" x="470" y="385">cat</text><text class="axt" x="30" y="52">dog</text>
-      <!-- vectors from origin -->
-      <line x1="60" y1="360" x2="200" y2="104" class="curve" style="stroke-width:3"/>
-      <line x1="60" y1="360" x2="340" y2="296" class="curve" style="stroke-width:3"/>
-      <line x1="60" y1="360" x2="270" y2="168" class="curve" style="stroke-width:3"/>
-      <line x1="60" y1="360" x2="235" y2="200" class="curve gold" style="stroke-width:3.5"/>
-      <!-- closest: Q–D3 -->
-      <line x1="235" y1="200" x2="270" y2="168" class="thresh" style="stroke:var(--true);opacity:1"/>
-      <!-- doc dots -->
-      <circle class="dot" cx="200" cy="104" r="6"/><text class="dl" x="210" y="100">D1</text>
-      <circle class="dot" cx="340" cy="296" r="6"/><text class="dl" x="350" y="292">D2</text>
-      <circle class="dot" cx="270" cy="168" r="6"/><text class="dl" x="280" y="164">D3</text>
-      <circle class="dot gold" cx="235" cy="200" r="7"/><text class="dl" x="188" y="222" style="fill:var(--gold)">Query</text>
-      <text class="dl" x="300" y="150" style="fill:var(--true);font-size:12px">closest</text>
+  <div class="plot vsm" style="width:min(calc(50*var(--u)),76vw)">
+    <svg viewBox="0 0 640 440" role="img" aria-label="documents D1, D2, D3 and the query as vectors in cat-dog term space; the query is closest in angle to D3">
+      <path class="axis" d="M80,380 L610,380"/><path class="axis" d="M80,380 L80,30"/>
+      <text class="axt" x="590" y="414">cat</text><text class="axt" x="30" y="44">dog</text>
+      <line x1="80" y1="380" x2="183" y2="98" class="curve" style="stroke-width:3.5"/>
+      <line x1="80" y1="380" x2="267" y2="172" class="curve" style="stroke:var(--true);stroke-width:3.5"/>
+      <line x1="80" y1="380" x2="449" y2="288" class="curve" style="stroke-width:3.5"/>
+      <line x1="80" y1="380" x2="261" y2="238" class="curve gold" style="stroke-width:4"/>
+      <path d="M174.6,306.1 A120,120 0 0 0 160.3,290.8" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      <text class="vl" x="190" y="276" style="font-style:italic">θ</text>
+      <circle class="dot" cx="183" cy="98" r="7"/><text class="vl" x="197" y="100">D1</text>
+      <circle class="dot good" cx="267" cy="172" r="7" style="fill:var(--true)"/><text class="vl" x="281" y="170" style="fill:var(--true)">D3 · closest</text>
+      <circle class="dot" cx="449" cy="288" r="7"/><text class="vl" x="463" y="294">D2</text>
+      <circle class="dot gold" cx="261" cy="238" r="8"/><text class="vl" x="276" y="258" style="fill:var(--gold)">Query</text>
     </svg>
   </div>
-  <div class="fnote" style="text-align:center"><b style="color:var(--ink)">Similarity = angle between vectors</b> — a smaller angle means more similar.</div>
+  <div class="fnote"><b style="color:var(--ink);font-style:normal">Similarity = angle between vectors</b> — a smaller angle <span class="tex" data-tex="\theta"></span> means more similar.</div>
 </section>
 
 <!-- 25 · Term weighting -->
@@ -527,7 +529,7 @@
 <!-- 34 · Looking ahead -->
 <section class="slide divider" data-sec="Looking ahead">
   <div class="dnum">Wrap-up</div>
-  <h1 style="font-size:clamp(1.6rem,4vw,3rem)">Looking ahead</h1>
+  <h1 style="font-size:max(1.6rem,calc(4.48*var(--u)))">Looking ahead</h1>
   <ul class="pts" style="margin-top:1em;text-align:left;max-width:60ch">
     <li><b>Next — <a href="../02_indexing/index.html">Indexing</a>:</b> how the inverted index is actually built and stored at scale</li>
     <li><b><a href="../03_ranking/index.html">Ranking</a>:</b> from TF-IDF to BM25 and query-likelihood language models</li>

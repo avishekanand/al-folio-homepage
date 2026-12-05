@@ -39,7 +39,7 @@
 <section class="slide still" data-sec="Retrieve → rerank → reason">
   <div class="kicker">Where indexing sits</div>
   <h1 class="t">Retrieval → Re-ranking → Reasoning</h1><div class="rule"></div>
-  <img class="shot" style="max-height:46vh" src="../shared/img/retrieval_reasoning.png" alt="Retrieval, re-ranking, reasoning pipeline">
+  <img class="shot" style="max-height:min(calc(33.64*var(--u)),66vh)" src="../shared/img/retrieval_reasoning.png" alt="Retrieval, re-ranking, reasoning pipeline">
   <div class="callout step"><span class="lab" style="color:var(--wrong)">Key principle</span>
     <p><b>Indexing sets the ceiling.</b> Everything else — re-ranking, LLM reasoning — can only refine the results that retrieval finds.</p>
   </div>
@@ -51,7 +51,7 @@
   <h1 class="t">Traditional retrieval: 10 blue links</h1><div class="rule"></div>
   <div class="dcols" style="align-items:center;gap:2em">
     <div style="text-align:center;flex:0 0 42%">
-      <img class="shot" style="max-height:40vh" src="../shared/img/trad-retrieval.png" alt="Traditional 10 blue links retrieval">
+      <img class="shot" style="max-height:min(calc(29.25*var(--u)),66vh)" src="../shared/img/trad-retrieval.png" alt="Traditional 10 blue links retrieval">
     </div>
     <div style="flex:1">
       <ul class="pts">
@@ -73,7 +73,7 @@
   <h1 class="t">Modern IR: retrieval-augmented generation (RAG)</h1><div class="rule"></div>
   <div class="dcols" style="align-items:center;gap:2em">
     <div style="text-align:center;flex:0 0 42%">
-      <img class="shot" style="max-height:40vh" src="../shared/img/modern-rag.png" alt="Modern RAG pipeline">
+      <img class="shot" style="max-height:min(calc(29.25*var(--u)),66vh)" src="../shared/img/modern-rag.png" alt="Modern RAG pipeline">
     </div>
     <div style="flex:1">
       <ul class="pts">
@@ -126,7 +126,7 @@
     <li><b>Latency:</b> users (and LLMs) expect sub-second responses</li>
     <li><b>Feasibility:</b> must reduce millions → hundreds of candidates</li>
   </ul>
-  <img class="shot" style="max-height:30vh" src="../shared/img/why_indexing.png" alt="Why indexing: reducing the candidate set">
+  <img class="shot" style="max-height:min(calc(21.94*var(--u)),66vh)" src="../shared/img/why_indexing.png" alt="Why indexing: reducing the candidate set">
   <div class="callout step"><span class="lab">The bottom line</span>
     <p><b>Indexing is not just an optimization. It is the bridge to feasibility.</b></p>
   </div>
@@ -144,7 +144,7 @@
       <li><b>What the LLM is allowed to see:</b> retrieval is the LLM's "eyes"</li>
     </ul>
   </div>
-  <img class="shot step" style="max-height:26vh" src="../shared/img/indexing_controls.png" alt="Indexing controls recall, latency, cost">
+  <img class="shot step" style="max-height:min(calc(19.01*var(--u)),66vh)" src="../shared/img/indexing_controls.png" alt="Indexing controls recall, latency, cost">
   <div class="callout step"><span class="lab" style="color:var(--wrong)">Hard constraint</span>
     <p>If retrieval misses it, the LLM cannot reason about it.</p>
   </div>
@@ -216,7 +216,7 @@
   <h1 class="t">Inverted index as a sparse matrix</h1><div class="rule"></div>
   <div class="defbox"><span class="lab">Vector space interpretation</span>
     Documents = rows (<span class="tex" data-tex="D"></span>) · Terms = columns (<span class="tex" data-tex="V"></span>) · Values = weights (TF-IDF, BM25).</div>
-  <img class="shot step" style="max-height:30vh" src="../shared/img/sparse_matrix.png" alt="Document-term sparse matrix">
+  <img class="shot step" style="max-height:min(calc(21.94*var(--u)),66vh)" src="../shared/img/sparse_matrix.png" alt="Document-term sparse matrix">
   <div class="callout step"><span class="lab">Key insight</span>
     <p>The inverted index is a <b>Compressed Sparse Column (CSC)</b> storage of the document-term matrix. We avoid storing zeros!</p>
   </div>
@@ -324,7 +324,7 @@
         <li><b>Truncation:</b> context-window limits matter</li>
       </ul></div>
   </div>
-  <img class="shot step" style="max-height:24vh" src="../shared/img/wordpiece_example.png" alt="WordPiece subword tokenization example">
+  <img class="shot step" style="max-height:min(calc(17.55*var(--u)),66vh)" src="../shared/img/wordpiece_example.png" alt="WordPiece subword tokenization example">
   <div class="callout xlink step"><span class="lab">Link · NLP course</span>
     <p>What a "token" is — and why subword schemes (BPE, WordPiece) exist — is the whole of <a href="/assets/teaching/nlp/">NLP · Tokenization</a>.</p>
   </div>
@@ -485,7 +485,7 @@ print(evaluation)
 <section class="slide still" data-sec="2 · Dense indexing">
   <div class="kicker">The trade-off</div>
   <h1 class="t">ANN: accuracy–speed trade-off</h1><div class="rule"></div>
-  <img class="shot" style="max-height:40vh" src="../shared/img/accuracy_speed_tradeoff.png" alt="ANN accuracy vs speed trade-off curve">
+  <img class="shot" style="max-height:min(calc(29.25*var(--u)),66vh)" src="../shared/img/accuracy_speed_tradeoff.png" alt="ANN accuracy vs speed trade-off curve">
   <div class="callout step"><span class="lab">Typical operating points</span>
     <p><b>High quality:</b> 95–99% recall @ 100–500 QPS (production RAG) · <b>Balanced:</b> 90–95% recall @ 500–2000 QPS (most use cases) · <b>Fast:</b> 80–90% recall @ 2000–10,000 QPS (first-stage retrieval).</p>
   </div>
@@ -495,7 +495,7 @@ print(evaluation)
 <section class="slide still" data-sec="2 · Dense indexing">
   <div class="kicker">Unified view</div>
   <h1 class="t">From text to index: a unified view</h1><div class="rule"></div>
-  <img class="shot" style="max-height:46vh" src="../shared/img/unified_view.png" alt="Unified view: sparse and dense indexing from text">
+  <img class="shot" style="max-height:min(calc(33.64*var(--u)),66vh)" src="../shared/img/unified_view.png" alt="Unified view: sparse and dense indexing from text">
   <div class="callout step"><span class="lab">Key distinction</span>
     <p><b>Sparse:</b> matches exact characters (lexical). <b>Dense:</b> matches numerical meaning (semantic).</p>
   </div>
@@ -518,7 +518,7 @@ print(evaluation)
   <h1 class="t">IVF: inverted file index (for vectors!)</h1><div class="rule"></div>
   <div class="defbox"><span class="lab">Core idea</span>
     Cluster vectors, then search only in the nearest clusters.</div>
-  <img class="shot step" style="max-height:40vh" src="../shared/img/vector_projection.png" alt="Vector projection into clusters for IVF">
+  <img class="shot step" style="max-height:min(calc(29.25*var(--u)),66vh)" src="../shared/img/vector_projection.png" alt="Vector projection into clusters for IVF">
 </section>
 
 <!-- 30 · IVF: Construction and Search -->
@@ -598,7 +598,7 @@ print(evaluation)
 <section class="slide" data-sec="2 · Dense indexing">
   <div class="kicker">Demo · code</div>
   <h1 class="t">FAISS demo: dense indexing (IVF+PQ)</h1><div class="rule"></div>
-<pre class="code"><span class="k">import</span> numpy <span class="k">as</span> np
+<pre class="code long"><span class="k">import</span> numpy <span class="k">as</span> np
 <span class="k">import</span> faiss
 
 <span class="c"># Simulate document embeddings (100k docs, 768 dims)</span>

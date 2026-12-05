@@ -210,7 +210,7 @@
 <section class="slide" data-sec="2 · InfoNCE: classification">
   <div class="kicker">InfoNCE</div>
   <h1 class="t">InfoNCE: the classification view</h1><div class="rule"></div>
-  <div class="bars" style="max-width:640px;margin:.3em auto">
+  <div class="bars" style="max-width:calc(57.78*var(--u));margin:.3em auto">
     <div class="lab"><span class="tex" data-tex="\mathbf{d}^+"></span> (relevant)</div><div class="track"><div style="width:86%;height:100%;background:var(--true);border-radius:4px"></div></div><div class="val">0.86</div>
     <div class="lab"><span class="tex" data-tex="\mathbf{d}_2"></span></div><div class="track"><div style="width:7%;height:100%;background:var(--muted);border-radius:4px"></div></div><div class="val">0.07</div>
     <div class="lab"><span class="tex" data-tex="\mathbf{d}_3"></span></div><div class="track"><div style="width:4%;height:100%;background:var(--muted);border-radius:4px"></div></div><div class="val">0.04</div>
@@ -392,8 +392,8 @@
     <p>The <b>entire</b> document is compressed into a single 768-dim vector.</p>
   </div>
   <div style="text-align:center;margin:.3em 0">
-    <div class="nbox s" style="max-width:620px;display:block">"Wikipedia was founded by Jimmy Wales and Larry Sanger in January 2001"</div>
-    <div class="ndown">↓ <span style="color:var(--wrong);font-style:italic;font-size:.85rem">information bottleneck</span></div>
+    <div class="nbox s" style="max-width:calc(55.97*var(--u));display:block;margin:0 auto">"Wikipedia was founded by Jimmy Wales and Larry Sanger in January 2001"</div>
+    <div class="ndown">↓ <span style="color:var(--wrong);font-style:italic">information bottleneck</span></div>
     <div class="nbox d"><span class="tex" data-tex="\mathbf{d}\in\mathbb{R}^{768}"></span></div>
   </div>
   <div class="step"><b>Consequences:</b>
@@ -416,7 +416,7 @@
     Encode query and document <b>separately</b> (like a bi-encoder), but compare at the <b>token level</b> using MaxSim.
   </div>
   <div style="text-align:center">
-    <img class="shot" style="max-height:38vh" src="../shared/img/colbert_late_interaction.png" alt="ColBERT token-level late interaction with MaxSim">
+    <img class="shot" style="max-height:min(calc(27.79*var(--u)),66vh)" src="../shared/img/colbert_late_interaction.png" alt="ColBERT token-level late interaction with MaxSim">
     <div class="cap">Each query token finds its best-matching document token (MaxSim).</div>
   </div>
   <div class="callout"><span class="lab">Late interaction</span>
@@ -469,12 +469,12 @@
 </section>
 
 <!-- 27 · ColBERT: Efficiency vs Accuracy -->
-<section class="slide still" data-sec="4 · ColBERT efficiency">
+<section class="slide" data-sec="4 · ColBERT efficiency">
   <div class="kicker">Trade-off</div>
   <h1 class="t">ColBERT: efficiency vs. accuracy</h1><div class="rule"></div>
-  <div class="dcols" style="align-items:flex-start">
-    <div style="flex:2 1 420px">
-      <table style="font-size:.82em">
+  <div class="dcols tradeoff">
+    <div style="flex:1.3 1 0;min-width:0">
+      <table class="cmp">
         <thead><tr><th></th><th>DPR (bi-enc)</th><th>ColBERT</th><th>Cross-enc</th></tr></thead>
         <tbody>
           <tr><td>Interaction</td><td>None (dot)</td><td>Late (MaxSim)</td><td>Full (cross-attn)</td></tr>
@@ -486,9 +486,13 @@
         </tbody>
       </table>
     </div>
-    <div style="flex:1 1 220px;text-align:center">
-      <img class="shot" style="max-height:30vh" src="../shared/img/accuracy_speed_tradeoff.png" alt="accuracy vs speed trade-off across retrieval methods">
-      <div class="cap">Accuracy–speed trade-off.</div>
+    <div style="flex:1 1 0;min-width:0">
+      <div class="plot" style="width:100%;margin:0"><svg viewBox="0 0 560 420" role="img" aria-label="MS MARCO MRR@10 against speed-up over a cross-encoder: cross-encoder 39.0 at 1x, ColBERT 36.0 at 100x, DPR 31.1 at 1000x">
+        <path class="axis" d="M80,350 L545,350"/><path class="axis" d="M80,350 L80,40"/><line x1="72" y1="330" x2="80" y2="330" stroke="var(--muted)" stroke-width="2"/><text x="64" y="336" text-anchor="end" font-family="var(--mono)" font-size="19" fill="var(--muted)">30</text><line x1="80" y1="330" x2="540" y2="330" stroke="var(--grid)" stroke-width="1.5"/><line x1="72" y1="195" x2="80" y2="195" stroke="var(--muted)" stroke-width="2"/><text x="64" y="201" text-anchor="end" font-family="var(--mono)" font-size="19" fill="var(--muted)">35</text><line x1="80" y1="195" x2="540" y2="195" stroke="var(--grid)" stroke-width="1.5"/><line x1="72" y1="60" x2="80" y2="60" stroke="var(--muted)" stroke-width="2"/><text x="64" y="66" text-anchor="end" font-family="var(--mono)" font-size="19" fill="var(--muted)">40</text><line x1="80" y1="60" x2="540" y2="60" stroke="var(--grid)" stroke-width="1.5"/><line x1="120" y1="350" x2="120" y2="358" stroke="var(--muted)" stroke-width="2"/><text x="120" y="382" text-anchor="middle" font-family="var(--mono)" font-size="19" fill="var(--muted)">1×</text><line x1="247" y1="350" x2="247" y2="358" stroke="var(--muted)" stroke-width="2"/><text x="247" y="382" text-anchor="middle" font-family="var(--mono)" font-size="19" fill="var(--muted)">10×</text><line x1="373" y1="350" x2="373" y2="358" stroke="var(--muted)" stroke-width="2"/><text x="373" y="382" text-anchor="middle" font-family="var(--mono)" font-size="19" fill="var(--muted)">100×</text><line x1="500" y1="350" x2="500" y2="358" stroke="var(--muted)" stroke-width="2"/><text x="500" y="382" text-anchor="middle" font-family="var(--mono)" font-size="19" fill="var(--muted)">1000×</text>
+        <polyline points="120,87 373,168 500,300" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="7 6"/><circle cx="120" cy="87" r="10" fill="var(--wrong)" stroke="var(--bg)" stroke-width="3"/><text x="138" y="49" text-anchor="start" font-family="var(--serif)" font-size="23" font-weight="700" fill="var(--wrong)">Cross-encoder</text><text x="138" y="73" text-anchor="start" font-family="var(--mono)" font-size="18" fill="var(--muted)">MRR 39.0</text><circle cx="373" cy="168" r="26" fill="var(--gold)" fill-opacity=".16"/><circle cx="373" cy="168" r="10" fill="var(--gold)" stroke="var(--bg)" stroke-width="3"/><text x="349" y="200" text-anchor="end" font-family="var(--serif)" font-size="23" font-weight="700" fill="var(--gold)">ColBERT</text><text x="349" y="224" text-anchor="end" font-family="var(--mono)" font-size="18" fill="var(--muted)">MRR 36.0</text><circle cx="500" cy="300" r="10" fill="var(--accent)" stroke="var(--bg)" stroke-width="3"/><text x="478" y="306" text-anchor="end" font-family="var(--serif)" font-size="23" font-weight="700" fill="var(--accent)">DPR (bi-encoder)</text><text x="478" y="330" text-anchor="end" font-family="var(--mono)" font-size="18" fill="var(--muted)">MRR 31.1</text>
+        <text x="545" y="412" text-anchor="end" font-family="var(--serif)" font-size="20" font-style="italic" fill="var(--muted)">speed-up vs. cross-encoder (log)</text>
+        <text x="22" y="40" text-anchor="end" transform="rotate(-90 22,40)" font-family="var(--serif)" font-size="20" font-style="italic" fill="var(--muted)">MRR@10 (MS MARCO)</text>
+      </svg></div>
     </div>
   </div>
   <div class="callout"><span class="lab">Sweet spot</span>
@@ -507,7 +511,7 @@
   <div class="kicker">Why it matters</div>
   <h1 class="t">Hard vs. easy negatives: why it matters</h1><div class="rule"></div>
   <div style="text-align:center">
-    <img class="shot" style="max-height:52vh" src="../shared/img/hard_negatives_viz.png" alt="hard vs easy negatives in the embedding space">
+    <img class="shot" style="max-height:min(calc(38.02*var(--u)),66vh)" src="../shared/img/hard_negatives_viz.png" alt="hard vs easy negatives in the embedding space">
     <div class="cap">Easy negatives are far away and quickly separated; hard negatives sit near the positive and carry the learning signal.</div>
   </div>
 </section>
@@ -590,7 +594,7 @@
       <div class="nbox d" style="display:block">Hard negatives<br><small>top-<span class="tex" data-tex="k"></span> from stale index → train the encoder</small></div>
     </div>
     <div style="flex:1 1 220px;text-align:center">
-      <img class="shot" style="max-height:30vh" src="../shared/img/dm/vector_search.png" alt="ANN vector index search">
+      <img class="shot" style="max-height:min(calc(21.94*var(--u)),66vh)" src="../shared/img/dm/vector_search.png" alt="ANN vector index search">
       <div class="cap">An ANN vector index returns approximate nearest neighbours fast.</div>
     </div>
   </div>
@@ -642,7 +646,7 @@
       </table>
     </div>
     <div style="flex:1 1 220px;text-align:center">
-      <img class="shot" style="max-height:28vh" src="../shared/img/msmarco.png" alt="MS MARCO benchmark">
+      <img class="shot" style="max-height:min(calc(20.48*var(--u)),66vh)" src="../shared/img/msmarco.png" alt="MS MARCO benchmark">
       <div class="cap">MS MARCO — the workhorse passage-ranking benchmark.</div>
     </div>
   </div>
@@ -681,9 +685,9 @@
       </ul>
     </div>
     <div style="flex:1 1 220px;text-align:center">
-      <img class="shot" style="max-height:24vh" src="../shared/img/beir.png" alt="BEIR zero-shot benchmark suite">
+      <img class="shot" style="max-height:min(calc(17.55*var(--u)),66vh)" src="../shared/img/beir.png" alt="BEIR zero-shot benchmark suite">
       <div class="cap">BEIR — 18 heterogeneous retrieval tasks.</div>
-      <img class="shot" style="max-height:20vh;margin-top:.5em" src="../shared/img/bright-dataset.png" alt="BRIGHT reasoning-intensive retrieval benchmark">
+      <img class="shot" style="max-height:min(calc(14.62*var(--u)),66vh);margin-top:.5em" src="../shared/img/bright-dataset.png" alt="BRIGHT reasoning-intensive retrieval benchmark">
       <div class="cap">BRIGHT — a newer, reasoning-intensive stress test.</div>
     </div>
   </div>
@@ -706,7 +710,7 @@
   <div class="kicker">Mechanism</div>
   <h1 class="t">How Contriever solves the zero-shot problem</h1><div class="rule"></div>
   <div style="text-align:center;margin:.3em 0">
-    <div class="nbox s" style="display:block;max-width:560px">A document from raw web text</div>
+    <div class="nbox s" style="display:block;max-width:calc(50.56*var(--u))">A document from raw web text</div>
     <div class="ndown">↓ <small style="color:var(--muted)">crop two random spans (no labels)</small></div>
     <div class="nrow">
       <div class="nbox h">span A <small>(query)</small></div>
@@ -754,7 +758,7 @@
   <div style="text-align:center;margin:.2em 0">
     <span class="tex disp" data-tex="\text{score}_{\text{hybrid}}(q,d)=\alpha\cdot\text{score}_{\text{BM25}}(q,d)+(1-\alpha)\cdot\text{score}_{\text{dense}}(q,d)"></span>
   </div>
-  <table style="max-width:460px;margin:0 auto">
+  <table style="max-width:calc(41.53*var(--u));margin:0 auto">
     <thead><tr><th>Method</th><th>NQ Top-20 Recall</th></tr></thead>
     <tbody>
       <tr><td>BM25 alone</td><td class="num">62.9</td></tr>
@@ -775,7 +779,7 @@
     Dense scores (dot products) and sparse scores (BM25) are on <b>different scales</b>. How do we combine them without fragile hyperparameter tuning?
   </div>
   <div style="text-align:center">
-    <img class="shot" style="max-height:34vh" src="../shared/img/rrf_visualization.png" alt="reciprocal rank fusion of sparse and dense ranked lists">
+    <img class="shot" style="max-height:min(calc(24.86*var(--u)),66vh)" src="../shared/img/rrf_visualization.png" alt="reciprocal rank fusion of sparse and dense ranked lists">
     <div class="cap">RRF merges two ranked lists using only positions, not raw scores.</div>
   </div>
   <div class="callout"><span class="lab">Reciprocal rank fusion (RRF)</span>

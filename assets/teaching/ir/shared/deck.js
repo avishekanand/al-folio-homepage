@@ -7,8 +7,30 @@ slides.forEach(s=>{ const w=document.createElement('div'); w.className='wrap';
   while(s.firstChild) w.appendChild(s.firstChild); s.appendChild(w); });
 const stepsOf=s=>[...s.querySelectorAll('.step')];
 const num=document.getElementById('num'), barfill=document.getElementById('barfill'), sec=document.getElementById('sec');
+// Fit: scale the slide's type unit (--u, see deck.css) so content fills the frame
+// without overflowing: shrink dense slides (down to 0.72x), grow sparse ones (up to
+// 1.25x, target ~80% of the height). Steps take space even while hidden, so the
+// layout does not jump as they reveal.
+const BASE_U='min(1vw,1.778vh,19.2px)';
+function fit(s){
+  if(s.matches('.title,.clipfull')) return;
+  const w=s.querySelector(':scope>.wrap'); if(!w) return;
+  const cs=getComputedStyle(s), avail=s.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const grow=!(s.matches('.still,.question')||(s.matches('.divider')&&!s.querySelector('ul')));
+  const ok=k=>{ s.style.setProperty('--u',`calc(${BASE_U} * ${k})`);
+    const h=w.scrollHeight; if(h>avail+1||w.scrollWidth>w.clientWidth+1) return false;
+    return k<=1||h<=0.8*avail; };
+  let lo=0.72, hi=grow?1.25:1;
+  if(ok(hi)) return;
+  if(!ok(lo)) return;
+  for(let n=0;n<7;n++){ const m=(lo+hi)/2; if(ok(m)) lo=m; else hi=m; }
+  ok(lo);
+}
+addEventListener('resize',()=>fit(slides[i]));
+if(document.fonts) document.fonts.ready.then(()=>fit(slides[i]));
 function render(){
   slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+  fit(slides[i]);
   num.textContent=(i+1)+' / '+slides.length;
   barfill.style.width=(i/(slides.length-1)*100)+'%';
   sec.textContent=slides[i].dataset.sec||'';

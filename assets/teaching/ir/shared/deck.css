@@ -454,3 +454,26 @@
   .tree .nd .tok{font-size:17px} .tree .nd .lp{font-size:14px}
   @media (max-height:760px){.slide pre.code,.slide pre.mono{font-size:max(12px,calc(1.5*var(--u)));line-height:1.35}}
   .slide pre.code.long{font-size:max(13px,calc(1.35*var(--u)));line-height:1.32;padding:.55em 1em}
+
+  /* ---- phones / small windows (same practice as the NLP and DM decks) ----
+     tall slides scroll instead of being cut off; wide tables/figures/formulas pan */
+  .slide{overflow-y:auto;overflow-x:hidden;justify-content:flex-start;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .slide>.wrap{margin-block:auto;max-width:100%}
+  .figwrap,.figwrap svg,.plot,.tree{max-width:100%}
+  @media print{.slide{overflow:visible !important}}
+  @media (max-width:700px){
+    .slide{padding:2.7rem 1rem 3rem}
+    .wrap,.question .wrap,.title .wrap{width:100%}
+    #hint{display:none}
+    #num,.secmark{background:var(--bg);padding:.1em .45em;border-radius:6px;opacity:.85}
+    .cols{gap:.8em}
+    .cols .col{min-width:0;max-width:none;flex:1 1 100%}
+    .dcols{flex-direction:column;align-items:stretch !important}
+    .dcols>*{max-width:100% !important;min-width:0 !important}
+    table{display:block;max-width:100%;overflow-x:auto}
+    .figwrap{max-height:none;overflow-x:auto;align-items:flex-start}
+    .figwrap>svg,.figwrap>div>svg{min-width:640px}
+    .katex-display,.math,.mathrows,.tex.disp{max-width:100%;overflow-x:auto;overflow-y:hidden}
+    .katex-display>.katex{text-align:left}
+    pre.code,pre.mono{max-width:100%;overflow-x:auto}
+  }

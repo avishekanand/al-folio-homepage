@@ -14,6 +14,8 @@ const num=document.getElementById('num'), barfill=document.getElementById('barfi
 const BASE_U='min(1vw,1.778vh,19.2px)';
 function fit(s){
   if(s.matches('.title,.clipfull')) return;
+  // phones: no scaling — the slide scrolls instead (see deck.css)
+  if(innerWidth<=700){ s.style.removeProperty('--u'); return; }
   const w=s.querySelector(':scope>.wrap'); if(!w) return;
   const cs=getComputedStyle(s), avail=s.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
   const grow=!(s.matches('.still,.question')||(s.matches('.divider')&&!s.querySelector('ul')));
@@ -30,6 +32,7 @@ addEventListener('resize',()=>fit(slides[i]));
 if(document.fonts) document.fonts.ready.then(()=>fit(slides[i]));
 function render(){
   slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+  slides[i].scrollTop=0;
   fit(slides[i]);
   num.textContent=(i+1)+' / '+slides.length;
   barfill.style.width=(i/(slides.length-1)*100)+'%';
@@ -58,7 +61,19 @@ addEventListener('keydown',e=>{
   else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
   else if(e.key==='Home')show(0,false); else if(e.key==='End')show(slides.length-1,true);
 });
-addEventListener('click',e=>{ if(e.target.closest('a'))return; next(); });
+let swiped=0;
+addEventListener('click',e=>{ if(e.target.closest('a'))return; if(Date.now()-swiped<400)return; next(); });
+// touch: swipe left = next, swipe right = back. Horizontal swipes only, so vertical
+// scrolling still works; a swipe inside a sideways-scrollable table/figure pans it instead.
+let tx=null, ty=0, tt=0;
+addEventListener('touchstart',e=>{ if(e.touches.length!==1){tx=null;return;} tx=e.touches[0].clientX; ty=e.touches[0].clientY; tt=Date.now(); },{passive:true});
+addEventListener('touchend',e=>{
+  if(tx===null)return; const t=e.changedTouches[0], dx=t.clientX-tx, dy=t.clientY-ty; tx=null;
+  if(Math.abs(dx)<40 || Math.abs(dx)<1.3*Math.abs(dy) || Date.now()-tt>1000) return;
+  if(e.target.closest('video[controls]')) return;
+  for(let el=e.target; el && el!==document.body; el=el.parentElement){ if(el.scrollWidth>el.clientWidth+2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return; }
+  swiped=Date.now(); if(dx<0) next(); else prev();
+},{passive:true});
 show(0,false);
 
 // ---- explainer clips are LINKED, not embedded ----
